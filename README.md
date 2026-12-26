@@ -6,12 +6,23 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 
 ## What is where
 
-- `index.html`, `style.css`, `main.js`: the menu, the controls, camera and points, and a free flight over the atoll. The look and the points are those of Lyzal Air 10.22.0.
+- `index.html`, `style.css`, `main.js`: the menu, the controls, camera and points, and a free flight over the atoll. The look is that of Lyzal Air 10.22.0.
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind. Test: `node --test tests/wind.test.mjs`.
+- `rider.js`: the rules of the player's riding: what the wind and the kite do to him, jumps, tricks, crashes, and the kite in the water. No drawing in it. Test: `node --test tests/rider.test.mjs`.
 - `sound.js`: wind and water, made from noise.
 - `world.js`: starts the world. `createWorld(canvas)` gives `render(dt)`, `look(...)`, `at(X, Z)` (ground height, distance to the shore, water depth), `setWind(...)` and `kites`.
 - `world/`: the map, the kitesurfers and the engine that draws them, copied from [Lyzal Air](https://github.com/dzazlan/lyzalAir). **Made by `tools/cut-map.py`: change the tool, not these files.**
-- `world/kitesurfers.js`, `world/assets/life/kitesurfer.*`: the riders, their boards and kites. The player's riding, jumps and tricks are here too (`ride`, `pilot`, `touch`, `TRICKS`), as Lyzal Air has them.
+- `world/kitesurfers.js`, `world/assets/life/kitesurfer.*`: the riders, their boards and kites. Lyzal Air's own rules for the player are here too (`pilot`, `touch`), but `rider.js` takes their place.
+
+## How riding works
+
+- **Pull** grows with the square of the wind, and with the size of the kite and how far the bar is in. A 9 m² kite is right for about 24 knots, a 15 m² for about 14. Too little and he cannot ride; too much for too long and he is thrown.
+- **Jumps** need speed, the kite over his head and the right moment: JUMP turns green. Too early is low, too late loses the tension.
+- **Tricks** need time in the air. A flip takes 1.3 seconds and has to be finished; one hand stays on the bar; the board has to be back on the feet; a kite loop pulls down and sideways, so it needs height.
+- **Landings** are soft when the kite is dived in the direction of travel. Hard ones halve the points or are crashes. After a slam the kite lies in the water, and holding the stick to one side brings it up.
+- **Kite assist** turns before the beach, lets the bar out in gusts, dives the kite and brings it up from the water. It does not save a trick begun too late.
+
+The numbers are choices for the game. What they follow: [jumping](https://www.iksurfmag.com/technique/beginner/jumping/), [landings and kite sizes](https://elitewatersports.com/blogs/tips-and-tricks/kiteboarding-jump-landing-transition-tips), [kite loops](https://www.iksurfmag.com/technique/advanced/back-roll-kite-loop-grab).
 
 ## The wind
 

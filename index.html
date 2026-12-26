@@ -21,7 +21,7 @@
   <p id="toast" role="status" hidden></p>
   <div id="stick"><i></i><span>Ride left or right</span></div>
   <div id="right">
-    <div id="btns"><button id="bOff" type="button">GET OFF</button><button class="kt" data-trick="front" type="button">FRONT FLIP</button><button class="kt" data-trick="back" type="button">BACK FLIP</button><button class="kt" data-trick="spin" type="button">SPIN</button><button class="kt" data-trick="grab" type="button">GRAB</button><button class="kt" data-trick="one" type="button">ONE HAND</button><button id="bJump" type="button">JUMP</button></div>
+    <div id="btns"><button id="bOff" type="button">GET OFF</button><button class="kt" data-trick="loop" type="button">KITE LOOP</button><button class="kt" data-trick="front" type="button">FRONT FLIP</button><button class="kt" data-trick="back" type="button">BACK FLIP</button><button class="kt" data-trick="spin" type="button">SPIN</button><button class="kt" data-trick="grab" type="button">GRAB</button><button class="kt" data-trick="one" type="button">ONE HAND</button><button class="kt" data-trick="board" type="button">BOARD OFF</button><button id="bJump" type="button">JUMP</button></div>
     <div id="pow" role="slider" tabindex="0" aria-label="Kite power" aria-valuemin="0" aria-valuemax="100"><i></i><b></b><span>Kite power</span></div>
   </div>
 </div>
@@ -37,14 +37,17 @@
       <label><input type="radio" name="strength" value="light"> Light</label>
       <label><input type="radio" name="strength" value="good" checked> Good</label>
       <label><input type="radio" name="strength" value="strong"> Strong</label></fieldset>
+    <label>Kite <select id="size"><option value="auto">Right one for the wind</option></select></label>
     <p id="forecast"></p>
     <button id="go" type="button">Ride</button>
     <div class="two"><button id="resume" type="button" hidden>Keep riding</button><button id="look" type="button">Fly around the atoll</button></div>
-    <label class="tick"><input type="checkbox" id="easy" checked> <span>Easy kitesurfing<small>Turns back before the beach, and only does tricks there is time for</small></span></label>
+    <label class="tick"><input type="checkbox" id="easy" checked> <span>Kite assist<small>Turns back before the beach, lets the bar out in gusts, dives the kite for landings and gets it out of the water</small></span></label>
     <details><summary>How to ride</summary>
-      <p>Push the stick left or right to ride. Hold JUMP, then let go. In the air tap FRONT FLIP, SPIN or GRAB. More speed and a longer hold jump higher.</p>
+      <p>Push the stick left or right to ride. Hold JUMP while the kite climbs and let go when the button says so. Speed, wind and good timing make height.</p>
+      <p>In the air every trick takes its time: a flip about 1.3 seconds, a kite loop and board off longer. Come down too early and you crash. Before landing, push the stick the way you ride to dive the kite and land softly.</p>
+      <p>After a hard crash the kite lies in the water. Hold the stick to one side and it climbs again.</p>
       <p>To go against the wind, zigzag: right and back, then left and back. Behind an island the wind is weaker.</p>
-      <p>Keys: arrows or A, D, W, S to ride, Space to jump, 1 to 5 for tricks, Q and E for the kite's power, Esc for the menu.</p></details>
+      <p>Keys: arrows or A, D, W, S to ride, Space to jump, 1 to 7 for tricks, Q and E for the kite's power, Esc for the menu.</p></details>
   </div>
 </section>
 <div id="load" role="status">Loading Shaviyani Atoll</div>

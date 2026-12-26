@@ -112,7 +112,7 @@ gl_FragColor=vec4(haze(c,vP),vL.x*.62);}`,blending:THREE.CustomBlending,blendSrc
   let Kth=r.side*.98,Kph=.60+(rain?.25:0),lean=.30+.34*clamp(vh/9)*gust,hp=.735,edge=.24+.22*clamp(vh/8),face=r.side*.30,look=r.side*1.12,steer=0,free=0;
   // the kite is worked up and down for power: more when the wind is light, and by some more than others
   const s1=sin(r.ph*TAU/r.beat+sin(r.ph*.31)*.8),wk=(rain?.10:.24)*(1.35-gust*.45);Kph+=s1*wk;Kth+=r.side*cos(r.ph*TAU/r.beat)*wk*.45;lean+=.07*s1;
-  if(r.me)({ut,acc,Kth,Kph,lean,hp,edge,face,look,steer,free,grab}=pilot(r,dt,gust,vh,vel,{ut,acc,Kth,Kph,lean,hp,edge,face,look,steer,free,grab},s1));
+  if(r.me)({ut,acc,Kth,Kph,lean,hp,edge,face,look,steer,free,grab}=(api.rules?.pilot||pilot)(r,dt,gust,vh,vel,{ut,acc,Kth,Kph,lean,hp,edge,face,look,steer,free,grab},s1));
   else if(r.mode==='ride'){
    // long carves on the way
    r.offN=.13*sin(r.ph*.55+r.i*2)*sst(0,3,r.t)+duck*.22;r.leg-=vh*dt;
@@ -134,14 +134,14 @@ gl_FragColor=vec4(haze(c,vP),vL.x*.62);}`,blending:THREE.CustomBlending,blendSrc
   const cv=r.od*r.u*.055;edge+=clamp(-cv*sign(1),-.25,.25);lean+=clamp(abs(cv)*.6,0,.14);
   // up and down
   const sea=ctx.m.sea?.height?.(r.X,r.Z)||0,pl=-.035+.035*clamp(vh/6);
-  if(r.air){if(r.air<.01){r.vy0=r.vy;r.air=.02}r.vy-=r.g*dt;r.y+=r.vy*dt;if(r.y<sea+pl&&r.vy<0){if(r.me)touch(r,sea);const k=clamp(-r.vy/5,.35,1);r.y=sea+pl;r.air=0;if(r.mode!=='wipe')r.mode='ride';r.t=0;r.sq=-1.9*k;r.u*=.80;burst([r.X,0,r.Z],70,.65+.55*k,[r.vx,0,r.vz]);ctx.m.sea?.splash?.(r.X,r.Z,.35*k)}}
+  if(r.air){if(r.air<.01){r.vy0=r.vy;r.air=.02}r.vy-=r.g*dt;r.y+=r.vy*dt;if(r.y<sea+pl&&r.vy<0){if(r.me)(api.rules?.touch||touch)(r,sea);const k=clamp(-r.vy/5,.35,1);r.y=sea+pl;r.air=0;if(r.mode!=='wipe')r.mode='ride';r.t=0;r.sq=-1.9*k;r.u*=.80;burst([r.X,0,r.Z],70,.65+.55*k,[r.vx,0,r.vz]);ctx.m.sea?.splash?.(r.X,r.Z,.35*k)}}
   else{const chop=(sin(r.ph*7.3+r.i)*.5+sin(r.ph*11.9)*.3+sin(r.ph*4.1)*.6)*.016*clamp(vh/6),yt=r.mode==='wipe'?sea-.85+.5*sst(.7,1.6,r.t):r.mode==='sit'?sea-.40:sea+mix(-.36,pl,sst(.3,3.4,vh))+chop;r.y+=(yt-r.y)*min(1,dt*(r.mode==='sit'?2.5:vh<3.4?5:9));r.pt=.06+.10*(1-clamp(vh/6))+chop*1.6}
   // knees take up the landing and the chop
   r.sq+=(-r.squat*70-r.sq*9)*dt;r.squat+=r.sq*dt;
   const e=(k,v,s)=>{r[k]+=(v-r[k])*min(1,dt*s)};e('lean',lean,3.2);e('hp',hp+.018*sin(r.ph*6.1)*clamp(vh/6),5);e('edge',edge,4);e('face',face,2.2);e('look',look,3.2);e('steer',steer+.10*s1,4);e('free',free,3);e('grab',grab,7);e('pitch',r.air?.20*r.side*sin(min(PI,r.t*1.9)):r.side*(r.pt||0),6);e('roll',r.air?r.tw*sin(min(PI,r.t*1.6)):0,4);
   // the kite: moves over a ball round the bar, pulled to where it should be, no faster than kites fly
   const kh=wdir+Kth,T=[sin(kh)*cos(Kph),sin(Kph),-cos(kh)*cos(Kph)];if(!r.D){r.D=T;r.kf=[0,1,0]}
-  {const d=sub(T,r.D),want=d.map(v=>v*2.1),l=len(want),m=1.05;if(l>m)for(let i=0;i<3;i++)want[i]*=m/l;for(let i=0;i<3;i++){r.Dv[i]+=(want[i]-r.Dv[i])*min(1,dt*3.2);r.D[i]+=r.Dv[i]*dt}r.D=unit(r.D);if(r.D[1]<.16){r.D[1]=.16;r.D=unit(r.D)}
+  {const d=sub(T,r.D),want=d.map(v=>v*(r.kv>2?7:2.1)),l=len(want),m=r.kv||1.05;if(l>m)for(let i=0;i<3;i++)want[i]*=m/l;for(let i=0;i<3;i++){r.Dv[i]+=(want[i]-r.Dv[i])*min(1,dt*(r.kv>2?10:3.2));r.D[i]+=r.Dv[i]*dt}r.D=unit(r.D);if(r.D[1]<(r.low??.16)){r.D[1]=r.low??.16;r.D=unit(r.D)}
    const sd=dot(r.D,dirOf(wdir+PI/2)),up=add([0,1,0],r.D,-r.D[1]),out=dirOf(wdir+PI/2),o=add(out,r.D,-dot(out,r.D)),rest=unit(add(unit(add(up,[0,1e-3,0])),unit(o),clamp(sd*1.5,-1,1)*.75)),sp=len(r.Dv),f=unit(lerp3(rest,sp>1e-3?unit(r.Dv):rest,sst(.12,.75,sp)*.85));r.kf=unit(lerp3(r.kf,f,min(1,dt*3.4)));r.kf=unit(add(r.kf,r.D,-dot(r.kf,r.D)))}
   // spray off the edge that is dug in, more when it bites
   if(!r.air&&vh>2.6){r.em+=dt*(16+vh*5.5)*(r.mode==='turn'?1.7:1);const up=dirOf(wdir+PI);while(r.em>1){r.em-=1;const q=rnd()*.8-.15,b=sign(r.u);drop([r.X+rt[0]*q*b*-.6+up[0]*.16,.03+r.y*.5,r.Z+rt[2]*q*b*-.6+up[2]*.16],[r.vx*(.30+rnd()*.25)+up[0]*(.5+rnd()*1.7),.7+rnd()*1.5+edge*1.2,r.vz*(.30+rnd()*.25)+up[2]*(.5+rnd()*1.7)],.10+rnd()*.22)}}
@@ -163,12 +163,12 @@ gl_FragColor=vec4(haze(c,vP),vL.x*.62);}`,blending:THREE.CustomBlending,blendSrc
   const P=fy(up1,dirOf(f0)),Sp=fy(unit(lerp3(up1,up2,.6)),dirOf(f0+r.look*.10)),C=fy(up2,dirOf(f0+r.look*.24)),Ne=fy(up3,dirOf(f0+r.look*.5)),He=fy(unit(add(up3,UP,.6)),dirOf(clamp(r.look*.98-r.face*0,-1.35,1.35)*1+f0,r.air?-.25:-.04));
   const go=(R,a,b,o)=>add(o,mul(R,sub(j[b],j[a])));La=dirOf(f0-PI/2);pivot=go(P,'pelvis','hook',pel);set(0,P,j.pelvis,pel);const sp0=go(P,'pelvis','spine',pel);set(1,Sp,j.spine,sp0);const c0=go(Sp,'spine','chest',sp0);set(2,C,j.chest,c0);const n0=go(C,'chest','neck',c0);set(3,Ne,j.neck,n0);const h0=go(Ne,'neck','head',n0);set(4,He,j.head,h0);
   // the bar, on the line from the hook to the kite
-  const hook=pivot,D=turned?unit(tor(r.D)):r.D,low=turned?1-sst(-.5,.55,dot(D,A)):0,xb=unit(add(C[0],D,-dot(C[0],D))),yb=cross(D,xb),cs=cos(r.steer*.55),ss=sin(r.steer*.55),x2=[0,1,2].map(i=>xb[i]*cs-D[i]*ss*1),y2=unit(add(D,x2,-dot(D,x2))),bar=add(add(hook,D,mix(.46-.11*sst(.80,.97,D[1])+.05*sin(r.ph*2.2)-.05*r.squat,.21,low)),dirOf(f0),.24*low),BB=[x2,y2,cross(x2,y2)];set(17,BB,[0,0,0],bar);set(18,BR,[0,0,0],[0,0,0]);
+  const hook=pivot,D=turned?unit(tor(r.D)):r.D,low=turned?1-sst(-.5,.55,dot(D,A)):0,xb=unit(add(C[0],D,-dot(C[0],D))),yb=cross(D,xb),cs=cos(r.steer*.55),ss=sin(r.steer*.55),x2=[0,1,2].map(i=>xb[i]*cs-D[i]*ss*1),y2=unit(add(D,x2,-dot(D,x2))),bar=add(add(hook,D,mix(.46-.11*sst(.80,.97,D[1])+.05*sin(r.ph*2.2)-.05*r.squat,.21,low)),dirOf(f0),.24*low),BB=[x2,y2,cross(x2,y2)];set(17,BB,[0,0,0],bar);const Bo=r.bo>.01?mul(BR,[(r.side>0?1:-1)*.34*r.bo,.42*r.bo,-.34*r.bo]):[0,0,0];set(18,BR,[0,0,0],Bo);
   const hd=unit(add(D,UP,-.55)),tf=dirOf(f0),rear=r.side>0?'L':'R';   // the hand behind
   for(const s of'LR'){const g=s==='L'?1:-1,q=5+(s==='L'?0:3),fr=s===rear?r.free:0,sh=go(C,'chest','ua'+s,c0);
    const ax=x2.map(v=>v*g),HR=rel(fd(ax,hd),BD['ha'+s]);let wr=add(add(bar,x2,g*(fr>0?.17:.165)),mul(HR,sub(j['ha'+s],j['grip'+s])));let H2=HR;
    if(fr>.01){const o=add(add(add(sh,C[0],g*.36),UP,-.20+.05*sin(r.ph*2.7)),dirOf(wdir+PI),.16),k=sst(0,1,fr);wr=lerp3(wr,o,k);const d2=unit(add(sub(wr,sh),UP,.25)),a2=unit(add(tf.map(v=>-v),UP,-.35));const t=fd(unit(lerp3(ax,a2,k)),unit(lerp3(hd,d2,k)));H2=rel(t,BD['ha'+s])}
-   if(s===rear&&r.grab>.01){const k=sst(0,1,r.grab),o=mul(BR,[g*.46,.04,-.12]);wr=lerp3(wr,o,k)}   // down to the back edge, by the foot
+   if(s===rear&&r.grab>.01){const k=sst(0,1,r.grab),o=add(mul(BR,[g*.46,.04,-.12]),Bo);wr=lerp3(wr,o,k)}   // down to the back edge, by the foot
    const pole=add(add(UP.map(v=>v*-.9),C[0],g*.62),tf,-.25),el=bend(sh,wr,BD.l[0],BD.l[1],pole),lw=add(el,unit(sub(wr,el)),BD.l[1]);
    const pk=unit(sub(el,lerp3(sh,lw,.5)));set(q,rel(fd(sub(el,sh),pk),BD['ua'+s]),j['ua'+s],sh);set(q+1,rel(fd(sub(lw,el),pk),BD['fa'+s]),j['fa'+s],el);set(q+2,H2,j['ha'+s],lw);
    // legs: heels down, knees over the toes
@@ -178,7 +178,7 @@ gl_FragColor=vec4(haze(c,vP),vL.x*.62);}`,blending:THREE.CustomBlending,blendSrc
  const seg=(a,b,c)=>{const L=lines,i=L.n++;L.A.array.set([a[0],a[1],a[2],c],i*4);L.B.array.set([b[0],b[1],b[2],0],i*4)};
  const draw=(r,K)=>{const x=r.X-o3.X,z=r.Z-o3.Z,{bar,BB}=pose(r,K.uB),m=K.m.matrix;m.makeTranslation(x,r.y,z);K.m.matrixWorldNeedsUpdate=true;K.m.visible=hypot(r.X-V.X,r.Z-V.Z,V.Y)<2200;
   // the kite sits square to its lines, with its front edge a little towards the rider
-  const o=[x+bar[0],r.y+bar[1],z+bar[2]],top=add(o,BB[1],.58),kp=add(o,r.D,LINE),f=unit(add(r.kf,r.D,-.10)),y=unit(add(r.D,f,-dot(r.D,f))),X=cross(y,f);K.k.matrix.set(X[0],y[0],f[0],kp[0],X[1],y[1],f[1],kp[1],X[2],y[2],f[2],kp[2],0,0,0,1);K.k.matrixWorldNeedsUpdate=true;K.k.visible=true;K.uFl.value=.6+.7*clamp(wspd/10)+(r.mode==='turn'?.5:0);
+  const o=[x+bar[0],r.y+bar[1],z+bar[2]],top=add(o,BB[1],.58),kp=add(o,r.D,LINE),f=unit(add(r.kf,r.D,-.10)),y=unit(add(r.D,f,-dot(r.D,f))),X=cross(y,f);if(r.size)for(const q of[X,y,f])for(let i=0;i<3;i++)q[i]*=sqrt(r.size/9);K.k.matrix.set(X[0],y[0],f[0],kp[0],X[1],y[1],f[1],kp[1],X[2],y[2],f[2],kp[2],0,0,0,1);K.k.matrixWorldNeedsUpdate=true;K.k.visible=true;K.uFl.value=.6+.7*clamp(wspd/10)+(r.mode==='turn'?.5:0);
   if(K.m.visible&&hypot(r.X-V.X,r.Z-V.Z,V.Y)<700){const at=q=>add(add(add(kp,X,q[0]),y,q[1]),f,q[2]),w=dirOf(wdir),long=(a,b,c,sag)=>{let p=a;for(let i=1;i<=5;i++){const t=i/5,s=sag*4*t*(1-t),q=lerp3(a,b,t);q[0]+=w[0]*s;q[1]-=s*.45;q[2]+=w[2]*s;seg(p,q,c);p=q}};
    KT.front.forEach((q,i)=>{const k=at(q.k);long(top,k,0,.10);for(const e of q.to)seg(k,at(e),0)});
    // the lines at the bar's ends cross to the tips on the same side; the slack one hangs more
@@ -239,9 +239,9 @@ gl_FragColor=vec4(haze(c,vP),vL.x*.62);}`,blending:THREE.CustomBlending,blendSrc
   if((wait-=dt)<0&&me){wait=.5;if(!others()&&riders.length>1)riders=[me]}else if(wait<0){wait=.5;const s=near();if(!s||night){if(spot){spot=null;riders=[];hide()}}else if(!state){load().catch(e=>{state=3;console.warn('Kitesurfers',e)})}else if(state===2&&s!==spot){spot=s;const w=ctx.m.sky.wind(s.X,8,s.Z,wv);wdir=atan2(w.x,-w.z);const d=wdir;start(s);wdir=d;for(const r of riders)plan(r);for(let i=0;i<60;i++)for(const r of riders)step(r,.05)}}
   if(!spot||state!==2)return;dt=clamp(dt,0,.05);shown=true;
   // the wind at the lagoon. never quite still: there is always a breeze to ride on out there
-  if((clock-=dt)<0){clock=.2;const w=ctx.m.sky.wind((me||spot).X,8,(me||spot).Z,wv),s=hypot(w.x,w.z)*(me&&api.lee?api.lee(me.X,me.Z):1),h=atan2(w.x,-w.z);wspd+=(clamp(s,me?2:5.6,13)-wspd)*.2;if(s>.5){const d=atan2(sin(h-wdir),cos(h-wdir));wdir+=clamp(d*.08,-.01,.01)}}
+  if((clock-=dt)<0){clock=.2;const w=ctx.m.sky.wind((me||spot).X,8,(me||spot).Z,wv),s=hypot(w.x,w.z)*(me&&api.lee?api.lee(me.X,me.Z):1),h=atan2(w.x,-w.z);wspd+=(clamp(s,me?.5:5.6,me?19:13)-wspd)*.2;if(s>.5){const d=atan2(sin(h-wdir),cos(h-wdir));wdir+=clamp(d*.08,-.01,.01)}}
   for(const r of riders)step(r,dt);lines.n=0;riders.forEach(r=>draw(r,mesh[r.m]));mesh.forEach((K,i)=>{if(!riders.some(r=>r.m===i))K.m.visible=K.k.visible=false});
   lines.uPx.value=2*Math.tan(ctx.cam.fov*PI/360)/ctx.U.uRes.value.y;lines.m.geometry.instanceCount=lines.n;lines.m.visible=lines.n>0;for(const a of[lines.A,lines.B]){a.clearUpdateRanges();a.addUpdateRange(0,max(4,lines.n*4));a.needsUpdate=true}
   const s=spray;s.uNow.value=ctx.time;s.m.position.set(0,0,0);if(s.dirty){s.A.needsUpdate=s.B.needsUpdate=true;s.dirty=false}s.m.visible=ctx.time<s.end};
  ctx.on('org',()=>{if(!spray)return;const dx=o3.X-spray.base.X,dz=o3.Z-spray.base.Z,a=spray.A.array;for(let i=0;i<SPRAY;i++){a[i*4]-=dx;a[i*4+2]-=dz}spray.base.X=o3.X;spray.base.Z=o3.Z;spray.dirty=true});
- Object.defineProperties(api,{riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;api.leave=leave;api.trick=trick;Object.defineProperties(api,{me:{get:()=>me}});return api}
+ Object.defineProperties(api,{riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;api.leave=leave;api.trick=trick;api.tools={wind:()=>[wdir,wspd],axis,wet,pfit,burst,hit:(X,Y,Z)=>ctx.m.isles?.hit?.(X,Y,Z),riders:()=>riders};Object.defineProperties(api,{me:{get:()=>me}});return api}

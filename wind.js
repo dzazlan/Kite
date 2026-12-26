@@ -16,10 +16,11 @@ export const STRENGTHS=['light','good','strong'];
 /** what the four years say about a month (0 to 11): the directions, and the mean speed in knots over day and night */
 export const month=m=>{const l=Object.values(YEARS).map(y=>y[m]);return{from:l.map(q=>q[0]),mean:l.reduce((a,q)=>a+q[1],0)/l.length*.868976}};
 /** A day to ride on. The direction is that of one of the four years, give or take 12 degrees; a year that had it from the other side altogether (December 2022) is left out. Monthly means are far too light to ride in, nights and calms being in them,
- *  so a riding day is put 10.5 knots above the mean, 4 less when light and 6 more when strong: that step is a choice for the game, not a measurement. */
+ *  so a riding day is put 10.5 knots above the mean, 1.8 less when light (the biggest kite needs that much) and 6 more when strong: that step is a choice for the game, not a measurement. */
 export function windDay(m,strength='good',rnd=Math.random){const q=month(m),at=p=>POINTS.indexOf(p)/8*Math.PI,all=q.from.filter(p=>p!=='VRB'),known=all.filter(p=>all.filter(o=>Math.abs(wrap(at(p)-at(o)))<1.8).length*2>=all.length),p=known[Math.floor(rnd()*known.length)];
-  const knots=q.mean+10.5+(strength==='light'?-4:strength==='strong'?6:0)+(rnd()-.5)*1.5;
-  return{from:wrap(at(p)+(rnd()-.5)*24*Math.PI/180),knots,ms:knots*KNOT,season:m<2||m===11?'North-east monsoon':m<4||m===10?'Between the monsoons':'South-west monsoon'}}
+  const knots=q.mean+10.5+(strength==='light'?-1.8:strength==='strong'?6:0)+(rnd()-.5)*1.5;
+  // gust: the steady north-east trade against squally westerlies, as the sky's own seasons have it
+  return{from:wrap(at(p)+(rnd()-.5)*24*Math.PI/180),knots,ms:knots*KNOT,gust:m<2||m===11?.24:m>3&&m<10?.36:.3,season:m<2||m===11?'North-east monsoon':m<4||m===10?'Between the monsoons':'South-west monsoon'}}
 /** What is left of the wind behind land: 1 in the open, less within some 300 m downwind of trees. at(X,Z) gives sd (above 0: land) and veg. */
 export function shelter(at,X,Z,from){const dx=Math.sin(from),dz=-Math.cos(from);let cut=0;
   for(const d of[12,30,55,85,120,165,220,290]){const g=at(X+dx*d,Z+dz*d);if(!(g.sd>2))continue;const h=g.veg>.3?12:4,k=.62*Math.exp(-d/(h*13));cut=Math.max(cut,k)}

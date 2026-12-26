@@ -28,8 +28,8 @@ export async function createWorld(canvas,{start=START,tier,on=()=>{}}={}){
     /** the kitesurfers, from Lyzal Air: ride(X, Z, {easy}), leave(), trick(name), riders, wind [where to, m/s], spot */
     get kites(){return ctx.m.isles.life.kites},
     /** the wind of a day: from in radians, ms in m/s as it is over the water. Sky, waves and kitesurfers follow it */
-    setWind({from,ms}){const spd=ms/.816;   // the sky's own number is that of the free wind; 8 m up .816 of it is left
-      ctx.wx.windFrom=from;ctx.wx.windSpd=spd;ctx.m.sky.set('fair',{cu:-400+ms*22,ci:.18,vis:108,base:1450,top:1350,fwd:.58,windFrom:from,windSpd:spd,gust:.16+ms*.008,hs:ms*.055,chop:clamp(ms/20,.2,.8),foam:clamp((ms-5)*.05,.03,.6),now:true});ctx.m.isles.life.kites.reset()},
+    setWind({from,ms,gust}){const spd=ms/.816;   // the sky's own number is that of the free wind; 8 m up .816 of it is left
+      ctx.wx.windFrom=from;ctx.wx.windSpd=spd;ctx.m.sky.set('fair',{cu:-400+ms*22,ci:.18,vis:108,base:1450,top:1350,fwd:.58,windFrom:from,windSpd:spd,gust:gust??.2+ms*.01,hs:ms*.055,chop:clamp(ms/20,.2,.8),foam:clamp((ms-5)*.05,.03,.6),now:true});ctx.m.isles.life.kites.reset()},
     /** after a jump to another place: waits for the map there */
     arrive:()=>ctx.chart.fill(),
     render(dt){ctx.time+=Math.min(.05,Math.max(0,dt));ctx.U.uTime.value=ctx.time%3600;ctx.m.sky.update(dt);ctx.place();ctx.chart.update();ctx.m.sea.update(dt);ctx.m.isles.update(dt);ctx.render(dt)}};

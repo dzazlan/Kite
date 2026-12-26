@@ -35,7 +35,19 @@ PATCH = [
     ('kitesurfers.js', "X:-26290,Z:-218130,h:-.02,L:470,W:245}", "X:-26290,Z:-218130,h:-.02,L:470,W:245},{name:'West wind',X:-26600,Z:-219650,h:0,L:400,W:190},{name:'North wind',X:-26650,Z:-218860,h:PI/2,L:400,W:150}"),
     # the wind is felt where the player is, weaker behind an island: api.lee(X, Z) says how much is left. The others always keep a breeze to ride on
     ('kitesurfers.js', "const w=ctx.m.sky.wind(spot.X,8,spot.Z,wv),s=hypot(w.x,w.z),h=", "const w=ctx.m.sky.wind((me||spot).X,8,(me||spot).Z,wv),s=hypot(w.x,w.z)*(me&&api.lee?api.lee(me.X,me.Z):1),h="),
-    ('kitesurfers.js', "clamp(s,5.6,13)", "clamp(s,me?2:5.6,13)"),
+    ('kitesurfers.js', "clamp(s,5.6,13)", "clamp(s,me?.5:5.6,me?19:13)"),
+    # the player's rules are in rider.js: api.rules = {pilot, touch}, and api.tools is what they need from here
+    ('kitesurfers.js', "=pilot(r,dt,gust", "=(api.rules?.pilot||pilot)(r,dt,gust"),
+    ('kitesurfers.js', "if(r.me)touch(r,sea)", "if(r.me)(api.rules?.touch||touch)(r,sea)"),
+    ('kitesurfers.js', "api.trick=trick;", "api.trick=trick;api.tools={wind:()=>[wdir,wspd],axis,wet,pfit,burst,hit:(X,Y,Z)=>ctx.m.isles?.hit?.(X,Y,Z),riders:()=>riders};"),
+    # a kite that loops is faster (rider.kv, rad/s), one in the water lies lower (rider.low), and kites have sizes (rider.size, m2; the model is 9)
+    ('kitesurfers.js', "v*2.1),l=len(want),m=1.05;", "v*(r.kv>2?7:2.1)),l=len(want),m=r.kv||1.05;"),
+    ('kitesurfers.js', "min(1,dt*3.2);r.D[i]", "min(1,dt*(r.kv>2?10:3.2));r.D[i]"),
+    ('kitesurfers.js', "if(r.D[1]<.16){r.D[1]=.16;", "if(r.D[1]<(r.low??.16)){r.D[1]=r.low??.16;"),
+    ('kitesurfers.js', "y=unit(add(r.D,f,-dot(r.D,f))),X=cross(y,f);", "y=unit(add(r.D,f,-dot(r.D,f))),X=cross(y,f);if(r.size)for(const q of[X,y,f])for(let i=0;i<3;i++)q[i]*=sqrt(r.size/9);"),
+    # board off: the board goes up and to the side in his hand (rider.bo, 0 to 1), the feet stay where they are
+    ('kitesurfers.js', "set(18,BR,[0,0,0],[0,0,0]);", "const Bo=r.bo>.01?mul(BR,[(r.side>0?1:-1)*.34*r.bo,.42*r.bo,-.34*r.bo]):[0,0,0];set(18,BR,[0,0,0],Bo);"),
+    ('kitesurfers.js', "o=mul(BR,[g*.46,.04,-.12]);", "o=add(mul(BR,[g*.46,.04,-.12]),Bo);"),
     # after a change of the wind: start over at the next chance
     ('kitesurfers.js', "api.ride=ride;", "api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;"),
 ]
