@@ -1,0 +1,29 @@
+// The wind over the atoll: which way it blows in each month, how strong a riding day is, and the calm behind islands.
+export const KNOT=.514444;
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// Hanimaadhoo, the nearest weather station (6.75 N, just north of the atoll): the direction the wind came from most often, and its mean speed in mph.
+// Maldives Meteorological Service in the Statistical Yearbook of Maldives, table 1.3: the years 2017, 2021, 2022 and 2025. VRB is no fixed direction.
+const YEARS={
+ 2017:[['N',5],['E',5],['NNW',4],['WNW',5],['W',7],['W',7],['W',7],['W',8],['W',8],['W',7],['VRB',4],['E',5]],
+ 2021:[['E',5],['ENE',4],['E',5],['WSW',4],['W',9],['W',9],['W',9],['WNW',8],['W',8],['W',8],['W',7],['ENE',5]],
+ 2022:[['N',6],['N',5],['W',4],['WNW',4],['W',9],['WNW',7],['WNW',10],['W',9],['W',8],['W',8],['W',4],['W',6]],
+ 2025:[['E',7],['N',6],['NW',6],['W',5],['W',9],['W',9],['W',11],['W',10],['WNW',9],['W',9],['NW',5],['E',5]]};
+const POINTS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+export const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+/** the compass point of a heading in radians */
+export const pointOf=h=>POINTS[Math.round((h/(2*Math.PI)*16+16)%16)%16];
+export const STRENGTHS=['light','good','strong'];
+/** what the four years say about a month (0 to 11): the directions, and the mean speed in knots over day and night */
+export const month=m=>{const l=Object.values(YEARS).map(y=>y[m]);return{from:l.map(q=>q[0]),mean:l.reduce((a,q)=>a+q[1],0)/l.length*.868976}};
+/** A day to ride on. The direction is that of one of the four years, give or take 12 degrees; a year that had it from the other side altogether (December 2022) is left out. Monthly means are far too light to ride in, nights and calms being in them,
+ *  so a riding day is put 10.5 knots above the mean, 4 less when light and 6 more when strong: that step is a choice for the game, not a measurement. */
+export function windDay(m,strength='good',rnd=Math.random){const q=month(m),at=p=>POINTS.indexOf(p)/8*Math.PI,all=q.from.filter(p=>p!=='VRB'),known=all.filter(p=>all.filter(o=>Math.abs(wrap(at(p)-at(o)))<1.8).length*2>=all.length),p=known[Math.floor(rnd()*known.length)];
+  const knots=q.mean+10.5+(strength==='light'?-4:strength==='strong'?6:0)+(rnd()-.5)*1.5;
+  return{from:wrap(at(p)+(rnd()-.5)*24*Math.PI/180),knots,ms:knots*KNOT,season:m<2||m===11?'North-east monsoon':m<4||m===10?'Between the monsoons':'South-west monsoon'}}
+/** What is left of the wind behind land: 1 in the open, less within some 300 m downwind of trees. at(X,Z) gives sd (above 0: land) and veg. */
+export function shelter(at,X,Z,from){const dx=Math.sin(from),dz=-Math.cos(from);let cut=0;
+  for(const d of[12,30,55,85,120,165,220,290]){const g=at(X+dx*d,Z+dz*d);if(!(g.sd>2))continue;const h=g.veg>.3?12:4,k=.62*Math.exp(-d/(h*13));cut=Math.max(cut,k)}
+  return 1-cut*.8}   // the kite flies above the trees and keeps some of its wind
+/** Where to start for a wind: open water upwind and to both sides, and an island 120 to 250 m downwind. All round Funadhoo. */
+export const LAGOONS={E:{X:-26330,Z:-218000},W:{X:-26550,Z:-219650},N:{X:-26650,Z:-218850}};
+export const lagoonFor=from=>{const d=k=>Math.abs(wrap(from-{E:Math.PI/2,W:-Math.PI/2,N:0}[k]));return LAGOONS[Object.keys(LAGOONS).reduce((a,k)=>d(k)<d(a)?k:a)]};

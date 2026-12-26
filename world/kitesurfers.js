@@ -4,14 +4,19 @@
 import * as THREE from './lib/three.module.js';
 const {sin,cos,min,max,abs,PI,hypot,atan2,sqrt,random,sign,acos,exp}=Math,TAU=PI*2,clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,t)=>{t=clamp((t-a)/(b-a));return t*t*(3-2*t)};
 // X,Z the middle; h the way the beach runs; L,W how far along and across they may go (m)
-export const SPOTS=[{name:'Funadhoo',X:-26290,Z:-218130,h:-.02,L:470,W:245}];
+export const SPOTS=[{name:'Funadhoo',X:-26290,Z:-218130,h:-.02,L:470,W:245},{name:'West wind',X:-26600,Z:-219650,h:0,L:400,W:190},{name:'North wind',X:-26650,Z:-218860,h:PI/2,L:400,W:150}];
 const SEEN=3200,LINE=27,LEG=.86,SPRAY=420;
 const rgb=(...c)=>c;
 // who they are. sleeve: how far down the arm the top goes (m), under 0 no top. hem: height of the hem on the standing body. v: how fast they like it. air: how often and how high they jump
 const WHO=[
  {skin:rgb(.32,.17,.095),hair:rgb(.018,.013,.010),top:rgb(.02,.16,.42),mark:rgb(.80,.82,.80),shorts:rgb(.015,.02,.05),trim:rgb(.02,.42,.60),board:rgb(.03,.30,.55),board2:rgb(.85,.86,.82),sleeve:.60,hem:0,pat:0,size:1.0,v:8.6,air:1,kite:[rgb(.02,.20,.62),rgb(.88,.88,.84),rgb(.95,.52,.03)],kp:0,beat:2.6},
  {skin:rgb(.20,.095,.05),hair:rgb(.012,.010,.009),top:rgb(.1,.1,.1),mark:rgb(.1,.1,.1),shorts:rgb(.72,.10,.03),trim:rgb(.90,.62,.10),board:rgb(.75,.12,.04),board2:rgb(.05,.05,.06),sleeve:-1,hem:0,pat:1,size:.97,v:7.2,air:.65,kite:[rgb(.80,.09,.03),rgb(.95,.60,.04),rgb(.05,.05,.06)],kp:1,beat:3.3},
- {skin:rgb(.50,.29,.19),hair:rgb(.75,.78,.76),top:rgb(.045,.05,.06),mark:rgb(.30,.72,.12),shorts:rgb(.045,.05,.06),trim:rgb(.30,.72,.12),board:rgb(.25,.62,.10),board2:rgb(.04,.05,.06),sleeve:.20,hem:-.0,pat:2,size:1.03,v:6.2,air:.4,kite:[rgb(.20,.62,.10),rgb(.04,.05,.06),rgb(.86,.88,.84)],kp:2,beat:3.9}];
+ {skin:rgb(.50,.29,.19),hair:rgb(.75,.78,.76),top:rgb(.045,.05,.06),mark:rgb(.30,.72,.12),shorts:rgb(.045,.05,.06),trim:rgb(.30,.72,.12),board:rgb(.25,.62,.10),board2:rgb(.04,.05,.06),sleeve:.20,hem:-.0,pat:2,size:1.03,v:6.2,air:.4,kite:[rgb(.20,.62,.10),rgb(.04,.05,.06),rgb(.86,.88,.84)],kp:2,beat:3.9},
+ // the one the player rides: Lyzal Air's colours, with a helmet
+ {skin:rgb(.34,.19,.11),hair:rgb(.86,.56,.10),top:rgb(.82,.84,.84),mark:rgb(.02,.20,.55),shorts:rgb(.015,.07,.26),trim:rgb(.05,.50,.52),board:rgb(.86,.88,.88),board2:rgb(.03,.40,.50),sleeve:.24,hem:0,pat:0,size:1.0,v:9,air:1,helmet:1,kite:[rgb(.02,.13,.48),rgb(.88,.90,.90),rgb(.04,.52,.54)],kp:0,beat:3}];
+const RIDERS=3,ME=3,G=4.7;
+// what one can do in the air: how it is called, points, radians round the body's side axis (flip) and round the vertical (spin)
+export const TRICKS={front:{name:'Front flip',pts:120,rx:1},back:{name:'Back flip',pts:120,rx:-1},spin:{name:'Spin',pts:90,ry:1},grab:{name:'Board grab',pts:60},one:{name:'One hand off',pts:40}};
 
 // ---------- small vectors
 const V3=()=>[0,0,0],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>hypot(a[0],a[1],a[2]),unit=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l]},lerp3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
@@ -70,7 +75,7 @@ export function kitesurfers(ctx,rnd=random){
     float e=min(abs(fract(x/.42+.0)-.0),1.);c*=1.-.25*smoothstep(.012,.0,min(abs(x-.42),min(abs(x-.80),x)));c*=.93+.07*sin(q.y*90.);s.rough=.45;s.trans=c*.55;}
    else if(k<1.5){c=x>.75?d:mix(a,vec3(.02),.72);if(x<.10)c=b;s.rough=.4;}else{c=b*.9;s.rough=.4;}s.alb=c;}`;
   mesh=WHO.map((w,i)=>{const uB={value:Array.from({length:57},()=>new THREE.Vector4())},c=l=>({value:l.map(v=>new THREE.Vector3(...v))});
-   const m=new THREE.Mesh(g,ctx.std({rough:.5,uniforms:{uB,uC:c([w.skin,w.hair,w.top,w.mark,w.shorts,w.trim,w.board,w.board2]),uFit:{value:new THREE.Vector4(w.sleeve,j.hem+w.hem,w.pat,i===2?1:0)}},vhead:'attribute vec4 aB,aW;attribute vec2 aK;uniform vec4 uB[57];varying vec2 vK;',vobj:SKIN,vtx:'vK=aK;',fhead:'uniform vec3 uC[8];uniform vec4 uFit;varying vec2 vK;',srf:WEAR}));m.name='Kite_rider'+i;
+   const m=new THREE.Mesh(g,ctx.std({rough:.5,uniforms:{uB,uC:c([w.skin,w.hair,w.top,w.mark,w.shorts,w.trim,w.board,w.board2]),uFit:{value:new THREE.Vector4(w.sleeve,j.hem+w.hem,w.pat,i===2||w.helmet?1:0)}},vhead:'attribute vec4 aB,aW;attribute vec2 aK;uniform vec4 uB[57];varying vec2 vK;',vobj:SKIN,vtx:'vK=aK;',fhead:'uniform vec3 uC[8];uniform vec4 uFit;varying vec2 vK;',srf:WEAR}));m.name='Kite_rider'+i;
    const k=new THREE.Mesh(KT.g,ctx.std({double:true,rough:.45,uniforms:{uC:c(w.kite),uKP:{value:w.kp},uFl:{value:0}},vhead:'attribute vec3 aT;uniform float uFl;varying vec3 vT;',vobj:'vT=aT;if(aT.z<.5){float e=aT.y*aT.y*aT.y;p.y+=e*uFl*(.022*sin(uTime*31.+aT.x*41.)+.016*sin(uTime*19.-aT.x*23.));p.y-=.03*aT.y*sin(aT.x*3.1416*5.)*sin(aT.x*3.1416*5.);}p.x*=1.+.025*uFl*sin(uTime*2.3);',fhead:'uniform vec3 uC[3];uniform float uKP;varying vec3 vT;',srf:KS}));k.name='Kite_'+i;
    for(const o of[m,k]){o.frustumCulled=false;o.visible=false;o.matrixAutoUpdate=false;ctx.scene.add(o);ctx.flag(o,{cast:true,mirror:true})}return{m,k,uB:uB.value,uFl:k.material.uniforms.uFl}});
   // lines: thin ribbons, never thinner than a dot of the screen
@@ -89,24 +94,26 @@ gl_FragColor=vec4(haze(c,vP),vL.x*.62);}`,blending:THREE.CustomBlending,blendSrc
  const burst=(p,n,k,v)=>{for(let i=0;i<n;i++){const a=rnd()*TAU,q=.6+rnd()*2.6*k;drop([p[0]+cos(a)*.35,.05,p[2]+sin(a)*.35],[cos(a)*q+v[0]*.45,(1.3+rnd()*3.1)*k,sin(a)*q+v[2]*.45],.14+rnd()*.36*k,rnd()*.10)}};
 
  // ---------- how they ride
- const start=s=>{spot=s;wdir=null;riders=WHO.map((w,i)=>{let X=s.X,Z=s.Z;for(let t=0;t<60;t++){const a=(rnd()*1.6-.8)*s.L,c=(rnd()*1.6-.8)*s.W;X=s.X+sin(s.h)*a+cos(s.h)*c;Z=s.Z-cos(s.h)*a+sin(s.h)*c;if(fit(X,Z)&&riders.every?.(r=>hypot(r.X-X,r.Z-Z)>60)!==false&&old.every(o=>hypot(o[0]-X,o[1]-Z)>70)){old.push([X,Z]);break}}
-   const side=rnd()<.5?-1:1;return{i,w,X,Z,y:0,vy:0,side,u:side*w.v*.8,off:0,offT:0,leg:80+rnd()*120,mode:'ride',t:0,T:0,air:0,hop:4+rnd()*9,lean:.45,hp:.72,edge:.3,face:side*.3,look:side*1.1,D:null,Dv:V3(),kf:null,steer:0,free:0,freeT:0,fw:6+rnd()*8,ph:rnd()*9,beat:w.beat*(.85+rnd()*.3),n:0,squat:0,sq:0,roll:0,pitch:0,em:0,tw:0,storm:false,crouch:0,by:0,slow:1}});old.length=0};
+ const start=s=>{spot=s;riders=WHO.slice(0,RIDERS).map((w,i)=>{let X=s.X,Z=s.Z;for(let t=0;t<60;t++){const a=(rnd()*1.6-.8)*s.L,c=(rnd()*1.6-.8)*s.W;X=s.X+sin(s.h)*a+cos(s.h)*c;Z=s.Z-cos(s.h)*a+sin(s.h)*c;if(fit(X,Z)&&riders.every?.(r=>hypot(r.X-X,r.Z-Z)>60)!==false&&old.every(o=>hypot(o[0]-X,o[1]-Z)>70)){old.push([X,Z]);break}}
+   const side=rnd()<.5?-1:1;return rider(i,w,X,Z,side)});old.length=0};
+ const rider=(i,w,X,Z,side)=>({i,m:i,w,X,Z,y:0,vy:0,side,u:side*w.v*.8,off:0,offT:0,leg:80+rnd()*120,mode:'ride',t:0,T:0,air:0,hop:4+rnd()*9,lean:.45,hp:.72,edge:.3,face:side*.3,look:side*1.1,D:null,Dv:V3(),kf:null,steer:0,vx:0,vz:0,free:0,freeT:0,fw:6+rnd()*8,ph:rnd()*9,beat:w.beat*(.85+rnd()*.3),n:0,squat:0,sq:0,roll:0,pitch:0,em:0,tw:0,storm:false,crouch:0,by:0,slow:1,rx:0,ry:0,grab:0});
  const axis=(r,off=r.off)=>wdir+PI/2+off;     // which way the board's right end points
  // how far it is before the water ends
  const run=(X,Z,h,l=240)=>{for(let d=8;d<=l;d+=8)if(!fit(X+sin(h)*d,Z-cos(h)*d))return d-8;return l};
  // a new leg: right or left across the wind, a bit up or down it, where there is room
- const plan=r=>{let b=-1e9,bo=0;for(const e of[-.62,-.38,-.14,.08,.30,.52]){const up=e+(rnd()-.5)*.14,off=r.side>0?-up:up,h=axis(r,off)+(r.side<0?PI:0),l=run(r.X,r.Z,h),X=r.X+sin(h)*l*.6,Z=r.Z-cos(h)*l*.6,w=dirOf(wdir),m=((X-spot.X)*w[0]+(Z-spot.Z)*w[2]);let s=min(l,190)-abs(m)*.42+rnd()*70+up*18;for(const q of riders)if(q!==r){const d=hypot(q.X-X,q.Z-Z);if(d<70)s-=(70-d)*1.3}if(s>b){b=s;bo=off;r.leg=max(18,min(l-14,70+rnd()*170))}}r.offT=bo;r.offN=0};
+ const plan=r=>{let b=-1e9,bo=0;for(const e of[-.62,-.38,-.14,.08,.26,.40]){const up=e+(rnd()-.5)*.14,off=r.side>0?up:-up,h=axis(r,off)+(r.side<0?PI:0),l=run(r.X,r.Z,h),X=r.X+sin(h)*l*.6,Z=r.Z-cos(h)*l*.6,w=dirOf(wdir),m=((X-spot.X)*w[0]+(Z-spot.Z)*w[2]);let s=min(l,190)-abs(m)*.42+rnd()*70+up*18;for(const q of riders)if(q!==r){const d=hypot(q.X-X,q.Z-Z);if(d<70)s-=(70-d)*1.3}if(s>b){b=s;bo=off;r.leg=max(18,min(l-14,70+rnd()*170))}}r.offT=bo;r.offN=0};
  const step=(r,dt)=>{const w=r.w,storm=ctx.m.sky.state?.flash>0,rain=storm||ctx.wx.rain>.4;r.t+=dt;r.ph+=dt;
   const gust=clamp(wspd/7.5,.62,1.45),sit=storm&&r.i>0;
   const vel=axis(r)+(r.u<0?PI:0),vh=abs(r.u);
   // others: the later one gives way
-  let slow=1,duck=0,clash=false;for(const q of riders)if(q!==r){const dx=q.X-r.X,dz=q.Z-r.Z,d=hypot(dx,dz)+.01;if(d<15){const p=(15-d)*.16*dt;r.X-=dx/d*p;r.Z-=dz/d*p}   // drift apart when close
+  let slow=1,duck=0,clash=false;if(!r.me)for(const q of riders)if(q!==r){const dx=q.X-r.X,dz=q.Z-r.Z,d=hypot(dx,dz)+.01;if(d<15){const p=(15-d)*(q.me?.6:.16)*dt;r.X-=dx/d*p;r.Z-=dz/d*p}   // drift apart when close
    if(d>75||q.i>r.i&&q.mode!=='sit')continue;const rx=sin(vel)*vh-(q.vx||0),rz=-cos(vel)*vh-(q.vz||0),rv=rx*rx+rz*rz,t=clamp((dx*rx+dz*rz)/(rv+.1),0,6),c=hypot(dx-rx*t,dz-rz*t);if(t>.05&&c<17){const w_=dirOf(wdir);duck=(dx*w_[0]+dz*w_[2])>0?1:-1;slow=min(slow,clamp((d-14)/26,.2,1));if(t<4.2&&c<12)clash=true}}r.slow+=(slow-r.slow)*min(1,dt*3);
-  let ut=r.side*w.v*gust*(rain?.72:1)*(1-.22*clamp(r.side>0?-r.off:r.off,-1,1))*r.slow*(1+.10*sin(r.ph*.37+r.i)),acc=.9;
+  let grab=0,ut=r.side*w.v*gust*(rain?.72:1)*(1-.22*clamp(r.side>0?r.off:-r.off,-1,1))*r.slow*(1+.10*sin(r.ph*.37+r.i)),acc=.9;
   let Kth=r.side*.98,Kph=.60+(rain?.25:0),lean=.30+.34*clamp(vh/9)*gust,hp=.735,edge=.24+.22*clamp(vh/8),face=r.side*.30,look=r.side*1.12,steer=0,free=0;
   // the kite is worked up and down for power: more when the wind is light, and by some more than others
   const s1=sin(r.ph*TAU/r.beat+sin(r.ph*.31)*.8),wk=(rain?.10:.24)*(1.35-gust*.45);Kph+=s1*wk;Kth+=r.side*cos(r.ph*TAU/r.beat)*wk*.45;lean+=.07*s1;
-  if(r.mode==='ride'){
+  if(r.me)({ut,acc,Kth,Kph,lean,hp,edge,face,look,steer,free,grab}=pilot(r,dt,gust,vh,vel,{ut,acc,Kth,Kph,lean,hp,edge,face,look,steer,free,grab},s1));
+  else if(r.mode==='ride'){
    // long carves on the way
    r.offN=.13*sin(r.ph*.55+r.i*2)*sst(0,3,r.t)+duck*.22;r.leg-=vh*dt;
    const ahead=vh*2.3+11,h=vel;if(r.t>(clash?.5:1.6)&&(clash&&fit(r.X-sin(h)*30,r.Z+cos(h)*30)||r.leg<0||!fit(r.X+sin(h)*ahead,r.Z-cos(h)*ahead)||!fit(r.X+sin(h)*ahead*.5,r.Z-cos(h)*ahead*.5))||sit){r.mode='turn';r.t=0;r.T=1.05+rnd()*.35;r.gone=false}
@@ -121,17 +128,17 @@ gl_FragColor=vec4(haze(c,vP),vL.x*.62);}`,blending:THREE.CustomBlending,blendSrc
   }else if(r.mode==='sit'){ut=0;acc=2;Kth=.12*sin(r.ph*.4);Kph=1.33;lean=1.02;hp=.60;edge=.75;face=0;look=sin(r.ph*.23)*.9;if(!storm&&r.t>3){r.side=rnd()<.5?-1:1;plan(r);r.mode='off';r.t=0}}
   // speed along the board, and the board's turning
   const a=acc*(abs(ut)>abs(r.u)?1:1);r.u+=clamp((ut-r.u)*a,-6.5,3.4+0*a>0?6.5:6.5)*min(1,dt)*(r.air?1:1);
-  const ot=clamp((r.mode==='turn'?r.offT+r.side*-.30*sst(0,1,r.t):r.offT)+(r.offN||0),-.85,.85),od=clamp((ot-r.off)*1.5,-.62,.62);r.od=(r.od||0)+(od-(r.od||0))*min(1,dt*3);if(!r.air)r.off+=r.od*dt;
+  const ot=clamp((r.mode==='turn'&&!r.me?r.offT+r.side*-.30*sst(0,1,r.t):r.offT)+(r.offN||0),-.85,.85),od=clamp((ot-r.off)*1.5,-.62,.62);r.od=(r.od||0)+(od-(r.od||0))*min(1,dt*3);if(!r.air)r.off+=r.od*dt;
   const ax=axis(r),rt=dirOf(ax);r.X+=rt[0]*r.u*dt;r.Z+=rt[2]*r.u*dt;r.vx=rt[0]*r.u;r.vz=rt[2]*r.u;
   // carving: the board banks into the turn, the body with it
   const cv=r.od*r.u*.055;edge+=clamp(-cv*sign(1),-.25,.25);lean+=clamp(abs(cv)*.6,0,.14);
   // up and down
   const sea=ctx.m.sea?.height?.(r.X,r.Z)||0,pl=-.035+.035*clamp(vh/6);
-  if(r.air){if(r.air<.01){r.vy0=r.vy;r.air=.02}r.vy-=r.g*dt;r.y+=r.vy*dt;if(r.y<sea+pl&&r.vy<0){const k=clamp(-r.vy/5,.35,1);r.y=sea+pl;r.air=0;r.mode='ride';r.t=0;r.sq=-1.9*k;r.u*=.80;burst([r.X,0,r.Z],70,.65+.55*k,[r.vx,0,r.vz]);ctx.m.sea?.splash?.(r.X,r.Z,.35*k)}}
-  else{const chop=(sin(r.ph*7.3+r.i)*.5+sin(r.ph*11.9)*.3+sin(r.ph*4.1)*.6)*.016*clamp(vh/6),yt=r.mode==='sit'?sea-.40:sea+mix(-.36,pl,sst(.3,3.4,vh))+chop;r.y+=(yt-r.y)*min(1,dt*(r.mode==='sit'?2.5:vh<3.4?5:9));r.pt=.06+.10*(1-clamp(vh/6))+chop*1.6}
+  if(r.air){if(r.air<.01){r.vy0=r.vy;r.air=.02}r.vy-=r.g*dt;r.y+=r.vy*dt;if(r.y<sea+pl&&r.vy<0){if(r.me)touch(r,sea);const k=clamp(-r.vy/5,.35,1);r.y=sea+pl;r.air=0;if(r.mode!=='wipe')r.mode='ride';r.t=0;r.sq=-1.9*k;r.u*=.80;burst([r.X,0,r.Z],70,.65+.55*k,[r.vx,0,r.vz]);ctx.m.sea?.splash?.(r.X,r.Z,.35*k)}}
+  else{const chop=(sin(r.ph*7.3+r.i)*.5+sin(r.ph*11.9)*.3+sin(r.ph*4.1)*.6)*.016*clamp(vh/6),yt=r.mode==='wipe'?sea-.85+.5*sst(.7,1.6,r.t):r.mode==='sit'?sea-.40:sea+mix(-.36,pl,sst(.3,3.4,vh))+chop;r.y+=(yt-r.y)*min(1,dt*(r.mode==='sit'?2.5:vh<3.4?5:9));r.pt=.06+.10*(1-clamp(vh/6))+chop*1.6}
   // knees take up the landing and the chop
   r.sq+=(-r.squat*70-r.sq*9)*dt;r.squat+=r.sq*dt;
-  const e=(k,v,s)=>{r[k]+=(v-r[k])*min(1,dt*s)};e('lean',lean,3.2);e('hp',hp+.018*sin(r.ph*6.1)*clamp(vh/6),5);e('edge',edge,4);e('face',face,2.2);e('look',look,3.2);e('steer',steer+.10*s1,4);e('free',free,3);e('pitch',r.air?.20*r.side*sin(min(PI,r.t*1.9)):r.side*(r.pt||0),6);e('roll',r.air?r.tw*sin(min(PI,r.t*1.6)):0,4);
+  const e=(k,v,s)=>{r[k]+=(v-r[k])*min(1,dt*s)};e('lean',lean,3.2);e('hp',hp+.018*sin(r.ph*6.1)*clamp(vh/6),5);e('edge',edge,4);e('face',face,2.2);e('look',look,3.2);e('steer',steer+.10*s1,4);e('free',free,3);e('grab',grab,7);e('pitch',r.air?.20*r.side*sin(min(PI,r.t*1.9)):r.side*(r.pt||0),6);e('roll',r.air?r.tw*sin(min(PI,r.t*1.6)):0,4);
   // the kite: moves over a ball round the bar, pulled to where it should be, no faster than kites fly
   const kh=wdir+Kth,T=[sin(kh)*cos(Kph),sin(Kph),-cos(kh)*cos(Kph)];if(!r.D){r.D=T;r.kf=[0,1,0]}
   {const d=sub(T,r.D),want=d.map(v=>v*2.1),l=len(want),m=1.05;if(l>m)for(let i=0;i<3;i++)want[i]*=m/l;for(let i=0;i<3;i++){r.Dv[i]+=(want[i]-r.Dv[i])*min(1,dt*3.2);r.D[i]+=r.Dv[i]*dt}r.D=unit(r.D);if(r.D[1]<.16){r.D[1]=.16;r.D=unit(r.D)}
@@ -142,29 +149,32 @@ gl_FragColor=vec4(haze(c,vP),vL.x*.62);}`,blending:THREE.CustomBlending,blendSrc
 
  // ---------- the body: from the numbers above to nineteen bones
  const bend=(a,b,l1,l2,pole)=>{const d=sub(b,a),l=min(len(d),(l1+l2)*.9985),u=unit(d),p=unit(add(pole,u,-dot(pole,u))),x=(l*l+l1*l1-l2*l2)/(2*l),h=sqrt(max(0,l1*l1-x*x));return add(add(a,u,x),p,h)};
+ const about=(v,a,t)=>{const c=cos(t),s=sin(t),d=dot(a,v)*(1-c),x=cross(a,v);return[v[0]*c+x[0]*s+a[0]*d,v[1]*c+x[1]*s+a[1]*d,v[2]*c+x[2]*s+a[2]*d]};
  let BD=null;const bind=()=>{const j=J.joints,o={};for(const s of'LR'){o['a'+s]=unit(sub(j['fa'+s],lerp3(j['ua'+s],j['ha'+s],.5)));o['ua'+s]=fd(sub(j['fa'+s],j['ua'+s]),o['a'+s]);o['fa'+s]=fd(sub(j['ha'+s],j['fa'+s]),o['a'+s]);o['th'+s]=fd(sub(j['sh'+s],j['th'+s]),[0,0,1]);o['sh'+s]=fd(sub(j['fo'+s],j['sh'+s]),[0,0,1]);const d=unit(sub(j['kn'+s],j['ha'+s])),ax=unit(j['ax'+s]);o['ha'+s]=fd(ax,d);o.l=[len(sub(j['fa'+s],j['ua'+s])),len(sub(j['ha'+s],j['fa'+s])),len(sub(j['sh'+s],j['th'+s])),len(sub(j['fo'+s],j['sh'+s]))]}return o};
- const pose=(r,U)=>{const j=J.joints;BD??=bind();const S=r.w.size,set=(k,R,from,to)=>{const p=mul(R,from);for(let i=0;i<3;i++)U[k*3+i].set(R[0][i]*S,R[1][i]*S,R[2][i]*S,(to[i]-p[i])*S)};   // all in metres of the figure, round the board's middle
+ const pose=(r,U)=>{const j=J.joints;BD??=bind();const S=r.w.size,set=(k,R,from,to)=>{if(turned){R=R.map(rot);to=add(pivot,rot(sub(to,pivot)))}const p=mul(R,from);for(let i=0;i<3;i++)U[k*3+i].set(R[0][i]*S,R[1][i]*S,R[2][i]*S,(to[i]-p[i])*S)};   // all in metres of the figure, round the board's middle
+  const turned=abs(r.rx)+abs(r.ry)>.002;let pivot=null,La=null;const rot=v=>about(about(v,La,r.rx),[0,1,0],r.ry),tor=v=>about(about(v,[0,1,0],-r.ry),La,-r.rx);
   const UP=[0,1,0],Kh=unit([r.D[0],0,r.D[2]]),bx=axis(r),R_=dirOf(bx),L_=R_.map(v=>-v),Fb=dirOf(bx-PI/2);
   // the board: banked on its heel edge, its nose up
-  const ce=cos(r.edge),se=sin(r.edge),N0=[UP[0]*ce-Fb[0]*se,ce,UP[2]*ce-Fb[2]*se],cp=cos(r.pitch),sp=sin(r.pitch);let lx=[L_[0]*cp,-sp,L_[2]*cp];lx=unit(add(lx,N0,0));const by=unit(add(N0,lx,-dot(N0,lx))),bz=cross(lx,by),BR=[lx,by,bz];
+  const ce=cos(r.edge),se=sin(r.edge),N0=[UP[0]*ce-Fb[0]*se,ce,UP[2]*ce-Fb[2]*se],gs=(r.side>0?1:-1)*sst(0,1,r.grab),bp=r.pitch-gs*.60,cp=cos(bp),sp=sin(bp);let lx=[L_[0]*cp,-sp,L_[2]*cp];lx=unit(add(lx,N0,0));const by=unit(add(N0,lx,-dot(N0,lx))),bz=cross(lx,by),BR=[lx,by,bz];
   const lean=r.lean+r.roll*.3,back=unit(add(Kh,dirOf(wdir),.6)),A=unit([-back[0]*sin(lean)+R_[0]*sign(r.u)*.05,cos(lean),-back[2]*sin(lean)+R_[2]*sign(r.u)*.05]),hp=clamp(r.hp+r.squat*.55,.40,.80);
   const f0=wdir+r.face+r.roll,trail=-sign(r.u||1)*.055;
   const pel=add(add(mul(BR,[0,.11,-.02]),A,hp),R_,trail),sitb=.16*(1-sst(.5,.78,hp));for(let i=0;i<3;i++)pel[i]-=dirOf(f0)[i]*sitb;
-  const up1=unit(add(A,UP,.22)),up2=unit(add(add(A,UP,.42),dirOf(f0),.10+sitb*1.2)),up3=unit(add(add(A,UP,.8),dirOf(f0),.12));
+  const up1=unit(add(add(A,UP,.22),L_,gs*.40)),up2=unit(add(add(add(A,UP,.42),dirOf(f0),.10+sitb*1.2),L_,gs*1.35)),up3=unit(add(add(add(A,UP,.8),dirOf(f0),.12),L_,gs*.8));
   const P=fy(up1,dirOf(f0)),Sp=fy(unit(lerp3(up1,up2,.6)),dirOf(f0+r.look*.10)),C=fy(up2,dirOf(f0+r.look*.24)),Ne=fy(up3,dirOf(f0+r.look*.5)),He=fy(unit(add(up3,UP,.6)),dirOf(clamp(r.look*.98-r.face*0,-1.35,1.35)*1+f0,r.air?-.25:-.04));
-  set(0,P,j.pelvis,pel);const go=(R,a,b,o)=>add(o,mul(R,sub(j[b],j[a]))),sp0=go(P,'pelvis','spine',pel);set(1,Sp,j.spine,sp0);const c0=go(Sp,'spine','chest',sp0);set(2,C,j.chest,c0);const n0=go(C,'chest','neck',c0);set(3,Ne,j.neck,n0);const h0=go(Ne,'neck','head',n0);set(4,He,j.head,h0);
+  const go=(R,a,b,o)=>add(o,mul(R,sub(j[b],j[a])));La=dirOf(f0-PI/2);pivot=go(P,'pelvis','hook',pel);set(0,P,j.pelvis,pel);const sp0=go(P,'pelvis','spine',pel);set(1,Sp,j.spine,sp0);const c0=go(Sp,'spine','chest',sp0);set(2,C,j.chest,c0);const n0=go(C,'chest','neck',c0);set(3,Ne,j.neck,n0);const h0=go(Ne,'neck','head',n0);set(4,He,j.head,h0);
   // the bar, on the line from the hook to the kite
-  const hook=go(P,'pelvis','hook',pel),D=r.D,xb=unit(add(C[0],D,-dot(C[0],D))),yb=cross(D,xb),cs=cos(r.steer*.55),ss=sin(r.steer*.55),x2=[0,1,2].map(i=>xb[i]*cs-D[i]*ss*1),y2=unit(add(D,x2,-dot(D,x2))),bar=add(hook,D,.46-.11*sst(.80,.97,D[1])+.05*sin(r.ph*2.2)-.05*r.squat),BB=[x2,y2,cross(x2,y2)];set(17,BB,[0,0,0],bar);set(18,BR,[0,0,0],[0,0,0]);
+  const hook=pivot,D=turned?unit(tor(r.D)):r.D,low=turned?1-sst(-.5,.55,dot(D,A)):0,xb=unit(add(C[0],D,-dot(C[0],D))),yb=cross(D,xb),cs=cos(r.steer*.55),ss=sin(r.steer*.55),x2=[0,1,2].map(i=>xb[i]*cs-D[i]*ss*1),y2=unit(add(D,x2,-dot(D,x2))),bar=add(add(hook,D,mix(.46-.11*sst(.80,.97,D[1])+.05*sin(r.ph*2.2)-.05*r.squat,.21,low)),dirOf(f0),.24*low),BB=[x2,y2,cross(x2,y2)];set(17,BB,[0,0,0],bar);set(18,BR,[0,0,0],[0,0,0]);
   const hd=unit(add(D,UP,-.55)),tf=dirOf(f0),rear=r.side>0?'L':'R';   // the hand behind
   for(const s of'LR'){const g=s==='L'?1:-1,q=5+(s==='L'?0:3),fr=s===rear?r.free:0,sh=go(C,'chest','ua'+s,c0);
    const ax=x2.map(v=>v*g),HR=rel(fd(ax,hd),BD['ha'+s]);let wr=add(add(bar,x2,g*(fr>0?.17:.165)),mul(HR,sub(j['ha'+s],j['grip'+s])));let H2=HR;
    if(fr>.01){const o=add(add(add(sh,C[0],g*.36),UP,-.20+.05*sin(r.ph*2.7)),dirOf(wdir+PI),.16),k=sst(0,1,fr);wr=lerp3(wr,o,k);const d2=unit(add(sub(wr,sh),UP,.25)),a2=unit(add(tf.map(v=>-v),UP,-.35));const t=fd(unit(lerp3(ax,a2,k)),unit(lerp3(hd,d2,k)));H2=rel(t,BD['ha'+s])}
+   if(s===rear&&r.grab>.01){const k=sst(0,1,r.grab),o=mul(BR,[g*.46,.04,-.12]);wr=lerp3(wr,o,k)}   // down to the back edge, by the foot
    const pole=add(add(UP.map(v=>v*-.9),C[0],g*.62),tf,-.25),el=bend(sh,wr,BD.l[0],BD.l[1],pole),lw=add(el,unit(sub(wr,el)),BD.l[1]);
    const pk=unit(sub(el,lerp3(sh,lw,.5)));set(q,rel(fd(sub(el,sh),pk),BD['ua'+s]),j['ua'+s],sh);set(q+1,rel(fd(sub(lw,el),pk),BD['fa'+s]),j['fa'+s],el);set(q+2,H2,j['ha'+s],lw);
    // legs: heels down, knees over the toes
    const b=11+(s==='L'?0:3),hip=go(P,'pelvis','th'+s,pel),ya=g*.21,cy=cos(ya),sy=sin(ya),FR=[[0,1,2].map(i=>BR[0][i]*cy-BR[2][i]*sy),BR[1],[0,1,2].map(i=>BR[0][i]*sy+BR[2][i]*cy)],an=add(mul(BR,[g*.25,.036,0]),mul(FR,[0,j['fo'+s][1],-.055])),kp=add(add(BR[2],BR[0],g*.42),UP,.45),kn=bend(hip,an,BD.l[2],BD.l[3],kp),pk2=unit(sub(kn,lerp3(hip,an,.5)));
    set(b,rel(fd(sub(kn,hip),kp),BD['th'+s]),j['th'+s],hip);set(b+1,rel(fd(sub(an,kn),kp),BD['sh'+s]),j['sh'+s],kn);set(b+2,FR,j['fo'+s],an)}
-  return{bar:bar.map(v=>v*S),BB}};
+  if(!turned)return{bar:bar.map(v=>v*S),BB};return{bar:add(pivot,rot(sub(bar,pivot))).map(v=>v*S),BB:BB.map(rot)}};
  const seg=(a,b,c)=>{const L=lines,i=L.n++;L.A.array.set([a[0],a[1],a[2],c],i*4);L.B.array.set([b[0],b[1],b[2],0],i*4)};
  const draw=(r,K)=>{const x=r.X-o3.X,z=r.Z-o3.Z,{bar,BB}=pose(r,K.uB),m=K.m.matrix;m.makeTranslation(x,r.y,z);K.m.matrixWorldNeedsUpdate=true;K.m.visible=hypot(r.X-V.X,r.Z-V.Z,V.Y)<2200;
   // the kite sits square to its lines, with its front edge a little towards the rider
@@ -174,13 +184,64 @@ gl_FragColor=vec4(haze(c,vP),vL.x*.62);}`,blending:THREE.CustomBlending,blendSrc
    // the lines at the bar's ends cross to the tips on the same side; the slack one hangs more
    const lx=dot(X,BB[0])>0?1:-1;[-1,1].forEach((s,i)=>{const e=add(add(o,BB[0],s*.285),BB[1],.03);long(e,at(KT.back[(s*lx+1)/2]),s>0?1:2,.22+.12*abs(r.steer)+.05*sin(r.ph*1.7+i))})}};
  const hide=()=>{if(!shown)return;shown=false;for(const K of mesh||[])K.m.visible=K.k.visible=false;if(lines)lines.m.visible=spray.m.visible=false};
- const api=dt=>{const night=ctx.wx.hour<6||ctx.wx.hour>18.55;if(globalThis.LZ_KITES===false||V.Y>2600||night&&!shown){hide();return}
-  if((wait-=dt)<0){wait=.5;const s=near();if(!s||night){if(spot){spot=null;riders=[];hide()}}else if(!state){load().catch(e=>{state=3;console.warn('Kitesurfers',e)})}else if(state===2&&s!==spot){spot=s;const w=ctx.m.sky.wind(s.X,8,s.Z,wv);wdir=atan2(w.x,-w.z);const d=wdir;start(s);wdir=d;for(const r of riders)plan(r);for(let i=0;i<60;i++)for(const r of riders)step(r,.05)}}
+ // ---------- the player's own rider. in: x to the right and left across the wind (one looks downwind), y + towards the wind, pow 0..1 the kite's power, jump held or not
+ let me=null;const say=(r,k,o={})=>r.ev.push({k,...o});
+ const wet=(X,Z)=>{ctx.chart.at(X,Z,ch);return ch.lvl>1||ch.sd<-8&&ch.depth>.28},pfit=(X,Z)=>wet(X,Z)&&hypot(X-spot.X,Z-spot.Z)<2100;
+ const time=r=>{const h=max(0,r.y);return(r.vy+sqrt(max(0,r.vy*r.vy+2*G*h)))/G};   // seconds left in the air
+ const pilot=(r,dt,gust,vh,vel,o,s1)=>{const I=r.in,easy=r.easy,want=abs(I.x)>.22?sign(I.x):0,pow=.6+.55*clamp(I.pow),high=mix(.06,.44,sst(1.5,6.2,vh)),up=I.y>0?min(1,I.y)*high:max(-1,I.y)*.75;r.speed=vh;
+  if(I.y>.6&&!want&&r.mode!=='air'){if((r.push=(r.push||0)+dt)>.7){r.push=-9;say(r,'wind')}}else if(r.push>0||want)r.push=min(0,r.push||0);if((r.hold-=dt)<0)r.force=0;const side=r.force||want;
+  // which way along the axis leads up or down the wind depends on the side one rides to
+  const offFor=(s,u)=>s>0?u:-u;if(r.mode!=='air')r.offT=offFor(r.side,r.force?r.up:up);r.offN=0;
+  const head=(s,u)=>axis(r,offFor(s,u))+(s<0?PI:0),far=vh*2.1+9;
+  if(r.mode==='ride'||r.mode==='load'){
+   o.ut=want||r.force?r.side*9.4*gust*pow*(.5+.5*max(abs(I.x),r.force?.8:0))*(1-.72*max(0,r.force?r.up:up)+.12*max(0,-(r.force?r.up:up))):r.side*vh*.3;o.acc=want||r.force?1.0:.55;o.lean+=.10*(pow-.8);o.Kph-=.09;
+   const h=vel;let out=!pfit(r.X+sin(h)*far,r.Z-cos(h)*far)||!pfit(r.X+sin(h)*far*.5,r.Z-cos(h)*far*.5);
+   if(easy&&out&&vh>1){let u=null;for(const c of[.25,.44,-.45,-.75]){const q=head(r.side,c);if(pfit(r.X+sin(q)*far,r.Z-cos(q)*far)&&pfit(r.X+sin(q)*far*2,r.Z-cos(q)*far*2)){u=c;break}}
+    if(u!==null&&r.t>.4){r.offT=offFor(r.side,u)}else{r.force=-r.side;r.up=0;for(const c of[0,.25,-.3,.44,-.6]){const q=head(-r.side,c);if(pfit(r.X+sin(q)*30,r.Z-cos(q)*30)){r.up=c;break}}r.hold=4.5;say(r,'edge')}}
+   if(!easy&&!pfit(r.X+sin(h)*2.5,r.Z-cos(h)*2.5)&&vh>1){r.u*=.15;r.mode='wipe';r.t=0;r.back=-r.side;say(r,'beach');burst([r.X,0,r.Z],30,.6,[0,0,0])}
+   if(r.mode==='wipe')return o;
+   if(side&&side!==r.side){r.mode=vh>2?'turn':'off';if(r.mode==='off')r.side=side;r.t=0;r.ch=0;r.T=1.0;return o}
+   if(!side&&vh<.8){if((r.idle+=dt)>.9){r.mode='sit';r.t=0;r.idle=0}}else r.idle=0;
+   // JUMP: held it loads the edge and sends the kite up, let go it lifts him off
+   if(I.jump&&vh>2.4){if(r.mode!=='load'){r.mode='load';r.t=0;r.ch=0}r.ch=min(1,r.ch+dt/1.05)}else if(I.jump&&!r.told){r.told=true;say(r,'slow')}if(!I.jump)r.told=false;
+   if(r.mode==='load'){const c=r.ch;o.Kth=r.side*mix(.8,.15,c);o.Kph=mix(.75,1.40,c);o.lean=mix(o.lean,.78,c);o.hp=mix(.70,.50,c);o.edge=mix(o.edge,.58,c);o.steer=-r.side*.7;
+    if(!I.jump||c>=1&&(r.full=(r.full||0)+dt)>.9){r.full=0;const hh=(.7+5.6*c**1.25)*clamp(vh/8.5,.35,1.12)*clamp(pow,.7,1.15);r.mode='air';r.t=0;r.g=G;r.vy=sqrt(2*G*hh);r.air=.001;r.tw=0;r.rx=r.ry=0;r.gx=r.gy=r.wx=r.wy=0;r.done=[];r.grabT=r.oneT=0;r.top=0;r.long=0;say(r,'off',{h:hh});burst([r.X,0,r.Z],24+(hh*8|0),.6+.10*hh,dirOf(vel).map(v=>v*vh))}}
+  }else if(r.mode==='turn'){o.ut=0;o.acc=r.t<.3?1.1:2.6;o.Kth=r.side*mix(.25,-.45,sst(.3,1.0,r.t));o.Kph=1.20;o.lean=mix(.46,.36,sst(0,r.T,r.t));o.hp=.60;o.edge=.40;o.steer=-r.side*.5;o.face=r.side*.30*(1-sst(.2,r.T,r.t));o.look=mix(r.side*1.1,-r.side*.8,sst(.2,r.T*.9,r.t));
+   if(side===r.side&&r.t<.5){r.mode='ride';r.t=1}else if(abs(r.u)<2.3&&r.t>.6){r.side*=-1;r.n++;r.mode='off';r.t=0}
+  }else if(r.mode==='off'){const q=sst(-.6,1.4,r.t);o.ut=r.side*9.4*gust*pow*q;o.acc=mix(2.6,1.2,q);o.Kth=r.side*mix(.75,1.12,q);o.Kph=mix(.95,.42,q);o.lean=mix(.38,.64,q);o.hp=mix(.52,.70,q);o.steer=r.side*.6*(1-q);o.edge=mix(.15,.40,q);if(r.t>1.7||side&&side!==r.side&&r.t>.6){r.mode='ride';r.t=0}
+  }else if(r.mode==='air'){const left=time(r),all=r.t+left,f=clamp(r.t/all);r.top=max(r.top,r.y);r.long=r.t;o.ut=r.side*max(vh,3);o.acc=.2;o.Kth=r.side*mix(.12,.85,sst(.6,1,f));o.Kph=mix(1.42,.85,sst(.62,1,f));o.lean=mix(.5,.16,sst(0,.3,f))+.16*sst(.75,1,f);o.edge=mix(.4,-.05,sst(0,.3,f));o.steer=0;o.look=r.side*.9;
+   const busy=abs(r.gx-r.rx)+abs(r.gy-r.ry)>.3;o.hp=mix(.74,busy?.44:.52,sin(PI*clamp(f*1.05)));if(!busy&&left<.45)o.hp=.70;
+   // round and round: as fast as it takes to be upright again in time
+   const go=(g,c,w)=>{const n=g-c,v=sign(n)*clamp(abs(n)/max(.10,left-.24),min(4.4,abs(n)*7),9);w+=(v-w)*min(1,dt*9);const s=w*dt;return abs(s)>=abs(n)?[g,0]:[c+s,w]};[r.rx,r.wx]=go(r.gx,r.rx,r.wx);[r.ry,r.wy]=go(r.gy,r.ry,r.wy);
+   r.grabT-=dt;r.oneT-=dt;if(left<.4)r.grabT=r.oneT=0;o.grab=r.grabT>0?1:0;if(o.grab)o.hp=.42;o.free=r.oneT>0?1:0;
+  }else if(r.mode==='wipe'){o.ut=0;o.acc=2.2;o.Kth=.2*r.side;o.Kph=1.25;o.lean=1.15;o.hp=.5;o.edge=.9;o.free=1;o.look=0;r.rx+=(0-r.rx)*min(1,dt*2.4);r.ry+=(0-r.ry)*min(1,dt*2.4);if(r.t>1.7){r.mode='sit';r.t=0;r.rx=r.ry=0}
+  }else if(r.mode==='sit'){o.ut=0;o.acc=2;o.Kth=.12*sin(r.ph*.4);o.Kph=1.33;o.lean=1.02;o.hp=.60;o.edge=.75;o.face=0;o.look=sin(r.ph*.23)*.7;
+   if(side&&r.t>.35){const q=head(side,0);r.side=side;if(!pfit(r.X+sin(q)*12,r.Z-cos(q)*12)){r.side=-side;r.force=-side;r.up=0;r.hold=2.5}r.mode='off';r.t=0}}
+  return o};
+ // back on the water: upright it counts, on his head it does not
+ const touch=(r,sea)=>{const wrap=a=>atan2(sin(a),cos(a)),e=max(abs(wrap(r.rx)),abs(wrap(r.ry))),secs=r.long;
+  if(e>.95){r.mode='wipe';r.rx=wrap(r.rx);r.ry=wrap(r.ry);burst([r.X,0,r.Z],80,1.25,[r.vx,0,r.vz]);say(r,'wipe',{sink:-r.vy});r.u*=.35;return}
+  r.rx=r.ry=0;const n=r.done.length,count={};for(const t of r.done)count[t]=(count[t]||0)+1;let p=r.top*22+secs*18;for(const t in count)for(let i=0;i<count[t];i++)p+=TRICKS[t].pts*(1+.35*i);p*=1+.25*max(0,Object.keys(count).length-1);
+  if(r.top>2.2)burst([r.X,0,r.Z],30,.9+.05*r.top,[r.vx,0,r.vz]);say(r,'land',{tricks:Object.entries(count).map(([t,c])=>(c>1?c+'× ':'')+TRICKS[t].name),height:r.top,secs,pts:Math.round(p/5)*5,sink:-r.vy})};
+ const trick=t=>{const r=me,T=TRICKS[t];if(!r||r.mode!=='air'||!T)return false;const left=time(r);
+  if(T.rx||T.ry){const need=T.rx?abs(r.gx-r.rx)+TAU:abs(r.gy-r.ry)+TAU;if(T.rx&&sign(r.gx-r.rx)*T.rx<0&&abs(r.gx-r.rx)>.2)return false;if(r.easy&&need/max(.05,left-.24)>6.8){say(r,'late');return false}if(T.rx)r.gx+=T.rx*TAU;else r.gy+=r.side*TAU}
+  else{if(left<.75||(t==='grab'?r.grabT:r.oneT)>0){if(left<.75)say(r,'late');return false}if(t==='grab')r.grabT=min(1.1,left-.4);else r.oneT=min(1.1,left-.4)}
+  r.done.push(t);say(r,'trick',{t,name:T.name});return true};
+ const others=()=>globalThis.LZ_KITES!==false&&!(ctx.wx.hour<6||ctx.wx.hour>18.55);
+ /** Puts the player on a kite in the water next to X,Z. Resolves with his rider; the island must have been drawn. */
+ const ride=async(X,Z,{easy=true}={})=>{if(me)return me;const s=SPOTS.slice().sort((a,b)=>hypot(a.X-X,a.Z-Z)-hypot(b.X-X,b.Z-Z))[0];if(!state)await load();for(let i=0;state!==2&&i<200;i++)await new Promise(f=>setTimeout(f,50));if(state!==2)throw Error('The kite could not be loaded');await ctx.chart.need(X,Z,900);
+  if(spot!==s){spot=s;const w=ctx.m.sky.wind(s.X,8,s.Z,wv);wdir=atan2(w.x,-w.z);riders=[];if(others()){start(s);for(const r of riders)plan(r);for(let i=0;i<60;i++)for(const r of riders)step(r,.05)}}
+  // the nearest water one can start in, and the side with more room
+  let b=null,bd=1e9;for(let d=0;d<=420&&!b;d+=10)for(let a=0;a<TAU;a+=PI/10){const x=X+sin(a)*d,z=Z-cos(a)*d;if(!wet(x,z)||!inBox(s,x,z,1.3))continue;const q=hypot(x-s.X,z-s.Z)*.05+d;if(q<bd){bd=q;b=[x,z]}}b??=[s.X,s.Z];
+  const r=rider(-1,WHO[ME],b[0],b[1],1);Object.assign(r,{m:ME,me:true,easy,u:0,mode:'sit',in:{x:0,y:0,pow:.6,jump:false},ev:[],idle:0,hold:0,force:0,up:0,ch:0,done:[],top:0,long:0,speed:0,y:-.4});riders.push(r);me=r;return r};
+ const leave=()=>{const r=me;if(!r)return null;me=null;riders=riders.filter(q=>q!==r);return{X:r.X,Z:r.Z,y:r.y}};
+ const api=dt=>{const night=ctx.wx.hour<6||ctx.wx.hour>18.55;if(!me&&(globalThis.LZ_KITES===false||V.Y>2600||night&&!shown)){hide();return}
+  if((wait-=dt)<0&&me){wait=.5;if(!others()&&riders.length>1)riders=[me]}else if(wait<0){wait=.5;const s=near();if(!s||night){if(spot){spot=null;riders=[];hide()}}else if(!state){load().catch(e=>{state=3;console.warn('Kitesurfers',e)})}else if(state===2&&s!==spot){spot=s;const w=ctx.m.sky.wind(s.X,8,s.Z,wv);wdir=atan2(w.x,-w.z);const d=wdir;start(s);wdir=d;for(const r of riders)plan(r);for(let i=0;i<60;i++)for(const r of riders)step(r,.05)}}
   if(!spot||state!==2)return;dt=clamp(dt,0,.05);shown=true;
   // the wind at the lagoon. never quite still: there is always a breeze to ride on out there
-  if((clock-=dt)<0){clock=.2;const w=ctx.m.sky.wind(spot.X,8,spot.Z,wv),s=hypot(w.x,w.z),h=atan2(w.x,-w.z);wspd+=(clamp(s,5.6,13)-wspd)*.2;if(s>.5){const d=atan2(sin(h-wdir),cos(h-wdir));wdir+=clamp(d*.08,-.01,.01)}}
-  for(const r of riders)step(r,dt);lines.n=0;riders.forEach((r,i)=>draw(r,mesh[i]));
+  if((clock-=dt)<0){clock=.2;const w=ctx.m.sky.wind((me||spot).X,8,(me||spot).Z,wv),s=hypot(w.x,w.z)*(me&&api.lee?api.lee(me.X,me.Z):1),h=atan2(w.x,-w.z);wspd+=(clamp(s,me?2:5.6,13)-wspd)*.2;if(s>.5){const d=atan2(sin(h-wdir),cos(h-wdir));wdir+=clamp(d*.08,-.01,.01)}}
+  for(const r of riders)step(r,dt);lines.n=0;riders.forEach(r=>draw(r,mesh[r.m]));mesh.forEach((K,i)=>{if(!riders.some(r=>r.m===i))K.m.visible=K.k.visible=false});
   lines.uPx.value=2*Math.tan(ctx.cam.fov*PI/360)/ctx.U.uRes.value.y;lines.m.geometry.instanceCount=lines.n;lines.m.visible=lines.n>0;for(const a of[lines.A,lines.B]){a.clearUpdateRanges();a.addUpdateRange(0,max(4,lines.n*4));a.needsUpdate=true}
   const s=spray;s.uNow.value=ctx.time;s.m.position.set(0,0,0);if(s.dirty){s.A.needsUpdate=s.B.needsUpdate=true;s.dirty=false}s.m.visible=ctx.time<s.end};
  ctx.on('org',()=>{if(!spray)return;const dx=o3.X-spray.base.X,dz=o3.Z-spray.base.Z,a=spray.A.array;for(let i=0;i<SPRAY;i++){a[i*4]-=dx;a[i*4+2]-=dz}spray.base.X=o3.X;spray.base.Z=o3.Z;spray.dirty=true});
- Object.defineProperties(api,{riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});return api}
+ Object.defineProperties(api,{riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;api.leave=leave;api.trick=trick;Object.defineProperties(api,{me:{get:()=>me}});return api}

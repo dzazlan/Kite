@@ -31,6 +31,13 @@ PATCH = [
     ('sea-creatures.js', ",shark:{n:4,size:[1.1,2.3],v:[.7,1.4],beat:.85,deep:[.75,9],turn:.45}};", '};'),
     # the second kitesurfing lagoon is at Hulhumale, outside the cut
     ('kitesurfers.js', "{name:'Hulhumalé',X:1948,Z:-2500,h:.265,L:430,W:125},", ''),
+    # two more lagoons, so that there is one with clean wind and an island behind it whichever way it blows
+    ('kitesurfers.js', "X:-26290,Z:-218130,h:-.02,L:470,W:245}", "X:-26290,Z:-218130,h:-.02,L:470,W:245},{name:'West wind',X:-26600,Z:-219650,h:0,L:400,W:190},{name:'North wind',X:-26650,Z:-218860,h:PI/2,L:400,W:150}"),
+    # the wind is felt where the player is, weaker behind an island: api.lee(X, Z) says how much is left. The others always keep a breeze to ride on
+    ('kitesurfers.js', "const w=ctx.m.sky.wind(spot.X,8,spot.Z,wv),s=hypot(w.x,w.z),h=", "const w=ctx.m.sky.wind((me||spot).X,8,(me||spot).Z,wv),s=hypot(w.x,w.z)*(me&&api.lee?api.lee(me.X,me.Z):1),h="),
+    ('kitesurfers.js', "clamp(s,5.6,13)", "clamp(s,me?2:5.6,13)"),
+    # after a change of the wind: start over at the next chance
+    ('kitesurfers.js', "api.ride=ride;", "api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;"),
 ]
 
 

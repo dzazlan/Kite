@@ -1,0 +1,10 @@
+// node --test tests/wind.test.mjs
+import test from 'node:test';import assert from 'node:assert/strict';
+import {windDay,month,shelter,pointOf,lagoonFor,LAGOONS,STRENGTHS} from '../wind.js';
+const DEG=Math.PI/180;
+test('every month blows from where the station measured it, give or take 12 degrees',()=>{const P=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  for(let m=0;m<12;m++)for(const s of STRENGTHS)for(let i=0;i<30;i++){const d=windDay(m,s),q=month(m);assert.equal(q.from.length,4);assert.ok(d.knots>9&&d.knots<27);assert.ok(q.from.some(p=>p!=='VRB'&&Math.abs(Math.atan2(Math.sin(d.from-P.indexOf(p)*22.5*DEG),Math.cos(d.from-P.indexOf(p)*22.5*DEG)))<12.1*DEG),`${m}`)}});
+test('December is easterly and July westerly',()=>{for(let i=0;i<60;i++){assert.match(pointOf(windDay(11).from),/E$/);assert.match(pointOf(windDay(6).from),/W/)}});
+test('strong is more than good, good more than light',()=>{const f=s=>windDay(6,s,()=>.5).knots;assert.ok(f('strong')>f('good')&&f('good')>f('light'))});
+test('the wind is weaker behind an island only',()=>{const at=(X,Z)=>({sd:Math.abs(Z)<60&&X>-200&&X<-60?20:-50,veg:1});assert.ok(shelter(at,0,0,270*DEG)<.75);assert.equal(shelter(at,0,0,90*DEG),1);assert.equal(shelter(at,0,400,270*DEG),1)});
+test('the lagoon fits the wind',()=>{assert.equal(lagoonFor(80*DEG),LAGOONS.E);assert.equal(lagoonFor(-95*DEG),LAGOONS.W);assert.equal(lagoonFor(-22*DEG),LAGOONS.N)});
