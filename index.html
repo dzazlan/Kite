@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kite: Shaviyani Atoll</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#182839;color:#fff;font:15px/1.4 system-ui,sans-serif}
+#view{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;cursor:grab}
+#map{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:min(34vw,220px);aspect-ratio:581/600;border:1px solid #fff6;border-radius:8px;cursor:crosshair;touch-action:none}
+#help{position:fixed;left:12px;bottom:12px;margin:0;padding:6px 10px;border-radius:8px;background:#0b1722b3;max-width:calc(100vw - 24px)}
+#ride{position:fixed;left:12px;top:max(12px,env(safe-area-inset-top));padding:10px 14px;border:0;border-radius:8px;background:#ffd23f;color:#182839;font:600 15px system-ui,sans-serif;cursor:pointer}
+#ride:focus-visible{outline:3px solid #fff}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#182839;padding:24px;text-align:center}
+#load[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="map" role="img" aria-label="Map of Shaviyani Atoll. Click a place to go there."></canvas>
+<button id="ride" type="button">Follow a kitesurfer</button>
+<p id="help">Drag to look, W A S D or arrow keys to move, E and Q for up and down, Shift for faster. Tap the map to go somewhere.</p>
+<div id="load" role="status">Loading Shaviyani Atoll</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
