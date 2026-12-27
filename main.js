@@ -9,7 +9,7 @@ import {tip} from './coach.js';
 import {Lesson,STEPS,relaunchHint,dragHint} from './lesson.js';
 import {createSki} from './ski.js';
 import {findIslands,createFinds} from './islands.js';
-import {createSound} from './sound.js';
+import {createSound} from './sound.js';import {LINE_LENGTH} from './world/player/lines.js';
 import {KiteBarInput} from './ui/bar.js';
 import {Grips} from './ui/grips.js';
 import {CAMS,frame as frameOf,aim,Lens} from './camera.js';
@@ -23,7 +23,7 @@ const eye={...START},clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+Strin
 const dev=new URLSearchParams(location.search).has('dev')?await import('./dev.js'):null;let DEV=null;   // for work on the figure: see dev.js
 let mode='menu';   // menu, ride, pause (a ride that waits behind a panel), fly (looking around), wait (loading)
 try{
-  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,size:'auto',easy:1,tips:1,controls:'bar',travel:130,hud:'few',lose:1,line:22,park:1,dome:1,corner:'left',quality:'balanced',sound:1,look:'stay',...store.get('settings',{})};
+  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,size:'auto',easy:1,tips:1,controls:'bar',travel:130,hud:'few',lose:1,line:LINE_LENGTH,park:1,dome:1,corner:'left',quality:'balanced',sound:1,look:'stay',...store.get('settings',{})};
   let world=null;const scr=createScreen({changed:()=>world?.size()});scr.set(S.screen);
   world=await createWorld(view,{on:s=>LOADING.say(WORDS[s]),progress:p=>LOADING.set(.6+p*.3)});
   const sound=createSound(),kites=world.kites,rules=createRules(kites.tools),maps=createMaps(world);kites.rules=rules;

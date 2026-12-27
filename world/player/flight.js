@@ -1,6 +1,6 @@
 // How the wing hangs on its four lines, from one picture to the next. No drawing in here, only numbers, so that tests can fly it.
 // rider.js says where in the wind window the kite is and where its nose points. This file makes a body of it that has weight: it rolls into turns, pitches as the bar slides, sinks deeper under power,
-// falls, hits the water, goes limp, is dragged round on to its tip and fills again. And it says how tight each of the four lines is.
+// falls, hits the water, goes limp, is dragged round on to its tip and fills again. How tight the lines are is in lines.js.
 
 // ---- to be tuned. Angles in radians (.1 is about 6 degrees), lengths in metres
 export const FLIGHT={
@@ -9,8 +9,6 @@ export const FLIGHT={
   pitch:{trim:-.09,bar:.52,low:-.27,high:.12},   // nose away from the rider is more power. bar: radians for each metre the bar slides
   weight:{bank:8.5,pitch:10,depth:3.2},   // how quickly it follows; smaller is a heavier kite
   damping:.78,          // below 1 it swings a little past and comes back
-  tight:{none:.06,full:.30},              // TENSION: under none a line hangs, over full it is dead straight (1 is the pull of a well powered kite)
-  sag:{depower:.16,down:1.7,part:.55,flown:0},  // how far the lines hang: bar right out; kite on the water; on the water with some pull; in normal flight
   limp:{hit:1,float:.42,drag:.24,tip:.10},      // how far the cloth has given way: at the splash, lying there, dragged by one line, standing on its tip
   relaunch:3.8,         // RELAUNCH SPEED: seconds of correct pulling in a good wind from lying flat to flying (used by rider.js)
   roll:2.2,             // how fast the wing can roll over on the water (radians a second): it is heavy and wet
@@ -31,8 +29,8 @@ const ease=(a,b,rate,dt)=>a+(b-a)*(1-exp(-rate*dt));
  *   down: lies or falls; side: -1 or 1, the end that was pulled first; pulled: -1, 0 or 1, the end being pulled now; tip: stands on its wing tip; part: 0 to 1, how far the relaunch is; free: let go by the safety release }
  */
 export function createFlight(feet=[[0,0,0]]){
-  const bank=spring(FLIGHT.weight.bank),pitch=spring(FLIGHT.weight.pitch),depth=spring(FLIGHT.weight.depth),S={state:'fly',F:[[1,0,0],[0,1,0],[0,0,1]],p:[0,0,0],limp:0,luff:0,twist:0,turn:0,front:0,back:[0,0],hit:false,wet:false};let was=null,D0=null,since=0,clock=0;
-  S.reset=()=>{was=D0=null;bank.set(0);pitch.set(0);depth.set(0);S.limp=S.luff=S.twist=S.turn=S.front=0;S.back=[0,0];S.wet=false;S.state='fly'};
+  const bank=spring(FLIGHT.weight.bank),pitch=spring(FLIGHT.weight.pitch),depth=spring(FLIGHT.weight.depth),S={state:'fly',F:[[1,0,0],[0,1,0],[0,0,1]],p:[0,0,0],limp:0,luff:0,twist:0,turn:0,hit:false,wet:false};let was=null,D0=null,since=0,clock=0;
+  S.reset=()=>{was=D0=null;bank.set(0);pitch.set(0);depth.set(0);S.limp=S.luff=S.twist=S.turn=0;S.wet=false;S.state='fly'};
   S.step=(dt,q)=>{const C=FLIGHT;if(D0&&dot(D0,q.D)<.80)S.reset();D0=q.D;S.hit=false;clock+=dt;since+=dt;const fly=!q.down&&!q.free;
     // ---- where: on the end of the lines, a little deeper in the wind the more the bar is in
     depth.go(fly?C.depth*(clamp(q.sheet*.6+min(1.2,q.pull)*.4)-.5)*2*sst(.08,.35,q.D[1]):0,dt);
@@ -52,9 +50,5 @@ export function createFlight(feet=[[0,0,0]]){
     // ---- the cloth: full in flight, limp on the water, and it fills again while it is dragged and lifted
     const L=C.limp,goal={fall:.35,float:since<.7?L.hit:L.float,drag:L.drag,tip:L.tip,lift:0}[S.state]||0;S.limp=ease(S.limp,goal,goal>S.limp?9:2.4,dt);
     S.luff=ease(S.luff,S.state==='fall'?1:S.state==='lift'?.6:S.wet?.12:.55*sst(.16,.0,q.sheet)+(S.limp>.05?.4:0),5,dt);S.twist=ease(S.twist,clamp(q.steer*q.cross,-1,1),9,dt);
-    // ---- the lines: front first, then the left and the right end of the bar
-    const G=C.sag,loose=1-sst(C.tight.none,C.tight.full,q.pull);let front=G.flown,L_=G.flown,R_=G.flown;
-    if(fly){front=G.depower*.5*loose;const bar=G.depower*max(loose,sst(.30,.0,q.sheet));L_=R_=bar;if(q.steer>.25)R_=0;if(q.steer<-.25)L_=0}   // the end that is pulled is tight, also with the bar out
-    else{front=S.state==='float'||S.state==='fall'?G.down:G.part;L_=R_=S.state==='tip'||S.state==='lift'?G.part:G.down;const e=q.pulled;if(e>0)R_=0;if(e<0)L_=0;if(S.state==='lift')front=G.part*.3;if(S.state==='tip'&&!e){if(q.side>0)R_=.12;else L_=.12}if(q.free)front=L_=R_=G.down}
-    const go=(v,to)=>ease(v,to,to<v?9:4,dt);S.front=go(S.front,front);S.back=[go(S.back[0],L_),go(S.back[1],R_)];return S};
+    return S};
   return S}

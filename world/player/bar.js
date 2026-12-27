@@ -3,22 +3,18 @@
 //   bar    x to his left, y towards the kite          the grip with an orange float at either end
 //   middle from the harness hook along y              loop, quick release, depower line with its cleat. The bar slides on it
 //   sides  from each end of the bar along y           the leaders with their orange floats
-// Then four lines: two from the middle, that split above the bar and carry the pull, and one from each end, that steer. Each ends in a short Y-shaped bridle on the kite. All of them are dead straight.
+// Then four lines: two from the middle, that split above the bar and carry the pull, and one from each end, that steer. They are in lines.js.
 import * as THREE from '../lib/three.module.min.js';
 import {daylight,place,PER_POINT} from './light.js';
+import {createLines} from './lines.js';
 
 // ---- to be tuned
 export const BAR={
   orange:'#f25c19',grip:'#17181a',soft:'#22252a',grey:'#7c8085',white:'#e5ebf0',
   roughness:{grip:.85,plastic:.38,metal:.28,rope:.80,foam:.66},
 };
-export const LINES={
-  color:'#e5ebf0',           // all four, and the bridles
-  thick:.0024,               // metres: the line itself
-  least:1.2,                 // dots of the screen: never thinner than that, so that they can be read against sky and island
-  opacity:.96,
-  split:.35,                 // how far above the depower line the middle one parts into two (m)
-};
+/** how far above the depower line the middle one parts into two (m) */
+export const SPLIT=.35;
 /** where the parts end: the depower line above the hook, the leader above the bar's end, and that end in the frame of the bar */
 export const MID=1.12,LEADER=.62,END=[.300,.050];
 const {sin,cos,PI,min,max,sqrt}=Math,TAU=PI*2,rgb=h=>new THREE.Color(h).toArray(),ORANGE=rgb(BAR.orange),BLACK=rgb(BAR.grip),SOFT=rgb(BAR.soft),GREY=rgb(BAR.grey),WHITE=rgb(BAR.white);
@@ -61,28 +57,18 @@ export function createBarAndLines(ctx){const all=[];let count=0;
   const sides=[0,1].map(()=>part(tube=>{tube([[0,-.004,0],[0,.050,0]],()=>.0036,()=>ORANGE,ROPE,6,2);
     tube([[0,.030,0],[0,.205,0]],t=>.0062+.0112*sin(PI*min(1,max(0,t))**.80)**.9,t=>t>.60&&t<.66||t>.70&&t<.72?WHITE:t<.10||t>.93?SOFT:ORANGE,FOAM,12,20);tube([[0,.195,0],[0,LEADER,0]],()=>.0031,()=>ORANGE,ROPE,6,8)}));
 
-  // ---- the lines: flat ribbons that always face the eye, all in one draw call
-  const MOST=96,HANG=16,g=new THREE.InstancedBufferGeometry(),ia=k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MOST*3),3);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a},from=ia('iA'),to=ia('iB'),U=ctx.day,c=new THREE.Color(LINES.color),uDot={value:.001};let n=0;
-  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,-1,0,1,-1,0,1,1,0,0,1,0]),3));g.setIndex([0,1,2,0,2,3]);
-  const lines=new THREE.Mesh(g,ctx.mat({uniforms:{uDot,uLine:{value:new THREE.Vector4(c.r,c.g,c.b,LINES.opacity)}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
-    vs:`attribute vec3 iA,iB;uniform float uDot;varying vec3 vP;varying float vA;void main(){vec3 w=mix(iA,iB,position.x),d=normalize(iB-iA),e=uCam-w;float dot_=length(e)*uDot,h=max(${(LINES.thick/2).toFixed(5)},dot_*${(LINES.least/2).toFixed(3)});vP=w+normalize(cross(d,e))*h*position.y;vA=position.y;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
-    fs:`uniform vec4 uLine;varying vec3 vP;varying float vA;void main(){vec3 light=uSunC*max(uSun.y,.25)*.85+uAmb;gl_FragColor=vec4(finish(haze(uLine.rgb*light,vP)),uLine.a);}`}));
-  lines.name='Kite_lines_own';lines.frustumCulled=false;lines.renderOrder=4;lines.visible=false;ctx.scene.add(lines);
-  const seg=(a,b)=>{if(n<MOST&&a.every(Number.isFinite)&&b.every(Number.isFinite)){from.array.set(a,n*3);to.array.set(b,n*3);n++}};
+  const own=createLines(ctx);
   const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},go=(a,d,k)=>a.map((v,i)=>v+d[i]*k),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-  return{parts:{bar,middle:mid,sides},lines,triangles:count,
+  return{parts:{bar,middle:mid,sides},lines:own.mesh,own,triangles:count,
     /**
-     * Puts everything where it is now, in scene coordinates.
-     * hand {F,p}: frame and middle of the bar; hook {F,p}: the harness hook, F[1] towards the kite.
-     * kite {front:[{knot,ends}],back:[{knot,ends}]}: the bridles, left then right; back[0] belongs to the end of the bar that is given as ends[0].
-     * slack [front lines, left end, right end]: how far each hangs, in metres. 0 is dead straight. floor: the water, on which a slack line comes to lie.
+     * Puts bar, middle and leaders where they are now, in scene coordinates, and says where the four lines begin.
+     * hand {F,p}: frame and middle of the bar; hook {F,p}: the harness hook, F[1] towards the kite; kite: its bridles (lines.js).
      */
-    update({hand,hook,kite,slack=[0,0,0],wind=[0,0,0],floor=-1e9}){place(bar,hand.F,hand.p);place(mid,hook.F,hook.p);n=0;
-      const line=(a,b,hang)=>{if(hang<.012)return seg(a,b);let p=a;for(let i=1;i<=HANG;i++){const t=i/HANG,s=hang*4*t*(1-t),q=go(lerp(a,b,t),wind,s*.55);q[1]=Math.max(q[1]-s,Math.min(floor,q[1]));seg(p,q);p=q}};
-      const top=go(hook.p,hook.F[1],MID),far=lerp(kite.front[0].knot,kite.front[1].knot,.5),split=go(top,unit(far.map((v,i)=>v-top[i])),LINES.split);seg(top,split);
-      for(const f of kite.front){line(split,f.knot,slack[0]);for(const e of f.ends)seg(f.knot,e)}
-      kite.back.forEach((b,i)=>{const s=i?-1:1,e=[0,1,2].map(k=>hand.p[k]+hand.F[0][k]*s*END[0]+hand.F[1][k]*END[1]),d=unit(b.knot.map((v,k)=>v-e[k])),x=unit(cross(d,hand.F[2]));place(sides[i],[x,d,cross(x,d)],e);line(go(e,d,LEADER),b.knot,slack[1+i]);for(const q of b.ends)seg(b.knot,q)});
-      g.instanceCount=n;for(const a of[from,to])a.needsUpdate=true},
+    update({hand,hook,kite}){place(bar,hand.F,hand.p);place(mid,hook.F,hook.p);
+      const top=go(hook.p,hook.F[1],MID),far=lerp(kite.front[0].knot,kite.front[1].knot,.5),split=go(top,unit(far.map((v,i)=>v-top[i])),SPLIT);
+      return{split:[top,split],ends:kite.back.map((b,i)=>{const s=i?-1:1,e=[0,1,2].map(k=>hand.p[k]+hand.F[0][k]*s*END[0]+hand.F[1][k]*END[1]),
+        // the leader points along its line: a line that hangs leaves the bar lower than one that is tight
+        aim=b.knot.map((v,k)=>v-e[k]-(k===1?min(4*own.tension.sag[1+i],.55*Math.hypot(...b.knot.map((v,q)=>v-e[q]))):0)),d=unit(aim),x=unit(cross(d,hand.F[2]));place(sides[i],[x,d,cross(x,d)],e);return go(e,d,LEADER)})}},
     /** dot: how many metres a dot of the screen is, one metre away */
-    set dot(v){uDot.value=v},
-    get visible(){return bar.visible},set visible(v){for(const m of all)m.visible=v;lines.visible=v}}}
+    set dot(v){own.dot=v},
+    get visible(){return bar.visible},set visible(v){for(const m of all)m.visible=v;own.mesh.visible=v}}}
