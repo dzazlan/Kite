@@ -76,3 +76,11 @@
 @container stage (max-width:700px){#coach{left:10px;right:10px;width:auto;top:calc(max(14px,var(--st)) + 186px);padding:9px 10px}#coach p{font-size:14px}.coached #lens{top:calc(max(14px,var(--st)) + 300px)}.coached #pop{top:46%}}
 @container stage (max-height:570px) and (orientation:landscape){#coach{top:calc(max(14px,var(--st)) + 84px)}#coach p{font-size:13px;margin-bottom:5px}}
 @media (prefers-reduced-motion:reduce){#coach .bar>path{animation:none!important}}
+
+/* the jet ski: the same stick steers, gas and brake at the other thumb, no kite things */
+#pedals{display:none;pointer-events:auto;align-items:flex-end;gap:14px;margin-left:auto}.jet #pedals{display:flex}#stage[data-corner=right] #pedals{margin:0 auto 0 0;flex-direction:row-reverse}
+.jet .left-control,.jet .right-control,.jet #barControl,.jet #tricks,.jet #coach{display:none!important}.jet #stick{display:block}.jet #stick i{display:none}
+#pedals .round-button{touch-action:none}#pedals #gasBtn{width:92px;height:92px;background:#ff6236e0;color:#210b03;border-color:#0000}#gasBtn span{color:inherit;font-size:12px}#gasBtn.on{background:#ffa27f;box-shadow:0 0 0 6px #ff623659}#pedals #brakeBtn{width:66px;height:66px}#brakeBtn.on{background:#e23d2b}
+.jet .session-progress{visibility:visible!important}#stage.jet[data-hud=none] .session-progress{visibility:hidden!important}
+#stage.jet #toast{left:50%;right:auto;top:calc(max(14px,var(--st)) + 132px);bottom:auto;transform:translateX(-50%);text-align:center;width:max-content;max-width:88%}
+@container stage (max-width:700px){#stage.jet #toast{top:calc(max(14px,var(--st)) + 200px)}.jet #hud .status{top:calc(max(14px,var(--st)) + 118px)}}

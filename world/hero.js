@@ -5,6 +5,7 @@ import * as THREE from './lib/three.module.min.js';
 const LINE='float line_(float u){float w=max(fwidth(u),.001),d=abs(fract(u+.5)-.5);return (1.-smoothstep(.06,.06+w,d))*clamp(.5/w,0.,1.);}';
 const WEAR=/*glsl*/`{
   float k=floor(vK.x*255.+.5),e=(vK.z*255.-128.)*.06/127.;vec3 o=vO,c=vec3(.5);float x=abs(o.x),px=length(fwidth(o));if(e<0.)discard;
+  if(uJet>.5&&(k>2.5&&k<4.5||k>10.5&&k<11.5))discard;   // no harness on the jet ski
   if(uIn>.5&&(k>4.5&&k<8.5||k<.5&&o.y>1.44&&x<.16))discard;   // his own head is not in his way
   float wet=smoothstep(.9,.35,o.y),fine=smoothstep(.0022,.0006,px);s.ao=vK.y;
   const vec3 CORAL=vec3(.86,.105,.030),LAGOON=vec3(.010,.42,.44),IVORY=vec3(.80,.78,.70);
@@ -52,5 +53,5 @@ const WEAR=/*glsl*/`{
 export async function loadHero(ctx,SKIN,uB){
   const[H,b,skin,hair]=await Promise.all([ctx.json('hero.json'),ctx.bin('hero.bin'),ctx.tex('skin.webp'),ctx.tex('hair.webp')]),g=new THREE.BufferGeometry(),n=H.n,A=(k,a,z,f)=>g.setAttribute(k,new THREE.BufferAttribute(a,z,f));
   A('position',Float32Array.from(new Int16Array(b,H.p,n*3),v=>v/32767*H.s),3);A('normal',new Int8Array(b,H.nr,n*3),3,true);A('uv',new Uint16Array(b,H.uv,n*2),2,true);A('aB',new Uint8Array(b,H.b,n*4),4,false);A('aW',new Uint8Array(b,H.w,n*4),4,true);A('aK',new Uint8Array(b,H.k,n*4),4,true);g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,H.x,H.i),1));
-  hair.colorSpace=THREE.NoColorSpace;const m=new THREE.Mesh(g,ctx.std({double:true,uniforms:{uB:{value:uB},tSkin:{value:skin},tHair:{value:hair},uIn:{value:0}},vhead:'attribute vec4 aB,aW,aK;uniform vec4 uB[57];varying vec4 vK;varying vec2 vU;',vobj:SKIN,vtx:'vK=aK;vU=uv;',fhead:'uniform sampler2D tSkin,tHair;uniform float uIn;varying vec4 vK;varying vec2 vU;'+LINE,srf:WEAR}));
+  hair.colorSpace=THREE.NoColorSpace;const m=new THREE.Mesh(g,ctx.std({double:true,uniforms:{uB:{value:uB},tSkin:{value:skin},tHair:{value:hair},uIn:{value:0},uJet:{value:0}},vhead:'attribute vec4 aB,aW,aK;uniform vec4 uB[57];varying vec4 vK;varying vec2 vU;',vobj:SKIN,vtx:'vK=aK;vU=uv;',fhead:'uniform sampler2D tSkin,tHair;uniform float uIn,uJet;varying vec4 vK;varying vec2 vU;'+LINE,srf:WEAR}));
   m.name='Kite_player';m.frustumCulled=false;m.matrixAutoUpdate=false;m.visible=false;m.userData.H=H;ctx.scene.add(m);ctx.flag(m,{cast:true});return m}

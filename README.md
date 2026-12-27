@@ -20,6 +20,8 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `camera.js`: where the cameras stand, so that rider and kite are both in the picture, and zoom and looking about.
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind.
 - `course.js`: the buoy course. `map.js`: the round map and the map of the atoll. `sound.js`: wind and water, made from noise.
+- `ski.js`: the rules of the jet ski (gas, steering, sliding, beaches, waves), no drawing. `world/jetski.js` is our own model of it, the seated rider, wake and spray. `world/vec.js`: the vector helpers both riders use.
+- `islands.js`: finds the islands in the atoll's chart and remembers which ones were visited.
 - `world.js`: puts the riders and the wind into the world. `world/stage.js` gives the riders this world's light, shadows, gusts and wakes.
 - `world/sky.js`: the sky picture that the rider, his bar and his kite mirror, made when the game starts.
 - `world/`: our own Shaviyani Atoll and what draws it. `world/kitesurfers.js` is the riders, their boards and kites, from Lyzal Air.
@@ -45,6 +47,10 @@ Cameras: the rider's view, side, behind, above, a drone that circles him, and cl
 Settings, Controls brings back the classic buttons: JUMP, UPWIND, DIVE and one for each trick. Keys, in both: A D W S, Q E, Space, 1 to 7, R, C, Esc.
 
 A phone plays upright and a tablet lying down, also when the device is held the other way. Settings, Screen changes that.
+
+### Jet ski
+
+**Explore by jet ski** in the menu, or Jet ski in the pause panel. Hold GAS, the stick steers, BRAKE slows down and, standing still, backs off a beach. Without gas it hardly steers, as a real one. Keys: W or up gas, S or down or Space brake, A and D or left and right steer. The orange dot on the round map is the nearest island not yet visited; it counts within 130 m of its beach. The big map shows them all.
 
 ## How riding works
 

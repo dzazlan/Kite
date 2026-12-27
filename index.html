@@ -39,7 +39,7 @@
   <section id="welcome" class="welcome">
     <div class="eyebrow"><span></span> <i id="today"></i></div><h1>Chase the<br><em>island wind.</em></h1>
     <p>Take your kite across the lagoons of Shaviyani Atoll.</p>
-    <div class="welcome-actions"><button class="primary" id="startBtn" type="button">Start riding</button><button class="secondary" id="learnBtn" type="button">Learn to kite</button><button class="secondary" id="courseBtn" type="button">Buoy course</button></div>
+    <div class="welcome-actions"><button class="primary" id="startBtn" type="button">Start riding</button><button class="secondary" id="learnBtn" type="button">Learn to kite</button><button class="secondary" id="courseBtn" type="button">Buoy course</button><button class="secondary" id="jetBtn" type="button">Explore by jet ski</button></div>
     <button class="text-btn" id="guideBtn" type="button">Learn the controls</button><button class="text-btn" id="flyBtn" type="button">Fly around</button>
     <p id="records" hidden></p>
   </section>
@@ -53,6 +53,7 @@
       <div class="bar-hint">LEFT, RIGHT: FLY THE KITE · DOWN: POWER</div>
     </div>
     <div class="right-control"><button id="edgeBtn" title="Hold to ride up the wind (Q, E)" class="round-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 20 8M14 7l6 1-2 6M4 12c2-2 4-2 6 0"/></svg><span>UPWIND</span></button><button id="jumpBtn" title="Hold, let go when it is green; in the air, press to dive the kite (Space)" class="round-button jump" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg><span>JUMP</span></button></div>
+    <div id="pedals" role="group" aria-label="Jet ski: gas and brake"><button id="brakeBtn" class="round-button" type="button" title="Brake, and backwards (S, Space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg><span>BRAKE</span></button><button id="gasBtn" class="round-button" type="button" title="Gas (W)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg><span>GAS</span></button></div>
     <div id="stick" role="group" aria-label="Board: down leans back for power, up lies flat, sideways turns the board"><i></i><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M45 13l5-5 5 5M45 87l5 5 5-5M13 45l-5 5 5 5M87 45l5 5-5 5"/></svg><b></b></div>
     <div id="tricks" hidden><button class="trick" type="button" data-trick="front">FRONT FLIP</button><button class="trick" type="button" data-trick="back">BACK FLIP</button><button class="trick" type="button" data-trick="spin">SPIN</button><button class="trick" type="button" data-trick="grab">GRAB</button><button class="trick" type="button" data-trick="one">ONE HAND</button><button class="trick" type="button" data-trick="board">BOARD OFF</button><button class="trick" type="button" data-trick="loop">KITE LOOP</button></div>
   </div>
@@ -64,7 +65,7 @@
       <dl id="session"></dl>
       <div class="panel-buttons"><button class="primary" data-close type="button">Resume</button><button class="secondary" id="homeBtn" type="button">Main menu</button></div>
       <div class="panel-buttons"><button class="secondary" id="resetBtn" type="button">Back to the start</button><button class="secondary" data-panel="map" type="button">Map</button><button class="secondary" data-panel="settings" type="button">Settings</button></div>
-      <div class="panel-buttons"><button class="secondary" id="freeBtn" type="button">New free ride</button><button class="secondary" id="learn2Btn" type="button">Learn to kite</button><button class="secondary" id="course2Btn" type="button">Buoy course</button></div>
+      <div class="panel-buttons"><button class="secondary" id="freeBtn" type="button">New free ride</button><button class="secondary" id="learn2Btn" type="button">Learn to kite</button><button class="secondary" id="course2Btn" type="button">Buoy course</button><button class="secondary" id="jet2Btn" type="button">Jet ski</button></div>
       <div class="panel-buttons"><button class="secondary" data-panel="guide" type="button">Controls</button><button class="secondary" data-panel="settings" type="button">Settings</button></div>
     </section>
     <section class="panel" id="settingsPanel" aria-modal="true" role="dialog" aria-labelledby="setTitle" hidden>

@@ -40,6 +40,8 @@ export function createMaps(world){
         // the kite itself, a little further in when it is deep in the wind
         const a=Math.max(-1.57,Math.min(1.57,kite.ka)),k=w*.075;g.rotate(a);g.translate(0,-Q+W*.9*(kite.low||0));g.beginPath();g.moveTo(-k,k*.62);g.quadraticCurveTo(-k*.8,-k*.75,0,-k*.8);g.quadraticCurveTo(k*.8,-k*.75,k,k*.62);g.quadraticCurveTo(k*.45,-k*.05,0,-k*.08);g.quadraticCurveTo(-k*.45,-k*.05,-k,k*.62);g.closePath();g.fillStyle=kite.down?'#8fa3ad':'#ff6236';g.strokeStyle='#fff';g.lineWidth=1.8;g.lineJoin='round';g.stroke();g.fill()}
       g.restore()},
-    atoll(el,{X,Z,turn}){if(!el.clientWidth)return;const{g,w}=fit(el),s=w/(BOUNDS.X1-BOUNDS.X0);g.drawImage(whole,(c.X0-BOUNDS.X0)*s,(c.Z0-BOUNDS.Z0)*s,c.nx*c.mpp*s,c.nz*c.mpp*s);arrow(g,(X-BOUNDS.X0)*s,(Z-BOUNDS.Z0)*s,turn,1.3)},
+    atoll(el,{X,Z,turn},finds){if(!el.clientWidth)return;const{g,w}=fit(el),s=w/(BOUNDS.X1-BOUNDS.X0);g.drawImage(whole,(c.X0-BOUNDS.X0)*s,(c.Z0-BOUNDS.Z0)*s,c.nx*c.mpp*s,c.nz*c.mpp*s);// the islands one has been to with the jet ski, and in rings those still to find
+      for(const q of finds?.list||[]){const been=finds.has(q);g.beginPath();g.arc((q.X-BOUNDS.X0)*s,(q.Z-BOUNDS.Z0)*s,been?3.4:3,0,7);g.lineWidth=1.4;g.strokeStyle=been?'#0b3a2a':'#ff8a5c';g.fillStyle='#3fe08f';if(been)g.fill();g.stroke()}
+      arrow(g,(X-BOUNDS.X0)*s,(Z-BOUNDS.Z0)*s,turn,1.3)},
     /** the place under a finger on the map of the atoll */
     place(el,e){const p=within(el,e);return{X:BOUNDS.X0+p.x*(BOUNDS.X1-BOUNDS.X0),Z:BOUNDS.Z0+p.y*(BOUNDS.Z1-BOUNDS.Z0)}}}}

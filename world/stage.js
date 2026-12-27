@@ -29,7 +29,7 @@ export function createStage(world){
     chart:{at:(X,Z,q={})=>{const g=world.at(X,Z);q.sd=g.sd;q.depth=g.depth;q.calm=calm(g);return q},need:async()=>{}},
     m:{sky:{wind:(X,Y,Z,v)=>{const w=windAt(X,Z);return v.set(-sin(w.from)*w.ms,0,cos(w.from)*w.ms)}},
       sea:{height:(X,Z)=>world.height(X,Z),
-        wake:({X,Z,hdg,spd,id,push=.8})=>{const k=id.split('_')[0];let m=movers.get(k);if(!m)movers.set(k,m={len:2.2,wid:.85,push:.2});Object.assign(m,{X,Z,push:.25*push,wid:.8+.2*push,hdg,vx:sin(hdg)*spd,vz:-cos(hdg)*spd,turn});world.movers.add(m)}},
+        wake:({X,Z,hdg,spd,id,push=.8,len,wid})=>{const k=id.split('_')[0];let m=movers.get(k);if(!m)movers.set(k,m={len:2.2,wid:.85,push:.2});Object.assign(m,{X,Z,push:.25*push,len:len||2.2,wid:wid||.8+.2*push,hdg,vx:sin(hdg)*spd,vz:-cos(hdg)*spd,turn});world.movers.add(m)}},
       isles:{hit:(X,Y,Z)=>Y<4&&world.boats.some(([x,z,a,k,size])=>{const dx=X-x,dz=Z-z;if(abs(dx)>18||abs(dz)>18)return false;const c=cos(a),s=sin(a);return abs(c*dx+s*dz)<WIDE[k]*size/2+.5&&abs(c*dz-s*dx)<LONG[k]*size/2+.4})}}};
   // Inside the ring of the atoll, or well behind the reef, one can ride; out where the ocean breaks one cannot
   function calm(g){return g.open<.5||g.e>150}

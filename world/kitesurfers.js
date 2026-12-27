@@ -6,6 +6,8 @@ import {createGear,MID,LEADER,END} from './gear.js';
 import {loadHero} from './hero.js';
 import {createBoard} from './board.js';
 import {kiteArt} from './kiteart.js';
+import {createJet} from './jetski.js';
+import {V3,add,sub,dot,cross,len,unit,lerp3,fz,fy,fd,mul,rel,dirOf} from './vec.js';
 const {sin,cos,min,max,abs,PI,hypot,atan2,sqrt,random,sign,acos,exp}=Math,TAU=PI*2,clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,t)=>{t=clamp((t-a)/(b-a));return t*t*(3-2*t)};
 // X,Z the middle; h the way the beach runs; L,W how far along and across they may go (m)
 export const SPOTS=[{name:'Funadhoo',X:-26290,Z:-218130,h:-.02,L:470,W:245},{name:'West wind',X:-26600,Z:-219650,h:0,L:400,W:190},{name:'North wind',X:-26650,Z:-218860,h:PI/2,L:400,W:150}];
@@ -22,13 +24,6 @@ const HOME=SPOTS.length,RIDERS=3,ME=3,G=4.7;
 // what one can do in the air: how it is called, points, radians round the body's side axis (flip) and round the vertical (spin)
 export const TRICKS={front:{name:'Front flip',pts:120,rx:1},back:{name:'Back flip',pts:120,rx:-1},spin:{name:'Spin',pts:90,ry:1},grab:{name:'Board grab',pts:60},one:{name:'One hand off',pts:40}};
 
-// ---------- small vectors
-const V3=()=>[0,0,0],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>hypot(a[0],a[1],a[2]),unit=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l]},lerp3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
-// a frame: three columns. fr(z,y): z kept, y made square to it. frame along d with a side towards p
-const fz=(z,y)=>{z=unit(z);const x=unit(cross(y,z));return[x,cross(z,x),z]},fy=(y,z)=>{y=unit(y);const x=unit(cross(y,z));return[x,y,cross(x,y)]},fd=(d,p)=>{d=unit(d);const z=unit(add(p,d,-dot(p,d)));return[d,cross(z,d),z]};
-const mul=(m,v)=>[m[0][0]*v[0]+m[1][0]*v[1]+m[2][0]*v[2],m[0][1]*v[0]+m[1][1]*v[1]+m[2][1]*v[2],m[0][2]*v[0]+m[1][2]*v[1]+m[2][2]*v[2]];
-const rel=(P,B)=>[0,1,2].map(c=>[0,1,2].map(r=>P[0][r]*B[0][c]+P[1][r]*B[1][c]+P[2][r]*B[2][c]));   // P * B transposed
-const dirOf=(h,y=0)=>[sin(h),y,-cos(h)];
 
 // ---------- the kite: nine square metres, a tube along the front edge, five struts, cloth between them. x across, y away from the rider, z where it flies
 // ab: where on the wing each point belongs, across (-1 to 1) and from the front edge to the back: cloth, tubes and knots are all bent by the same rule (warp, and its twin in the shader)
@@ -240,7 +235,7 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   const MD=own?unit(sub(bar,bar0)):D,mx=unit(add(xb,MD,-dot(xb,MD))),MF=[mx,MD,cross(mx,MD)];if(!turned)return{bar:bar.map(v=>v*S),BB,hook:bar0.map(v=>v*S),MF};return{bar:add(pivot,rot(sub(bar,pivot))).map(v=>v*S),BB:BB.map(rot),hook:add(pivot,rot(sub(bar0,pivot))).map(v=>v*S),MF:MF.map(rot)}};
  const stand=(m,F,o)=>{m.matrix.set(F[0][0],F[1][0],F[2][0],o[0],F[0][1],F[1][1],F[2][1],o[1],F[0][2],F[1][2],F[2][2],o[2],0,0,0,1);m.matrixWorldNeedsUpdate=true};
  const seg=(a,b,c,tint=0)=>{const L=lines,i=L.n;if((i+1)*4>L.A.array.length||!Number.isFinite(a[0]+a[1]+a[2]+b[0]+b[1]+b[2]))return;L.n++;L.A.array.set([a[0],a[1],a[2],c],i*4);L.B.array.set([b[0],b[1],b[2],tint],i*4)};
- const draw=(r,K)=>{const x=r.X-o3.X,z=r.Z-o3.Z,{bar,BB,hook,MF}=pose(r,K.uB),m=K.m.matrix;m.makeTranslation(x,r.y,z);K.sea=ctx.m.sea?.height?.(r.X,r.Z)||0;K.m.matrixWorldNeedsUpdate=true;if(r.me){K.m.material.uniforms.uMe.value=hero?1:0;if(hero){for(const o of[hero,plank]){o.matrix.copy(m);o.matrixWorldNeedsUpdate=true}plank.material.uniforms.uSea.value=K.sea;hero.material.uniforms.uIn.value=api.inside?1:0;hero.material.uniforms.uSea.value=K.sea}const u=K.uB;stand(gear.bar,BB,[x+bar[0],r.y+bar[1],z+bar[2]]);stand(gear.mid,MF,[x+hook[0],r.y+hook[1],z+hook[2]]);
+ const draw=(r,K)=>{const x=r.X-o3.X,z=r.Z-o3.Z,{bar,BB,hook,MF}=pose(r,K.uB),m=K.m.matrix;m.makeTranslation(x,r.y,z);K.sea=ctx.m.sea?.height?.(r.X,r.Z)||0;K.m.matrixWorldNeedsUpdate=true;if(r.me){K.m.material.uniforms.uMe.value=hero?1:0;if(hero){for(const o of[hero,plank]){o.matrix.copy(m);o.matrixWorldNeedsUpdate=true}plank.material.uniforms.uSea.value=K.sea;hero.material.uniforms.uIn.value=api.inside?1:0;hero.material.uniforms.uJet.value=0;hero.material.uniforms.uSea.value=K.sea}const u=K.uB;stand(gear.bar,BB,[x+bar[0],r.y+bar[1],z+bar[2]]);stand(gear.mid,MF,[x+hook[0],r.y+hook[1],z+hook[2]]);
    const e=k=>u[k].y*1.70+u[k].z*.10+u[k].w;r.eye=[r.X+e(12),r.y+e(13),r.Z+e(14)]}
   const see=hypot(r.X-V.X,r.Z-V.Z,V.Y)<2200;K.m.visible=see&&!(r.me&&hero);
   // the places everything is joined at, for dev.js
@@ -305,20 +300,27 @@ const hide=()=>{if(!shown)return;shown=false;for(const K of mesh||[])K.m.visible
   r.done.push(t);say(r,'trick',{t,name:T.name});return true};
  const others=()=>globalThis.LZ_KITES!==false&&!(ctx.wx.hour<6||ctx.wx.hour>18.55);
  /** Puts the player on a kite in the water next to X,Z. Resolves with his rider; the island must have been drawn. */
- const ride=async(X,Z,{easy=true,spot:own}={})=>{if(me)return me;if(own)SPOTS[HOME]={name:'Chosen',L:420,W:220,...own};const s=own?SPOTS[HOME]:SPOTS.slice().sort((a,b)=>hypot(a.X-X,a.Z-Z)-hypot(b.X-X,b.Z-Z))[0];if(!state)await load();for(let i=0;state!==2&&i<200;i++)await new Promise(f=>setTimeout(f,50));if(state!==2)throw Error('The kite could not be loaded');await ctx.chart.need(X,Z,900);
+ const ride=async(X,Z,{easy=true,spot:own}={})=>{park();if(me)return me;if(own)SPOTS[HOME]={name:'Chosen',L:420,W:220,...own};const s=own?SPOTS[HOME]:SPOTS.slice().sort((a,b)=>hypot(a.X-X,a.Z-Z)-hypot(b.X-X,b.Z-Z))[0];if(!state)await load();for(let i=0;state!==2&&i<200;i++)await new Promise(f=>setTimeout(f,50));if(state!==2)throw Error('The kite could not be loaded');await ctx.chart.need(X,Z,900);
   if(spot!==s){spot=s;const w=ctx.m.sky.wind(s.X,8,s.Z,wv);wdir=atan2(w.x,-w.z);riders=[];if(others()){start(s);for(const r of riders)plan(r);for(let i=0;i<60;i++)for(const r of riders)step(r,.05)}}
   // the nearest water one can start in, and the side with more room
   let b=null,bd=1e9;for(let d=0;d<=420&&!b;d+=10)for(let a=0;a<TAU;a+=PI/10){const x=X+sin(a)*d,z=Z-cos(a)*d;if(!wet(x,z)||!inBox(s,x,z,1.3))continue;const q=hypot(x-s.X,z-s.Z)*.05+d;if(q<bd){bd=q;b=[x,z]}}b??=[s.X,s.Z];
   const r=rider(-1,WHO[ME],b[0],b[1],1);Object.assign(r,{m:ME,me:true,easy,u:0,mode:'sit',in:{x:0,y:0,pow:.6,jump:false},ev:[],idle:0,hold:0,force:0,up:0,ch:0,done:[],top:0,long:0,speed:0,y:-.4});riders.push(r);me=r;return r};
  const leave=()=>{const r=me;if(!r)return null;me=null;riders=riders.filter(q=>q!==r);return{X:r.X,Z:r.Z,y:r.y}};
- const api=dt=>{const night=ctx.wx.hour<6||ctx.wx.hour>18.55;if(!me&&(globalThis.LZ_KITES===false||V.Y>2600||night&&!shown)){hide();return}
+ const crowd=dt=>{const night=ctx.wx.hour<6||ctx.wx.hour>18.55;if(!me&&(globalThis.LZ_KITES===false||V.Y>2600||night&&!shown)){hide();return}
   if((wait-=dt)<0&&me){wait=.5;if(!others()&&riders.length>1)riders=[me]}else if(wait<0){wait=.5;const s=near();if(!s||night){if(spot){spot=null;riders=[];hide()}}else if(!state){load().catch(e=>{state=3;console.warn('Kitesurfers',e)})}else if(state===2&&s!==spot){spot=s;const w=ctx.m.sky.wind(s.X,8,s.Z,wv);wdir=atan2(w.x,-w.z);const d=wdir;start(s);wdir=d;for(const r of riders)plan(r);for(let i=0;i<60;i++)for(const r of riders)step(r,.05)}}
   if(!spot||state!==2)return;dt=clamp(dt,0,.05);shown=true;
   // the wind at the lagoon. never quite still: there is always a breeze to ride on out there
   if((clock-=dt)<0){clock=.2;const w=ctx.m.sky.wind((me||spot).X,8,(me||spot).Z,wv),s=hypot(w.x,w.z)*(me&&api.lee?api.lee(me.X,me.Z):1),h=atan2(w.x,-w.z);wspd+=(clamp(s,me?.5:5.6,me?19:13)-wspd)*.2;if(s>.5){const d=atan2(sin(h-wdir),cos(h-wdir));wdir+=clamp(d*.08,-.01,.01)}}
   for(const r of riders)step(r,dt);lines.n=0;riders.forEach(r=>draw(r,mesh[r.m]));mesh.forEach((K,i)=>{if(!riders.some(r=>r.m===i))K.m.visible=K.k.visible=false});
-  gear.visible=!!me;if(hero)hero.visible=plank.visible=!!me;lines.uPx.value=2*Math.tan(ctx.cam.fov*PI/360)/ctx.U.uRes.value.y;lines.m.geometry.instanceCount=lines.n;lines.m.visible=lines.n>0;for(const a of[lines.A,lines.B]){a.clearUpdateRanges();a.addUpdateRange(0,max(4,lines.n*4));a.needsUpdate=true}
+  gear.visible=!!me;if(hero){hero.visible=plank.visible=!!me}lines.uPx.value=2*Math.tan(ctx.cam.fov*PI/360)/ctx.U.uRes.value.y;lines.m.geometry.instanceCount=lines.n;lines.m.visible=lines.n>0;for(const a of[lines.A,lines.B]){a.clearUpdateRanges();a.addUpdateRange(0,max(4,lines.n*4));a.needsUpdate=true}
   const s=spray;s.uNow.value=ctx.time;s.m.position.set(0,0,0);if(s.dirty){s.A.needsUpdate=s.B.needsUpdate=true;s.dirty=false}s.m.visible=ctx.time<s.end;
   const b=beads;b.m.position.set(0,0,0);if(b.dirty){b.A.needsUpdate=b.B.needsUpdate=true;b.dirty=false}b.m.visible=ctx.time<b.end};
+ // ---------- the jet ski: the same rider, on another thing that floats (jetski.js draws it, ski.js in the game's folder says how it moves)
+ let jet=null,jetOn=null;
+ const upload=()=>{const s=spray,b=beads;s.uNow.value=ctx.time;lines.uPx.value=2*Math.tan(ctx.cam.fov*PI/360)/ctx.U.uRes.value.y;if(s.dirty){s.A.needsUpdate=s.B.needsUpdate=true;s.dirty=false}s.m.visible=ctx.time<s.end;if(b.dirty){b.A.needsUpdate=b.B.needsUpdate=true;b.dirty=false}b.m.visible=ctx.time<b.end};
+ /** puts the player on a jet ski that moves as ski says (createSki) */
+ const drive=async ski=>{leave();if(!state)await load();for(let i=0;state!==2&&i<200;i++)await new Promise(f=>setTimeout(f,50));if(state!==2||!hero)throw Error('The rider could not be loaded');jet??=createJet(ctx,{hero,uB:mesh[ME].uB,sheet,drop,bead,burst});jetOn=ski;return ski};
+ const park=()=>{jetOn=null;jet?.hide();if(hero)hero.visible=false};
+ const api=dt=>{crowd(dt);if(!jetOn)return;dt=clamp(dt,0,.05);if(!spot){const w=ctx.m.sky.wind(jetOn.X,8,jetOn.Z,wv);wdir=atan2(w.x,-w.z);wspd=hypot(w.x,w.z)}if(dt)jetOn.step(dt);jet.draw(jetOn,dt,api.inside);upload()};
  ctx.on('org',()=>{if(!spray)return;const dx=o3.X-spray.base.X,dz=o3.Z-spray.base.Z,a=spray.A.array;for(let i=0;i<SPRAY;i++){a[i*4]-=dx;a[i*4+2]-=dz}for(let i=0,b=beads.A.array;i<BEADS;i++){b[i*4]-=dx;b[i*4+2]-=dz}beads.dirty=true;spray.base.X=o3.X;spray.base.Z=o3.Z;spray.dirty=true});
- Object.defineProperties(api,{meshes:{get:()=>mesh},riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;api.leave=leave;api.trick=trick;api.tools={wind:()=>[wdir,wspd],axis,wet,pfit,burst,hit:(X,Y,Z)=>ctx.m.isles?.hit?.(X,Y,Z),riders:()=>riders};Object.defineProperties(api,{me:{get:()=>me}});return api}
+ Object.defineProperties(api,{meshes:{get:()=>mesh},riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;api.drive=drive;api.park=park;api.leave=leave;api.trick=trick;api.tools={wind:()=>[wdir,wspd],axis,wet,pfit,burst,hit:(X,Y,Z)=>ctx.m.isles?.hit?.(X,Y,Z),riders:()=>riders};Object.defineProperties(api,{me:{get:()=>me}});return api}
