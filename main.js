@@ -165,7 +165,7 @@ try{
       const push=G.stick,lean=bar.keys.has('shift')?1:bar.keys.has('f')?-1:push.y;m.in.lean=lean;if(Math.abs(y)<.05)y=push.x*m.side||(lean?0:m.easy&&!m.school?m.lost?clamp(-((m.lost.X-m.X)*Math.sin(kites.wind[0])-(m.lost.Z-m.Z)*Math.cos(kites.wind[0]))/6,-.6,1):m.speed>4&&grips.steer*m.side<.3?.15:0:0);drawBar();teach(m)}
     Object.assign(m.in,{x,y,pow,jump:b.jump,real:real(),off:real()?grips.off:null,aside:real()?grips.aside+grips.steer*.4:b.steer*.4});
     for(const e of m.ev.splice(0)){
-      if(e.k==='kitehit')sound.splash(1.6);else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
+      if(e.k==='kitehit')sound.splash(1.6,'kite');else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
       else if(e.k==='off'){if(!seen.jump){seen.jump=1;store.set('seen',seen)}if(e.perfect)note('Perfect take-off','good',1)}
       else if(e.k==='kitedown'){if(e.why==='calm')toast('Too little wind here: the kite came down',2.6);else if(e.why==='flown')toast('The kite sank into the water\nHold it up with a little pull on the upper end',3)}
       else if(e.k==='lost')toast('Your board floats away. Fly the kite to its side: it drags you there',4);else if(e.k==='board')toast('You have the board. Fly the kite to one side to start',2.6);else if(e.k==='boardback')toast('A boat brought your board back',2.4)
@@ -238,8 +238,9 @@ try{
     eye.Y=clamp(eye.Y+(on('KeyE')-on('KeyQ'))*v*.7,Math.max(0,world.at(eye.X,eye.Z).y)+1.7,6000)};
   let last=performance.now(),n=0,even=1/60,owed=0;
   // what the sound needs to know of him: how fast, how hard on the edge, how much pull, which foot leads
-  const hear=paused=>{const m=G.me||G.ski,wind=kites.wind[1]||0;if(!m)return sound.step({wind,paused:true});if(G.ski)return sound.step({speed:m.speed,wind,edge:Math.min(1,Math.abs(m.roll||0)*1.6),air:m.air>.05,climb:m.vy||0,paused,jet:true});
-    const air=m.mode==='air',down=m.mode==='sit'||m.mode==='wipe'||m.mode==='off';sound.step({speed:m.speed||0,wind,edge:down?0:clamp(m.edg||0,0,1),slide:down||air?0:m.skid||0,pull:m.kd?0:clamp(m.E||0,0,1.3),climb:air?m.vy||0:0,side:down?0:Math.sign(m.u)||m.side,air,paused})};
+  let kiteAt=null,swift=0;const crossing=(m,dt)=>{const a=m.D,b=kiteAt;kiteAt=a&&!m.kd?[...a]:null;if(!a||!b||dt<.001||m.kd)return swift=0;const v=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])/dt;return swift+=(Math.min(3,v)*(Math.sign((m.ka||0)-(m.kaWas??0))||1)-swift)*Math.min(1,dt*9)};
+  const hear=(paused,dt=0)=>{const m=G.me||G.ski,wind=kites.wind[1]||0;if(!m)return sound.step({wind,paused:true});if(G.ski)return sound.step({speed:m.speed,wind,edge:Math.min(1,Math.abs(m.roll||0)*1.6),air:m.air>.05,climb:m.vy||0,paused,jet:true});
+    const air=m.mode==='air',cross=paused?0:crossing(m,dt),down=m.mode==='sit'||m.mode==='wipe'||m.mode==='off';sound.step({speed:m.speed||0,wind,edge:down?0:clamp(m.edg||0,0,1),slide:down||air?0:m.skid||0,pull:m.kd?0:clamp(m.E||0,0,1.3),climb:air?m.vy||0:0,side:down?0:Math.sign(m.u)||m.side,air,paused,cross,up:m.kd?m.kdp||0:0});m.kaWas=m.ka};
   const frame=now=>{requestAnimationFrame(frame);if(world.half&&now-last<29)return;const real=(now-last)/1000;last=now;if(real<.5&&mode!=='wait')world.pace(real);
     // pictures come a little early or late; the game goes on in even steps and makes up for it slowly
     let dt;if(real>.12){dt=.05;owed=0}else{even+=(real-even)*.1;owed+=real-even;dt=clamp(even+owed*.15,0,.05);owed=clamp(owed-(dt-even),-.05,.05)}
@@ -248,7 +249,7 @@ try{
     // first everybody moves, then the camera goes to where they are now. The other way round it hangs a step behind, and with uneven steps the bar shakes before his eyes
     const go=mode==='pause'||mode==='wait'?0:dt;eyes();world.step(go);if(mode==='menu')watch(dt);else if(mode==='ride')camera(dt);
     world.buoys.step(world.time,G.course?.next??0);world.look(DEV?DEV.eye(eye):eye);world.render(go);DEV?.after();if(mode==='ride'&&!(n++%(world.half?1:2)))G.ski?maps.mini(mini,where(),G.next?[G.next]:[],0,[G.back||0,0]):maps.mini(mini,where(),G.course?.buoys,G.course?.next,kites.wind,kiteNow(G.me));
-    hear(mode!=='ride');if(G.ski&&mode!=='ride')sound.engine(0,false)};
+    hear(mode!=='ride',dt);if(G.ski&&mode!=='ride')sound.engine(0,false)};
   globalThis.KITE={explore,finds,world,eye,G,go,bar,grips,ride,panel,frame,settings:S};DEV=dev?.start(globalThis.KITE);
   go('menu');requestAnimationFrame(frame);
   // the first pictures and the riders come behind the loading screen
