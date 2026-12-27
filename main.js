@@ -9,7 +9,7 @@ import {tip} from './coach.js';
 import {Lesson,STEPS,relaunchHint,dragHint} from './lesson.js';
 import {createSki} from './ski.js';
 import {findIslands,createFinds} from './islands.js';
-import {createSound} from './sound.js';import {LINE_LENGTH} from './world/player/lines.js';
+import {createKiteAudio} from './sound.js';import {LINE_LENGTH} from './world/player/lines.js';
 import {KiteBarInput} from './ui/bar.js';
 import {Grips} from './ui/grips.js';
 import {CAMS,frame as frameOf,aim,Lens} from './camera.js';
@@ -26,7 +26,7 @@ try{
   const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,size:'auto',easy:1,tips:1,controls:'bar',travel:130,hud:'few',lose:1,line:LINE_LENGTH,park:1,dome:1,corner:'left',quality:'balanced',sound:1,look:'stay',...store.get('settings',{})};
   let world=null;const scr=createScreen({changed:()=>world?.size()});scr.set(S.screen);
   world=await createWorld(view,{on:s=>LOADING.say(WORDS[s]),progress:p=>LOADING.set(.6+p*.3)});
-  const sound=createSound(),kites=world.kites,rules=createRules(kites.tools),maps=createMaps(world);kites.rules=rules;
+  const sound=createKiteAudio(),kites=world.kites,rules=createRules(kites.tools),maps=createMaps(world);kites.rules=rules;
   const G={me:null,ski:null,pts:0,high:0,best:store.get('best',0),top:store.get('high',0),fast:0,time:0,side:1,up:0,fresh:true,pop:0,toast:0,hud:0,cam:store.get('view',0),lens:0,roll:0,gaze:0,nod:0,day:null,lee:1,leeAt:0,k:1,fov:68,head:0,mean:7,gust:0,note:'',noteFor:0,course:null,lesson:null,dirty:false,start:null,edge:false,stick:{x:0,y:0},fly:0};
   const lenses=(store.get('zoom',null)||[]).concat(Array(12).fill(1)).slice(0,12).map(z=>new Lens(z)),lens=()=>lenses[G.cam+(G.ski?6:0)];   // zoom and look, for every camera its own
   const grips=new Grips({rest:.5}),real=()=>S.controls==='bar';
@@ -165,7 +165,7 @@ try{
       const push=G.stick,lean=bar.keys.has('shift')?1:bar.keys.has('f')?-1:push.y;m.in.lean=lean;if(Math.abs(y)<.05)y=push.x*m.side||(lean?0:m.easy&&!m.school?m.lost?clamp(-((m.lost.X-m.X)*Math.sin(kites.wind[0])-(m.lost.Z-m.Z)*Math.cos(kites.wind[0]))/6,-.6,1):m.speed>4&&grips.steer*m.side<.3?.15:0:0);drawBar();teach(m)}
     Object.assign(m.in,{x,y,pow,jump:b.jump,real:real(),off:real()?grips.off:null,aside:real()?grips.aside+grips.steer*.4:b.steer*.4});
     for(const e of m.ev.splice(0)){
-      if(e.k==='kitehit')sound.splash(1.6,'kite');else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
+      if(e.k==='kitehit')sound.splash(1.6);else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
       else if(e.k==='off'){if(!seen.jump){seen.jump=1;store.set('seen',seen)}if(e.perfect)note('Perfect take-off','good',1)}
       else if(e.k==='kitedown'){if(e.why==='calm')toast('Too little wind here: the kite came down',2.6);else if(e.why==='flown')toast('The kite sank into the water\nHold it up with a little pull on the upper end',3)}
       else if(e.k==='lost')toast('Your board floats away. Fly the kite to its side: it drags you there',4);else if(e.k==='board')toast('You have the board. Fly the kite to one side to start',2.6);else if(e.k==='boardback')toast('A boat brought your board back',2.4)
@@ -238,9 +238,9 @@ try{
     eye.Y=clamp(eye.Y+(on('KeyE')-on('KeyQ'))*v*.7,Math.max(0,world.at(eye.X,eye.Z).y)+1.7,6000)};
   let last=performance.now(),n=0,even=1/60,owed=0;
   // what the sound needs to know of him: how fast, how hard on the edge, how much pull, which foot leads
-  let kiteAt=null,swift=0;const crossing=(m,dt)=>{const a=m.D,b=kiteAt;kiteAt=a&&!m.kd?[...a]:null;if(!a||!b||dt<.001||m.kd)return swift=0;const v=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])/dt;return swift+=(Math.min(3,v)*(Math.sign((m.ka||0)-(m.kaWas??0))||1)-swift)*Math.min(1,dt*9)};
-  const hear=(paused,dt=0)=>{const m=G.me||G.ski,wind=kites.wind[1]||0;if(!m)return sound.step({wind,paused:true});if(G.ski)return sound.step({speed:m.speed,wind,edge:Math.min(1,Math.abs(m.roll||0)*1.6),air:m.air>.05,climb:m.vy||0,paused,jet:true});
-    const air=m.mode==='air',cross=paused?0:crossing(m,dt),down=m.mode==='sit'||m.mode==='wipe'||m.mode==='off';sound.step({speed:m.speed||0,wind,edge:down?0:clamp(m.edg||0,0,1),slide:down||air?0:m.skid||0,pull:m.kd?0:clamp(m.E||0,0,1.3),climb:air?m.vy||0:0,side:down?0:Math.sign(m.u)||m.side,air,paused,cross,up:m.kd?m.kdp||0:0,power:m.kd||m.released?0:m.in?.pow??.6,windSide:Math.sin(kites.wind[0]+Math.PI-eye.yaw),kiteSide:m.D?Math.sin(Math.atan2(m.D[0],-m.D[2])-eye.yaw)*Math.hypot(m.D[0],m.D[2]):0});m.kaWas=m.ka};
+  const hear=(paused,dt=0)=>{const m=G.me||G.ski,wind=kites.wind[1]||0;if(!m)return sound.updateAudio(dt,0,0,0,{wind,paused:true});if(G.ski)return sound.updateAudio(dt,m.speed,0,0,{wind,edge:Math.min(1,Math.abs(m.roll||0)*1.6),air:m.air>.05,paused,jet:true});
+    const air=m.mode==='air',down=m.mode==='sit'||m.mode==='wipe'||m.mode==='off',lies=!!(m.kd||m.released);sound.updateAudio(dt,m.speed||0,m.in?.pow??.6,m.ka||0,{wind,load:lies?0:m.E||0,edge:down?0:clamp(m.edg||0,0,1),slide:down||air?0:m.skid||0,side:down?0:Math.sign(m.u)||m.side,air,down:lies,lift:m.kd?m.kdp||0:0,paused,
+      windSide:Math.sin(kites.wind[0]+Math.PI-eye.yaw),kiteSide:m.D?Math.sin(Math.atan2(m.D[0],-m.D[2])-eye.yaw)*Math.hypot(m.D[0],m.D[2]):0})};
   const frame=now=>{requestAnimationFrame(frame);if(world.half&&now-last<29)return;const real=(now-last)/1000;last=now;if(real<.5&&mode!=='wait')world.pace(real);
     // pictures come a little early or late; the game goes on in even steps and makes up for it slowly
     let dt;if(real>.12){dt=.05;owed=0}else{even+=(real-even)*.1;owed+=real-even;dt=clamp(even+owed*.15,0,.05);owed=clamp(owed-(dt-even),-.05,.05)}
