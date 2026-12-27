@@ -13,6 +13,7 @@ OUT=sys.argv[sys.argv.index('--')+2];os.makedirs(OUT,exist_ok=True)
 
 # ---- to be tuned
 TRIS=dict(skin=7000,shirt=3000,shorts=1480,belt=900,metal=700,hair=3000)   # triangles of each part; parts not named stay as they are. All together stay under 18,000
+LOOSE=dict(shirt=.80,sleeve=1.,shorts=1.)     # how freely the cloth moves in the wind (0 not at all): the game reads it from the attribute _CLOTH
 ATLAS,SMALL=2048,1024                       # size of the colour picture; of the normal and the roughness picture
 DENSITY=dict(head=1.75,hand=1.25,shirt=1.0,shorts=1.0,hair=.80,eyes=2.2,brows=1.3,belt=.7,metal=.5,webbing=.6,string=.4,collar=.1)   # share of the atlas a part gets, 1 = as large as it is
 SHIRT,SHORTS,NAVY,WHITE='#17181b','#f25c19','#131c2b','#eceae4'
@@ -246,6 +247,12 @@ ci=N('TexImage');ci.image=colour;nt.links.new(ci.outputs[0],bs.inputs['Base Colo
 oi=N('TexImage');oi.image=orm;sp=N('SeparateColor');nt.links.new(oi.outputs[0],sp.inputs[0]);nt.links.new(sp.outputs[1],bs.inputs['Roughness']);nt.links.new(sp.outputs[2],bs.inputs['Metallic'])
 grp=bpy.data.node_groups.new('glTF Material Output','ShaderNodeTree');grp.interface.new_socket('Occlusion',in_out='INPUT',socket_type='NodeSocketFloat');gn=N('Group');gn.node_tree=grp;nt.links.new(sp.outputs[0],gn.inputs[0])
 ni=N('TexImage');ni.image=bpy.data.images['rider_normal.png'];nm=N('NormalMap');nt.links.new(ni.outputs[0],nm.inputs['Color']);nt.links.new(nm.outputs[0],bs.inputs['Normal']);mat.use_backface_culling=False
+# ---- how loose the cloth sits at every point: tight at the belt, the shoulders and the waistband, free at the back, the sleeves and the legs
+ramp=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1));belt=down(get(LOW['belt']))[:,1];TOP,NECK=belt.max(),J['neck'].y
+for n in('shirt','shorts'):
+    m=LOW[n].data;p=down(get(LOW[n]));al=np.zeros(len(p));m.attributes['along'].data.foreach_get('value',al);y=p[:,1]
+    v=LOOSE['shirt']*ramp(TOP+.01,TOP+.11,y)*(1-ramp(NECK-.24,NECK-.04,y))*(al<=0)+LOOSE['sleeve']*ramp(.15,.95,al)*(al>0) if n=='shirt' else LOOSE['shorts']*ramp(y.max()-.12,y.min()+.05,y)
+    m.attributes.new('_CLOTH','FLOAT','POINT').data.foreach_set('value',v.astype(np.float32));print('loose',n,round(float(v.mean()),2),'belt',round(float(TOP),3),'neck',round(NECK,3))
 # ---- one body and one harness, so that the harness can be taken off
 for h in HIGH.values():h.hide_render=h.hide_viewport=True   # kept in the file: the normal picture can be baked again from them
 for o in objs:o.hide_render=False;o.data.uv_layers.remove(o.data.uv_layers['src']);[o.data.attributes.remove(o.data.attributes[k]) for k in('e','along')]

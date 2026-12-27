@@ -19,21 +19,22 @@ const DAY=`uniform vec3 uCam,uSun,uSunC,uZen,uHor;uniform float uExpo;uniform ve
 
 /**
  * Makes a MeshStandardMaterial (or MeshPhysicalMaterial) part of this world.
- * more: {uniforms, vhead, vmain, fhead, fcolor, frough, fglow} — pieces of shader for the few things an asset does itself.
+ * more: {uniforms, vhead, vnormal (may change objectNormal), vmove (may change transformed), vmain, fhead, fcolor, fnormal, frough, fglow} — pieces of shader for the few things an asset does itself.
  */
 export function daylight(ctx,material,more={}){
   const U=ctx.day;lights(ctx).push(material);
   // the asset leaves a mark in the stencil, so that no flat shadow is ever drawn over it
   material.stencilWrite=true;material.stencilRef=2;material.stencilZPass=THREE.ReplaceStencilOp;
   material.onBeforeCompile=s=>{Object.assign(s.uniforms,U,more.uniforms);
-    s.vertexShader=`varying vec3 vWorld;${more.vhead||''}\n`+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>\nvWorld=(modelMatrix*vec4(transformed,1.)).xyz;${more.vmain||''}`);
+    s.vertexShader=`varying vec3 vWorld;${more.vhead||''}\n`+s.vertexShader.replace('#include <skinnormal_vertex>',`#include <skinnormal_vertex>\n${more.vnormal||''}`).replace('#include <project_vertex>',`${more.vmove||''}\n#include <project_vertex>\nvWorld=(modelMatrix*vec4(transformed,1.)).xyz;${more.vmain||''}`);
     s.fragmentShader=(s.fragmentShader.includes('precision')?'':'precision highp float;\n')+DAY+(more.fhead||'')+'\n'+s.fragmentShader
       .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>\n${more.fcolor||''}`)
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>\n${more.frough||''}`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\n${more.fnormal||''}`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n${more.fglow||''}`)
       .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );directLight.color*=cloudShade(vWorld.xz);'))
       .replace('#include <tonemapping_fragment>','').replace('#include <colorspace_fragment>','gl_FragColor.rgb=finish(haze(gl_FragColor.rgb,vWorld));')};
-  material.customProgramCacheKey=()=>JSON.stringify([more.vhead,more.vmain,more.fhead,more.fcolor,more.frough,more.fglow]);
+  material.customProgramCacheKey=()=>JSON.stringify([more.vhead,more.vnormal,more.vmove,more.vmain,more.fhead,more.fcolor,more.fnormal,more.frough,more.fglow]);
   return material}
 
 /** for a mesh of many small parts: roughness and metalness come with each point (attribute aRM) instead of from a picture */

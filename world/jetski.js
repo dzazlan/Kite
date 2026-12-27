@@ -118,11 +118,11 @@ export function createJet(ctx,{hero,uB,sheet,drop,bead,burst}){const G=buildJet(
   const to=(m,F,p)=>{m.matrix.set(F[0][0],F[1][0],F[2][0],p[0],F[0][1],F[1][1],F[2][1],p[1],F[0][2],F[1][2],F[2][2],p[2],0,0,0,1);m.matrixWorldNeedsUpdate=true},st={steer:0,lean:0,fore:.4,rise:0,look:0},parts=[body,bar,dash];let own=0,gone=0,many=0,rain=0;
   const wrapX=(A,B)=>[mul(A,B[0]),mul(A,B[1]),mul(A,B[2])],near=(k,v,q,dt)=>st[k]+=(v-st[k])*(1-Math.exp(-dt*q));
   const hide=()=>{for(const m of parts)m.visible=false;for(const m of sheet)m.visible=false;hero.visible=false};
-  const draw=(s,dt,inside)=>{const F=frameOf(s),at=[s.X-o3.X,s.y,s.Z-o3.Z],sea=ctx.m.sea.height(s.X,s.Z),v=max(0,s.u),plane=sst(4,13,v);
+  const draw=(s,dt,inside,air=[0,0])=>{const F=frameOf(s),at=[s.X-o3.X,s.y,s.Z-o3.Z],sea=ctx.m.sea.height(s.X,s.Z),v=max(0,s.u),plane=sst(4,13,v);
     // he stands up a little in the air and when it lands hard, bends down at speed, leans into the turn and looks where it goes
     near('steer',clamp(s.steer,-1,1)*.36,14,dt);near('lean',clamp(s.turn*v*.060,-.75,.75)*(inside?.3:1),6,dt);near('fore',.25+.35*plane+.25*s.gas*(1-plane),3,dt);near('rise',s.air>.08?.75:s.slam>.3?.05:.16*plane*(.6+.4*sin(ctx.time*7.3)),s.air>.08?7:10,dt);near('look',clamp(s.turn*.75,-.8,.8),4,dt);
     const pose=sit(j,st,BD);for(const[k,R,a,b]of pose.bones){const p=mul(R,a);for(let i=0;i<3;i++)uB[k*3+i].set(R[0][i],R[1][i],R[2][i],b[i]-p[i])}
-    for(const m of parts){m.visible=true;m.material.uniforms.uSea.value=sea}hero.visible=true;hero.look({ground:sea,inside,harness:false});
+    for(const m of parts){m.visible=true;m.material.uniforms.uSea.value=sea}hero.visible=true;hero.look({ground:sea,inside,harness:false,wind:[air[0]-(s.vx||0),0,air[1]-(s.vz||0)],time:ctx.time});
     to(body,F,at);to(hero.mesh,F,at);const B=barOf(st.steer);to(bar,wrapX(F,B),add(at,mul(F,PLACE.column)));const T=[[-1,0,0],[0,cos(.62),sin(.62)],[0,sin(.62),-cos(.62)]];to(dash,wrapX(F,T),add(at,mul(F,[0,1.018,.512])));if((late-=dt)<0){late=.12;paint(s.speed,s.gas)}
     const u=uB,e=k=>u[k].y*1.70+u[k].z*.10+u[k].w,eye=mul(F,[e(12),e(13),e(14)]);s.eye=[s.X+eye[0],s.y+eye[1],s.Z+eye[2]];s.gap=pose.gap;
     if(!dt)return;

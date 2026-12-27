@@ -41,6 +41,8 @@ Blender's own Python needs scipy and pillow for this. What you may want to chang
 8. **Material**: one Principled BSDF. Roughness: T-shirt .82, shorts .72, skin .56, webbing .80, steel .28 with metal 1.
 9. **Armature**: names exactly as below. Weights: at most four bones for each point, normalized.
 
+10. **Loose cloth**: a point attribute `_CLOTH` (float) on `Rider`, from 0 (tight: belt, shoulders, skin) to 1 (free: sleeves, legs of the shorts). The game moves these places in the wind. The script sets it (`LOOSE` at its top); by hand, change it in the Attribute panel of Edit Mode. In the export settings, Mesh, Attributes has to be on.
+
 ### Bones
 
 | Part | Names |
@@ -60,7 +62,7 @@ There is no animation in the file. The game places hands and feet first (bar and
 Apply rotation and scale first (Ctrl A). Then File, Export, glTF 2.0:
 
 - Format: glTF Binary (.glb). Include: Selected Objects. Transform: +Y Up.
-- Mesh: UVs, Normals; no Tangents. Apply Modifiers off, because it would freeze the pose.
+- Mesh: UVs, Normals, Attributes; no Tangents. Apply Modifiers off, because it would freeze the pose.
 - Images: WebP, quality 86.
 - Skinning on, 4 bone influences. Animation and Shape Keys off.
 - Compression: off for `rider.glb`. For Draco: level 6, position 14, normal 10, texture coordinates 12.
@@ -71,7 +73,7 @@ Apply rotation and scale first (Ctrl A). Then File, Export, glTF 2.0:
 
 | What | Where |
 |---|---|
-| Roughness, folds, sky light, tint of the rider | `RIDER` in `world/player/rider.js` |
+| Roughness, folds, sky light, tint of the rider, `flutter` of his clothes in the wind | `RIDER` in `world/player/rider.js` |
 | Size, rocker, colours of the board | `BOARD` in `world/player/board.js` |
 | Colours of the bar; colour and thickness of the lines | `BAR`, `LINES` in `world/player/bar.js` |
 | Span, sweep, struts, bridles, colours of the kite | `WING` in `world/player/kite.js` |

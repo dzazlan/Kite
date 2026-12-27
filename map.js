@@ -25,20 +25,22 @@ export function createMaps(world){
   return{survey,
     /** The dial: the near waters with the wind blowing up it, so that up is downwind, and around them the kite. On the upper half of the ring stands the kite as on a clock, 12 is overhead; the lower
         half fills with its pull. wind: [where to, m/s]. kite: {ka: angle from overhead, low: 0 at the edge of the wind to 1 deep in it, pull: 0 to 1, down} or nothing for the map alone */
-    mini(el,{X,Z,turn},buoys=[],at=0,wind=[0,0],kite){survey(X,Z);const f=fit(el,true);if(!f)return;const{g,w}=f,c=w/2,R=w*(kite?.355:.47),s=R*2/1700,up=wind[0];g.clearRect(0,0,w,w);g.save();g.translate(c,c);
+    mini(el,{X,Z,turn},buoys=[],at=0,wind=[0,0],kite){survey(X,Z);const f=fit(el,true);if(!f)return;const{g,w}=f,c=w/2,R=w*(kite?.315:.47),s=R*2/1700,up=wind[0];g.clearRect(0,0,w,w);g.save();g.translate(c,c);
       g.save();g.beginPath();g.arc(0,0,R,0,7);g.clip();g.globalAlpha=.78;g.fillStyle=SEA;g.fillRect(-R,-R,R*2,R*2);g.rotate(-up);if(shown){const S=N*DOT*s;g.drawImage(near,(shown.X-X)*s-S/2,(shown.Z-Z)*s-S/2,S,S)}g.globalAlpha=1;
       // the next buoy, at the rim when it is further off
       buoys.forEach((b,i)=>{if(i<at)return;let x=(b.X-X)*s,y=(b.Z-Z)*s;const l=Math.hypot(x,y),E=R-6;if(l>E){if(i>at)return;x*=E/l;y*=E/l}g.beginPath();g.arc(x,y,i===at?4.5:2.5,0,7);g.fillStyle=i===at?'#ff5a36':'#ffd98a';g.fill()});
       g.rotate(up);blow(g,R,wind[1]);g.restore();
       g.lineWidth=1.2;g.strokeStyle='#ffffffa0';g.beginPath();g.arc(0,0,R,0,7);g.stroke();arrow(g,0,0,turn-up,.85);
       g.font=`800 ${w*.085}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.shadowColor='#03202e';g.shadowBlur=4;g.fillStyle='#fff';g.fillText('N',-Math.sin(up)*(R-w*.055),-Math.cos(up)*(R-w*.055));g.shadowBlur=0;
-      if(kite){const Q=w*.425,W=w*.05;g.lineCap='round';g.lineWidth=W+2.4;g.strokeStyle='#04202e80';g.beginPath();g.arc(0,0,Q,P,P*2);g.stroke();g.beginPath();g.arc(0,0,Q,P*.12,P*.88);g.stroke();
+      if(kite){const Q=w*.372,W=w*.046;g.lineCap='round';g.lineWidth=W+2.4;g.strokeStyle='#04202e80';g.beginPath();g.arc(0,0,Q,P,P*2);g.stroke();g.beginPath();g.arc(0,0,Q,P*.12,P*.88);g.stroke();
         // gentle at 12, hard down at the sides
         const h=g.createLinearGradient(0,-Q,0,0);h.addColorStop(0,HEAT[0]);h.addColorStop(.5,HEAT[1]);h.addColorStop(1,HEAT[2]);g.lineWidth=W;g.strokeStyle=h;g.globalAlpha=.85;g.beginPath();g.arc(0,0,Q,P,P*2);g.stroke();g.globalAlpha=1;
         g.strokeStyle='#04202e';g.lineWidth=1.3;g.beginPath();for(let i=-2;i<3;i++){const a=i*P/6;g.moveTo(Math.sin(a)*(Q-W/2),-Math.cos(a)*(Q-W/2));g.lineTo(Math.sin(a)*(Q+W/2),-Math.cos(a)*(Q+W/2))}g.stroke();
         const p=Math.min(1,Math.max(0,kite.pull));if(p>.02){const l=g.createLinearGradient(-Q,0,Q,0);HEAT.forEach((c,i)=>l.addColorStop(.08+i*.42,c));g.strokeStyle=l;g.lineWidth=W;g.beginPath();g.arc(0,0,Q,P*.88,P*(.88-.76*p),true);g.stroke()}
+        // the hours of the clock outside the ring; the one the kite is nearest to lights up
+        const now=kite.down?9:Math.round(Math.max(-1.57,Math.min(1.57,kite.ka))/(P/6));g.shadowColor='#03202e';g.shadowBlur=w*.03;for(let i=-3;i<4;i++){const a=i*P/6,on=i===now;g.font=`800 ${w*(on?.098:.080)}px system-ui,sans-serif`;g.fillStyle=on?'#ffd23f':'#fff';const x=Math.sin(a)*w*.456,y=-Math.cos(a)*w*.456+w*(Math.abs(i)===3?.012:0);for(let n=0;n<2;n++)g.fillText(String(i>0?i:12+i),x,y)}g.shadowBlur=0;
         // the kite itself, a little further in when it is deep in the wind
-        const a=Math.max(-1.57,Math.min(1.57,kite.ka)),k=w*.075;g.rotate(a);g.translate(0,-Q+W*.9*(kite.low||0));g.beginPath();g.moveTo(-k,k*.62);g.quadraticCurveTo(-k*.8,-k*.75,0,-k*.8);g.quadraticCurveTo(k*.8,-k*.75,k,k*.62);g.quadraticCurveTo(k*.45,-k*.05,0,-k*.08);g.quadraticCurveTo(-k*.45,-k*.05,-k,k*.62);g.closePath();g.fillStyle=kite.down?'#8fa3ad':'#ff6236';g.strokeStyle='#fff';g.lineWidth=1.8;g.lineJoin='round';g.stroke();g.fill()}
+        const a=Math.max(-1.57,Math.min(1.57,kite.ka)),k=w*.070;g.rotate(a);g.translate(0,-Q+W*(.75+.9*(kite.low||0)));g.beginPath();g.moveTo(-k,k*.62);g.quadraticCurveTo(-k*.8,-k*.75,0,-k*.8);g.quadraticCurveTo(k*.8,-k*.75,k,k*.62);g.quadraticCurveTo(k*.45,-k*.05,0,-k*.08);g.quadraticCurveTo(-k*.45,-k*.05,-k,k*.62);g.closePath();g.fillStyle=kite.down?'#8fa3ad':'#ff6236';g.strokeStyle='#fff';g.lineWidth=1.8;g.lineJoin='round';g.stroke();g.fill()}
       g.restore()},
     atoll(el,{X,Z,turn},finds){if(!el.clientWidth)return;const{g,w}=fit(el),s=w/(BOUNDS.X1-BOUNDS.X0);g.drawImage(whole,(c.X0-BOUNDS.X0)*s,(c.Z0-BOUNDS.Z0)*s,c.nx*c.mpp*s,c.nz*c.mpp*s);// the islands one has been to with the jet ski, and in rings those still to find
       for(const q of finds?.list||[]){const been=finds.has(q);g.beginPath();g.arc((q.X-BOUNDS.X0)*s,(q.Z-BOUNDS.Z0)*s,been?3.4:3,0,7);g.lineWidth=1.4;g.strokeStyle=been?'#0b3a2a':'#ff8a5c';g.fillStyle='#3fe08f';if(been)g.fill();g.stroke()}

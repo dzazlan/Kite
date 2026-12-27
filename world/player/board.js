@@ -53,7 +53,7 @@ function art(){const c=document.createElement('canvas');c.width=WIDE+PLAIN;c.hei
   g.fillStyle='#0b0f16';g.fillRect(0,0,WIDE,5);g.fillRect(0,h-5,WIDE,5);   // the rails
   // the underside: white, pale blue towards the ends
   g.save();g.translate(0,h);g.fillStyle=B.under;g.fillRect(0,0,WIDE,h);for(const s of[0,1]){g.save();if(s){g.translate(WIDE,h);g.scale(-1,-1)}poly(B.underBlue,[0,0],[250,0],[140,h],[0,h]);poly(B.orange,[262,0],[276,0],[166,h],[152,h]);g.restore()}
-  g.fillStyle=B.navy;g.font='italic 900 170px Anton,Impact,"Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';g.save();g.translate(WIDE/2,h/2+8);g.scale(1,-1);g.fillText('KITE',0,0,300);g.restore();g.fillStyle='#0b0f16';g.fillRect(0,0,WIDE,5);g.fillRect(0,h-5,WIDE,5);g.restore();
+  g.fillStyle=B.navy;g.font='italic 900 170px Anton,Impact,"Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('KITE',WIDE/2,h/2+8,300);g.fillStyle='#0b0f16';g.fillRect(0,0,WIDE,5);g.fillRect(0,h-5,WIDE,5);g.restore();
   g.fillStyle='#fff';g.fillRect(WIDE,0,PLAIN,HIGH);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.flipY=false;return t}
 /** colour and [roughness, metalness] of the parts by their number: 0 deck, 1 pad, 2 strap and handle, 3 fin, 4 screw, 5 underside, 6 the two ends */

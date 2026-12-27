@@ -9,7 +9,7 @@ def export(path,draco=False):
     bpy.ops.object.select_all(action='DESELECT')
     for x in o:x.hide_set(False);x.select_set(True)
     bpy.context.view_layer.objects.active=o[0]
-    bpy.ops.export_scene.gltf(filepath=path,export_format='GLB',use_selection=True,export_yup=True,export_apply=False,export_skins=True,export_animations=False,export_morph=False,export_tangents=False,export_image_format='WEBP',export_image_quality=86,
+    bpy.ops.export_scene.gltf(filepath=path,export_format='GLB',use_selection=True,export_yup=True,export_apply=False,export_skins=True,export_animations=False,export_morph=False,export_tangents=False,export_attributes=True,export_image_format='WEBP',export_image_quality=86,
         export_draco_mesh_compression_enable=draco,export_draco_mesh_compression_level=6,export_draco_position_quantization=14,export_draco_normal_quantization=10,export_draco_texcoord_quantization=12)
 if __name__=='__main__':
     d=os.path.dirname(bpy.data.filepath) or '.';export(d+'/rider.glb');export(d+'/rider-draco.glb',draco=True);print('written to',d)

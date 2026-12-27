@@ -14,6 +14,7 @@ export const RIDER={
   folds:1.15,            // how strongly the folds of the cloth show (0 none)
   hollows:.9,            // how dark it is under the arms and in folds
   sky:1.0,               // light from the sky on him
+  flutter:1.45,          // how much shirt and shorts move in the wind (0 stiff). Where the cloth is loose is told by the attribute _CLOTH from Blender
   tint:'#ffffff',        // times all his colours; the colours themselves stand at the top of tools/blender/build_rider.py
 };
 /** the 17 bones the stance is made of, in the order of uB */
@@ -28,6 +29,19 @@ export function jointsOf(at){const o={},len=(a,b)=>a.map((v,i)=>v+b[i]);
     o['ax'+s]=at('Grip_'+s).y;o['kn'+s]=len(o['ha'+s],at('Hand_'+s).y.map(v=>v*.1));o['toe'+s]=len(o['fo'+s],[0,-.05,.17])}   // ax: along the bar through the closed hand; kn: the knuckles
   return o}
 
+/**
+ * Cloth in the wind: the side the wind hits is pressed on to him, the other side fills, and waves run along it to the hem.
+ * The vertex shader moves the cloth. The folds one sees are the slope of the same waves, worked out for every dot, so that they are fine even where the mesh is coarse.
+ */
+const CLOTH={head:'attribute float _cloth;uniform vec4 uBlow;uniform float uFlap;varying vec4 vFold;',
+  normal:`vec3 clothMove=vec3(0.);vFold=vec4(dot(vec3(9.,-38.,17.),position)+uFlap,dot(vec3(-31.,-22.,26.),position)+uFlap*1.37,dot(vec3(55.,-15.,-40.),position)+uFlap*2.11,0.);if(_cloth>.01&&uBlow.w>.001){
+  vec3 n0=normalize(objectNormal);float lee=dot(n0,uBlow.xyz),amp=_cloth*uBlow.w*(.60+.40*smoothstep(-.35,.85,lee));vFold.w=amp;
+  float high=amp*(.0110*sin(vFold.x)+.0075*sin(vFold.y)+.0040*sin(vFold.z)+.013)+_cloth*uBlow.w*(.020*smoothstep(.0,1.,lee)-.004*smoothstep(.2,1.,-lee));
+  clothMove=n0*high+uBlow.xyz*_cloth*_cloth*uBlow.w*(.014+.009*sin(vFold.x*.5+vFold.y*.5));}`,
+  fhead:'varying vec4 vFold;',
+  fnormal:`if(vFold.w>.004){vec3 g=vec3(.0130*cos(vFold.x+.6*sin(vFold.y*.5)),.0095*cos(vFold.y),.0050*cos(vFold.z))*vFold.w,X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition),A=cross(Y,normal),B=cross(normal,X);
+  float d=dot(X,A);vec3 s=sign(d)*(dot(g,dFdx(vFold.xyz))*A+dot(g,dFdy(vFold.xyz))*B);normal=normalize(abs(d)*normal-s);}`};
+
 export async function createRider(ctx,{uB}){
   const data=await ctx.bin(RIDER.file),loader=new GLTFLoader(),text=new TextDecoder().decode(new Uint8Array(data,20,new DataView(data).getUint32(12,true)));
   // its pictures are unpacked here, straight from the file: three.js would ask for them by blob: addresses, which some pages do not allow
@@ -38,9 +52,9 @@ export async function createRider(ctx,{uB}){
   const joints=jointsOf(n=>{const e=rest[index(n)].elements,l=Math.hypot(e[4],e[5],e[6]);return{p:[e[12],e[13],e[14]],y:[e[4]/l,e[5]/l,e[6]/l]}});
 
   // ---- the look
-  const own={uInside:{value:0}},m=daylight(ctx,body.material,{uniforms:own,vhead:'uniform float uInside;varying float vHide;',
+  const own={uInside:{value:0},uBlow:{value:new THREE.Vector4(0,0,1,0)},uFlap:{value:0}},m=daylight(ctx,body.material,{uniforms:own,vhead:'uniform float uInside;varying float vHide;'+CLOTH.head,vnormal:CLOTH.normal,vmove:'transformed+=clothMove;',
     // seen through his own eyes, his head is not in the way
-    vmain:`vHide=0.;if(uInside>.5)for(int i=0;i<4;i++){float k=skinIndex[i];if(abs(k-${index('Head')}.)<.5||abs(k-${index('Neck')}.)<.5)vHide+=skinWeight[i];}`,fhead:'varying float vHide;',fcolor:'if(vHide>.55)discard;if(!gl_FrontFacing)diffuseColor.rgb*=.35;'});
+    vmain:`vHide=0.;if(uInside>.5)for(int i=0;i<4;i++){float k=skinIndex[i];if(abs(k-${index('Head')}.)<.5||abs(k-${index('Neck')}.)<.5)vHide+=skinWeight[i];}`,fhead:'varying float vHide;'+CLOTH.fhead,fnormal:CLOTH.fnormal,fcolor:'if(vHide>.55)discard;if(!gl_FrontFacing)diffuseColor.rgb*=.35;'});
   m.roughness*=RIDER.roughness;m.normalScale.setScalar(RIDER.folds);m.aoMapIntensity=RIDER.hollows;m.color.set(RIDER.tint);m.userData.sky=RIDER.sky;m.side=THREE.DoubleSide;for(const t of[m.map,m.normalMap,m.roughnessMap])if(t)t.anisotropy=8;if(harness)harness.material=m;
 
   // ---- the bones: whatever draws first asks for them, once a picture
@@ -51,7 +65,9 @@ export async function createRider(ctx,{uB}){
   S.computeBoneTexture();
   for(const o of[body,harness])if(o){o.removeFromParent();o.bindMode='detached';o.bind(S,new THREE.Matrix4());o.frustumCulled=false;o.matrixAutoUpdate=false;o.matrix.identity()}
   body.name='Kite_player';body.visible=false;if(harness)body.add(harness);ctx.scene.add(body);const shade=castShadow(ctx,body);
+  let then=0;const e=body.matrix.elements,blow=([x,y,z],now)=>{const dt=Math.min(.1,Math.max(0,now-then)),v=Math.hypot(x,y,z);then=now;if(v>.01)own.uBlow.value.set((e[0]*x+e[1]*y+e[2]*z)/v,(e[4]*x+e[5]*y+e[6]*z)/v,(e[8]*x+e[9]*y+e[10]*z)/v,0);
+    own.uBlow.value.w=RIDER.flutter*Math.min(1.35,v/13)*(.86+.14*Math.sin(now*.9)*Math.sin(now*.37+1));own.uFlap.value=(own.uFlap.value+dt*(4+v*1.5))%(200*Math.PI)};   // faster air: larger and quicker waves
   return{mesh:body,joints,
-    /** ground: height of the water under him; inside: seen through his own eyes; harness: worn or not */
-    look({ground=0,inside=false,harness:worn=true}){shade.ground=ground;own.uInside.value=inside?1:0;if(harness)harness.visible=worn},
+    /** ground: height of the water under him; wind: the air that hits him, [x, y, z] in m/s: the wind less his own speed; time: the game's clock; inside: seen through his own eyes; harness: worn or not */
+    look({ground=0,inside=false,harness:worn=true,wind=null,time=0}){if(wind)blow(wind,time);shade.ground=ground;own.uInside.value=inside?1:0;if(harness)harness.visible=worn},
     get visible(){return body.visible},set visible(v){body.visible=v},triangles:[body,harness].reduce((n,o)=>n+(o?o.geometry.index.count/3:0),0)}}

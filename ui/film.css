@@ -52,9 +52,9 @@
 .drone .map-wrap,.drone .telemetry,.drone #status,.drone .vignette{display:none!important}.drone .ride-controls,.drone .top-actions{opacity:.5}.drone #barControl{opacity:.6}
 .real #barControl{height:170px}
 /* the dial: map, kite and pull in one, drawn by map.js */
-#hud .map-wrap{width:148px;height:148px;background:none;box-shadow:none;backdrop-filter:none;border:0;border-radius:50%}
-@container stage (max-width:700px){#hud .status{white-space:nowrap;left:max(16px,var(--sl));top:calc(max(14px,var(--st)) + 86px);transform:none}#hud .map-wrap{width:128px;height:128px;right:6px;top:calc(max(14px,var(--st)) + 48px)}#stage.real #toast{top:calc(max(14px,var(--st)) + 190px)}}
-@container stage (max-height:570px) and (orientation:landscape){#hud .map-wrap{width:112px;height:112px}#stick{width:84px;height:84px}}
+#hud .map-wrap{width:166px;height:166px;background:none;box-shadow:none;backdrop-filter:none;border:0;border-radius:50%}
+@container stage (max-width:700px){#hud .status{white-space:nowrap;left:max(16px,var(--sl));top:calc(max(14px,var(--st)) + 86px);transform:none}#hud .map-wrap{width:146px;height:146px;right:4px;top:calc(max(14px,var(--st)) + 48px)}#stage.real #toast{top:calc(max(14px,var(--st)) + 190px)}}
+@container stage (max-height:570px) and (orientation:landscape){#hud .map-wrap{width:128px;height:128px}#stick{width:84px;height:84px}}
 /* only the bar itself on the screen, and a map one sees the water through */
 .real .bar-lines,.real .bar-guide{display:none}.real .bar-joystick{opacity:.86;box-shadow:0 3px 9px #0012194d}
 
