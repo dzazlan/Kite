@@ -10,8 +10,8 @@ async function lagoon({kn=16,size,easy=false,land=()=>false}={}){const o={kn};gl
   const k=kitesurfers(ctx,()=>.5),R=createRules(k.tools);k.rules=R;const r=await k.ride(-26290,-218130,{easy});r.size=size||kiteFor(kn);r.in.pow=.6;
   const log=[],run=(s,c={},until)=>{for(let i=0;i<s*60;i++){Object.assign(r.in,typeof c==='function'?c(i/60):c);ctx.time+=1/60;k(1/60);for(const e of r.ev.splice(0))log.push(e);if(until?.())return i/60}return s};
   return{o,k,R,r,log,run,has:n=>log.find(e=>e.k===n),clear:()=>log.length=0,
-    /** rides, jumps after holding for h seconds, then f(seconds in the air) */
-    jump(h=1.2,f=()=>{},x=.9){run(8,{x:1,y:0,jump:false});log.length=0;run(h,{jump:true});r.in.jump=false;let t=0;for(;t<9;t+=1/60){run(1/60,{x:t<.2?0:x});f(r.t,t);if(t>.1&&r.mode!=='air'&&(this.has('land')||this.has('wipe')))break}return this}}}
+    /** rides, jumps after holding for h seconds, then f(seconds in the air); x: how he steers in the last .9 seconds */
+    jump(h=1.2,f=()=>{},x=.9){run(8,{x:1,y:0,jump:false});log.length=0;run(h,{jump:true});r.in.jump=false;let t=0;for(;t<9;t+=1/60){run(1/60,{x:t<.2||R.left(r)>.9?0:x});f(r.t,t);if(t>.1&&r.mode!=='air'&&(this.has('land')||this.has('wipe')))break}return this}}}
 const near=(a,b,d,m)=>assert.ok(Math.abs(a-b)<=d,`${m||''} ${a} is not ${b} ± ${d}`);
 
 test('speed follows wind and kite',async()=>{const v=[];for(const kn of[11,16,22]){const L=await lagoon({kn});L.run(14,{x:1});v.push(L.r.speed*3.6)}assert.ok(v[0]<v[1]&&v[1]<v[2],`${v}`);near(v[1],33,7);assert.ok(v[2]<50,`${v}`)});
@@ -38,5 +38,17 @@ const dive=async(T,{x=0,...o}={})=>{const L=await lagoon({kn:20,...o});L.jump(1.
 test('the kite dived in the last second lands softly: more points, and he keeps his speed',async()=>{const no=await dive(0,{easy:true,kn:16}),yes=await dive(.8,{easy:true,kn:16}),a=no.has('land'),b=yes.has('land');assert.equal(b?.dive,'good');assert.ok(b.soft&&!a.soft&&b.pts>a.pts*1.1,`${a.pts} ${b.pts}`);assert.ok(yes.r.u*yes.r.side>no.r.u*no.r.side*1.1,`${no.r.u} ${yes.r.u}`)});
 test('a dive saves the landing that is a crash without it',async()=>{assert.equal((await dive(0,{kn:22})).has('wipe')?.why,'hard');assert.ok((await dive(.8,{kn:22})).has('land')?.soft)});
 test('dived too soon the lift is gone, dived too late it does not help much',async()=>{const no=(await dive(0,{easy:true})).has('land'),a=(await dive(1.25,{easy:true})).has('land'),b=(await dive(.15,{easy:true})).has('land');assert.equal(a?.dive,'early');assert.ok(!a.soft&&a.secs<no.secs,`${a.secs} ${no.secs}`);assert.equal(b?.dive,'late');assert.ok(!b.soft)});
-test('the cue to dive shows only near the end; JUMP held through the jump neither dives nor jumps again at once',async()=>{const L=await lagoon({easy:true});L.jump(1.2,()=>{assert.ok(!L.r.cue||L.R.left(L.r)<1);L.cue=L.cue||L.r.cue});assert.ok(L.cue);L.run(8,{x:1});L.clear();L.run(6,{jump:true},()=>L.has('land'));assert.equal(L.has('land').dive,'');L.run(1,{jump:true});assert.notEqual(L.r.mode,'load');
+test('the cue to dive shows only near the end; JUMP held through the jump neither dives nor jumps again at once',async()=>{const L=await lagoon({easy:true});L.jump(1.2,()=>{assert.ok(!L.r.cue||L.R.left(L.r)<1);L.cue=L.cue||L.r.cue});assert.ok(L.cue);L.run(8,{x:1});L.clear();L.run(6,{x:0,jump:true},()=>L.has('land'));assert.equal(L.has('land').dive,'');L.run(1,{jump:true});assert.notEqual(L.r.mode,'load');
   const D=await dive(.8,{easy:true});D.run(1,{jump:true});assert.notEqual(D.r.mode,'load')});
+// ---------- the bar flies the kite, the kite pulls the rider
+/** which end of the bar in his hands is pulled in: 1 the right one. Bone 17 is the bar, its first axis to his left */
+const pulled=L=>{const m=L.k.meshes[L.r.m].uB,D=L.r.D,l=[m[51].x,m[52].x,m[53].x];return Math.sign(l[0]*D[0]+l[1]*D[1]+l[2]*D[2])};
+test('to steer right he pulls the right end of the bar in',async()=>{const L=await lagoon();L.run(.6,{x:1});assert.equal(pulled(L),1);L.run(8,{x:0});L.run(.6,{x:-1});assert.equal(pulled(L),-1)});
+test('the kite flies to where the bar sends it and stays when the bar is straight again',async()=>{const L=await lagoon();L.run(.5,{x:1});const a=L.r.ka;assert.ok(a>.35&&a<.9,`${a}`);L.run(6,{x:0});near(L.r.ka,a,.09);assert.ok(L.r.speed>4&&L.r.side===1,`${L.r.speed}`)});
+test('half the bar flies it half as fast',async()=>{const v=async x=>{const L=await lagoon();L.run(.5,{x});return L.r.ka};const a=await v(.5),b=await v(1);near(a/b,.5,.08)});
+test('the kite overhead gives no pull along: he slows down',async()=>{const L=await lagoon();L.run(8,{x:1});const v=L.r.speed;L.run(6,()=>({x:L.r.ka>.05?-.6:0}));assert.ok(L.r.speed<v*.35,`${v} ${L.r.speed}`)});
+test('flown over the top to the other side it turns him round',async()=>{const L=await lagoon();L.run(8,{x:1});assert.equal(L.r.side,1);L.run(2,{x:-1});L.run(6,{x:0});assert.equal(L.r.side,-1);assert.ok(L.r.speed>5&&L.r.D[0]>.3,`${L.r.speed} ${L.r.D}`)});   // left is east here
+test('in the air too: flown down at the top of a jump it lets him fall sooner',async()=>{const t=async x=>{const L=await lagoon({easy:true});L.jump(1.2,()=>{L.r.in.x=0;if(L.r.t>.5&&L.r.t<1.5)L.r.in.x=x},0);return L.has('land')?.secs??L.r.long};
+  const L=await lagoon({easy:true});let n=0;L.run(8,{x:1});L.run(1.2,{jump:true});L.r.in.jump=false;L.run(9,()=>({x:L.r.t>.5&&L.r.mode==='air'?1:0,jump:false}),()=>L.has('land'));assert.ok(L.has('land').secs<await t(0)-.2,`${L.has('land').secs} ${await t(0)}`)});
+test('with help the kite parks itself at a good height',async()=>{const L=await lagoon({easy:true});L.run(1.5,{x:1});L.run(5,{x:0});near(L.r.ka,.95,.08)});
+test('while he loads for a jump he keeps most of his speed, though the kite is on its way up',async()=>{const L=await lagoon();L.run(8,{x:1});const v=L.r.speed;L.run(1.1,{x:0,jump:true});assert.equal(L.r.mode,'load');assert.ok(L.r.speed>v*.85,`${v} ${L.r.speed}`)});

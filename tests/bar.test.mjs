@@ -22,3 +22,6 @@ test('pause clears held keys and prevents changes',()=>{
 test('action requests use non-repeating keys',()=>{
  let a=[],i=new KiteBarInput({onAction:x=>a.push(x)});i.keyDown(' ');i.keyDown(' ',true);i.keyDown('r');i.keyDown('escape');i.keyDown('c');assert.deepEqual(a,['jump','release','pause','camera']);
 });
+test('pulled anywhere on the picture: sideways steers, down adds power to what there was, letting go straightens the bar only',()=>{
+ let i=new KiteBarInput({initialSheet:.5});i.grab(7);i.pull(7,45,0);assert.ok(Math.abs(i.snapshot().steer-.5)<.01);assert.equal(i.snapshot().sheet,.5);i.pull(7,-300,50);assert.equal(i.snapshot().steer,-1);assert.ok(i.snapshot().sheet>.7);i.pull(8,90,0);assert.equal(i.snapshot().steer,-1,'another finger');const p=i.sheet;i.letGo(7);assert.equal(i.snapshot().steer,0);assert.equal(i.snapshot().sheet,p);assert.ok(!i.dragging);
+});

@@ -103,10 +103,10 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
     if(ms>18.2){good=0;if(before&&ms>before*.95&&++tries>=2){scale=Math.min(1,scale/.72);fixed=true;size();return}before=ms;if(scale>.5){scale=Math.max(.5,scale*.85);size()}}else{before=0;tries=0;if(++good>8&&scale<1&&ms<16.9){scale=Math.min(1,scale*1.06);good=0;size()}}};
   const advance=dt=>wake.step(dt,[...movers].map(m=>({...m,x:m.X-CX,z:m.Z-CZ})),cam.position);
   const inv=new THREE.Matrix4(),rot=new THREE.Matrix4();
-  const render=dt=>{follow();U.uTime.value=(U.uTime.value+dt)%7200;U.uDrift.value.addScaledVector(U.uWdir.value,U.uWind.value*dt);cam.position.set(view.X-CX,view.Y,view.Z-CZ);cam.rotation.set(view.pitch,-view.yaw,0);const near=clamp(view.Y*.12,.12,20);if(cam.fov!==view.fov||cam.near!==near){cam.fov=view.fov;cam.near=near;cam.updateProjectionMatrix()}
+  const render=dt=>{follow();U.uTime.value=(U.uTime.value+dt)%7200;U.uDrift.value.addScaledVector(U.uWdir.value,U.uWind.value*dt);cam.position.set(view.X-CX,view.Y,view.Z-CZ);cam.rotation.set(view.pitch,-view.yaw,view.roll||0);const near=view.near||clamp(view.Y*.12,.12,20);if(cam.fov!==view.fov||cam.near!==near){cam.fov=view.fov;cam.near=near;cam.updateProjectionMatrix()}
     U.uCam.value.copy(cam.position);inv.copy(cam.projectionMatrixInverse);rot.makeRotationFromEuler(cam.rotation);U.uInv.value.multiplyMatrices(rot,inv);
     // how wide the sea has to open: all round when one looks down
-    const half=view.fov/114.6,wide=Math.atan(Math.tan(half)*cam.aspect),low=-view.pitch+half;U.uYaw.value=view.yaw;U.uFan.value.x=low>1.30?Math.PI:Math.min(Math.PI,wide/Math.max(.25,Math.cos(Math.min(1.35,Math.max(0,low))))+.14);
+    const half=view.fov/114.6,wide=Math.atan(Math.tan(half)*cam.aspect),low=-view.pitch+half;U.uYaw.value=view.yaw;U.uFan.value.x=low>1.30||view.pitch>1?Math.PI:Math.min(Math.PI,wide/Math.max(.25,Math.cos(Math.min(1.35,Math.max(0,low))))+.14);
     {const low=view.Y<700;for(const c of cells[0].values())if(c.spray)c.spray.visible=low}trees.update(cam.position);rocks.update(cam.position);town?.update(cam.position);if(dt>0)advance(dt);{const o=U.uCloud.value,a=U.uWdir.value,q=U.uWind.value*1.25*dt;o.x=(o.x+a.x*q)%16000;o.y=(o.y+a.y*q)%16000}cam.updateMatrixWorld();sky.render();R.clear();R.render(scene,cam)};
   setClouds(.3);setWind({from:Math.PI/3,ms:7});
   return{look,at,height,

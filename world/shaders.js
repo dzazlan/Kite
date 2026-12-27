@@ -53,8 +53,8 @@ vec4 cirrus(vec3 d){if(d.y<.02)return vec4(0.);vec2 q=turn(d.xz/(d.y+.13),.6)+uD
   float a=smoothstep(.60,.90,w)*smoothstep(.30,.95,x*.75+y*.35)*smoothstep(.02,.22,d.y);return vec4(uSunC*.21+uHor*.42,a*.26*(1.-uCloud.w));}
 #endif
 vec3 haze(vec3 c,vec3 p){vec3 v=p-uCam;float l=length(v),f=1.-exp(-l/(26000.+26.*uCam.y));return mix(c,air(normalize(vec3(v.x,abs(v.y)*.0+.02*l,v.z))),f);}
-vec3 finish(vec3 c){c*=uExpo;float l=dot(c,vec3(.25,.65,.10));c=max(mix(vec3(l),c,1.17),0.);
-  c=1.-exp(-c*(.86+c*.42));c=mix(c,c*c*(3.-2.*c),.22);return mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));}
+vec3 finish(vec3 c){c*=uExpo;float l=dot(c,vec3(.25,.65,.10));c=max(mix(vec3(l),c,1.20),0.);
+  c=1.-exp(-c*(.86+c*.42));c=mix(c,c*c*(3.-2.*c),.55);return mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));}
 
 // sand, rubble and coral at arm's length, laid over the broad colours of the satellite
 vec3 floorAt(vec2 p,float dist,float dep){
@@ -181,7 +181,7 @@ void main(){
   // ---- the surface
   float wa=atan(uWdir.y,uWdir.x),cat=texture(tClouds,p/900.-uDrift*.0009).g,gust=texture(tClouds,turn(p,-wa)*vec2(1.,2.1)/330.-vec2(uTime*.017,0.)).g;
   float w=uWind*mix(.50,1.,o)*(1.-.93*still)*(.50+.42*cat+.52*gust)*mix(1.,.55,smoothstep(1.2,.2,-S.x)*(1.-o));
-  float amp=.009+.0155*w;vec2 s=vec2(0.);float var=.0012+.0004*w;
+  float amp=.011+.021*w;vec2 s=vec2(0.);float var=.0012+.0004*w;
 #ifdef LITE
   sheet(p,wa+.42,5.9,amp*1.08,px,s,var);sheet(p,wa-.55,17.,amp*1.02,px,s,var);if(px>.35)sheet(p,wa+.2,71.,amp*.75*smoothstep(.35,1.,px),px,s,var);
 #else

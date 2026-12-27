@@ -65,6 +65,10 @@ export class KiteBarInput {
     this.sheet=clamp((y-.27)/.51,0,1);
     this.emit();
   }
+  /** The bar in the rider's own hands: a finger anywhere on the picture takes hold of it. dx, dy: pixels since then, 90 to the side is all the way */
+  grab(id){if(!this.enabled||this.released||this.dragging)return false;this.dragging=true;this.pointerId=id;this.from=this.sheet;return true;}
+  pull(id,dx,dy){if(!this.dragging||id!==this.pointerId||!this.enabled||this.released)return;this.steer=clamp(dx/90,-1,1);this.sheet=clamp(this.from+dy/190,0,1);this.emit();}
+  letGo(id){if(id!==this.pointerId)return;this.dragging=false;this.pointerId=null;this.steer=0;this.emit();}
   attach(bar, keyboardTarget=window){
     this.detach();
     const bind=(target,type,fn,opts)=>{target.addEventListener(type,fn,opts);this.cleanup.push(()=>target.removeEventListener(type,fn,opts));};

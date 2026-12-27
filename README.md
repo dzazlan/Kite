@@ -10,6 +10,8 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `ui/`: the controls and their look, from Jazlan's KanduKite UI kit. `bar.js` is the kite bar, `kit.css` the kit's style, `game.css` what Kite adds, `screen.js` how the game stands on the screen.
 - `loading.js`: the loading screen, which starts before the world's files have arrived.
 - `rider.js`: the rules of riding: wind, kite, jumps, tricks, crashes, the kite in the water and the safety release. No drawing in it.
+- `world/gear.js`: the bar as one sees it in the rider's view.
+- `ui/film.css`: the look while riding, over the kit.
 - `coach.js`: the one tip after a jump.
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind.
 - `course.js`: the buoy course. `map.js`: the round map and the map of the atoll. `sound.js`: wind and water, made from noise.
@@ -20,7 +22,7 @@ Tests: `node --test tests/*.test.mjs`.
 
 ## Controls
 
-Drag the kite bar sideways to steer and ride that way, down for more power, up for less. Hold UPWIND to climb against the wind. Hold JUMP and let go when it is green; in the air it becomes DIVE, pressed when green for a soft landing. Trick buttons appear in the air. RELEASE drops the kite and ends its pull. Keys: A D W S, Q E, Space, 1 to 7, R, C, Esc.
+The bar flies the kite and the kite pulls the rider. Turn the bar right and the kite flies right, straighten it and the kite stays where it is; overhead it does not pull along, and flown to the other side it turns him round. In the rider's view a finger anywhere on the picture holds the bar in his hands; the other views have a bar on the screen. Down is more power, up is less. Hold UPWIND to climb against the wind. Hold JUMP and let go when it is green; in the air it becomes DIVE, pressed when green for a soft landing. Trick buttons appear in the air. RELEASE drops the kite and ends its pull. Keys: A D W S, Q E, Space, 1 to 7, R, C, Esc.
 
 A phone plays upright and a tablet lying down, also when the device is held the other way. Settings, Screen changes that.
 
@@ -50,4 +52,4 @@ The reef stops the ocean's waves, so one rides inside the atoll and behind the r
 
 ## Credits
 
-Island shapes were traced with the map of **Kandu by apo** as a guide, with apo's permission; none of its engine, graphics or map files are in here. The kitesurfers are from Lyzal Air; their body is by the MakeHuman team (CC0). Shoreline and buildings of Funadhoo © OpenStreetMap contributors (ODbL). Contains modified Copernicus Sentinel data 2023-2026. three.js is under the MIT licence (`world/lib/three-LICENSE`).
+Island shapes were traced with the map of **Kandu by apo** as a guide, with apo's permission; none of its engine, graphics or map files are in here. The kitesurfers are from Lyzal Air; their body is by the MakeHuman team (CC0). Shoreline and buildings of Funadhoo © OpenStreetMap contributors (ODbL). Contains modified Copernicus Sentinel data 2023-2026. The font Anton is under the SIL Open Font License (`ui/fonts/anton-OFL.txt`). three.js is under the MIT licence (`world/lib/three-LICENSE`).

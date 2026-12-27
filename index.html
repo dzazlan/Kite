@@ -9,6 +9,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="ui/kit.css">
 <link rel="stylesheet" href="ui/game.css">
+<link rel="stylesheet" href="ui/film.css">
 </head>
 <body>
 <!-- everything stands on #stage, which can be turned against the way the device is held (ui/screen.js) -->
@@ -40,12 +41,12 @@
   </section>
 
   <div class="ride-controls riding">
-    <div class="left-control"><button id="releaseBtn" title="Safety release (R)" class="round-button release" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l3 6-7 10L5 10zM8 10h8"/></svg><span>RELEASE</span></button><button id="resetBtn" title="Back to the start" class="round-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 3 9M3 10V4m0 6h6"/></svg><span>RESET</span></button></div>
+    <div class="left-control"><button id="releaseBtn" title="Safety release (R)" class="round-button release" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l3 6-7 10L5 10zM8 10h8"/></svg><span>RELEASE</span></button></div>
     <div id="barControl" aria-label="Kite bar: drag left or right to steer, down for more power, up for less" role="slider" aria-valuemin="0" aria-valuemax="100" tabindex="0">
       <div class="bar-label"><span>DEPOWER</span><span id="powerValue">60%</span><span>POWER</span></div>
       <div class="bar-guide"><span></span><span></span><span></span></div><div class="bar-lines"><i></i><i></i><i></i><i></i></div>
       <div class="bar-joystick" id="barJoystick"><div class="grip left"></div><div class="bar-center"><i></i></div><div class="grip right"></div></div>
-      <div class="bar-hint">SIDEWAYS: STEER · DOWN: POWER</div>
+      <div class="bar-hint">LEFT, RIGHT: FLY THE KITE · DOWN: POWER</div>
     </div>
     <div class="right-control"><button id="edgeBtn" title="Hold to ride up the wind (Q, E)" class="round-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 20 8M14 7l6 1-2 6M4 12c2-2 4-2 6 0"/></svg><span>UPWIND</span></button><button id="jumpBtn" title="Hold, let go when it is green; in the air, press to dive the kite (Space)" class="round-button jump" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg><span>JUMP</span></button></div>
     <div id="tricks" hidden><button class="trick" type="button" data-trick="front">FRONT FLIP</button><button class="trick" type="button" data-trick="back">BACK FLIP</button><button class="trick" type="button" data-trick="spin">SPIN</button><button class="trick" type="button" data-trick="grab">GRAB</button><button class="trick" type="button" data-trick="one">ONE HAND</button><button class="trick" type="button" data-trick="board">BOARD OFF</button><button class="trick" type="button" data-trick="loop">KITE LOOP</button></div>
@@ -57,6 +58,7 @@
       <div class="panel-heading"><h2 id="pauseTitle">Ride paused</h2><button class="close" data-close type="button" aria-label="Close">×</button></div>
       <dl id="session"></dl>
       <div class="panel-buttons"><button class="primary" data-close type="button">Resume</button><button class="secondary" id="homeBtn" type="button">Main menu</button></div>
+      <div class="panel-buttons"><button class="secondary" id="resetBtn" type="button">Back to the start</button><button class="secondary" data-panel="settings" type="button">Settings</button></div>
       <div class="panel-buttons"><button class="secondary" id="freeBtn" type="button">New free ride</button><button class="secondary" id="course2Btn" type="button">Buoy course</button></div>
       <div class="panel-buttons"><button class="secondary" data-panel="guide" type="button">Controls</button><button class="secondary" data-panel="settings" type="button">Settings</button></div>
     </section>
@@ -68,7 +70,7 @@
       <div class="setting"><div class="name">Wind strength</div><div class="choices" data-set="strength"><button class="choice" type="button" data-value="light">Light</button><button class="choice" type="button" data-value="good">Good</button><button class="choice" type="button" data-value="strong">Strong</button></div></div>
       <div class="setting"><div class="name">Wind</div><div class="choices" data-set="gusts"><button class="choice" type="button" data-value="0">Steady</button><button class="choice" type="button" data-value="1">Gusty</button></div></div>
       <div class="setting"><label for="size">Kite</label><select id="size"><option value="auto">Right one for the wind</option></select><small id="forecast"></small></div>
-      <div class="setting"><div class="name">Rider assistance</div><div class="choices" data-set="easy"><button class="choice" type="button" data-value="1">Assisted</button><button class="choice" type="button" data-value="0">Simulation</button></div><small>Assisted turns back before the beach, lets the bar out in gusts, dives the kite for landings and gets it out of the water.</small></div>
+      <div class="setting"><div class="name">Rider assistance</div><div class="choices" data-set="easy"><button class="choice" type="button" data-value="1">Assisted</button><button class="choice" type="button" data-value="0">Simulation</button></div><small>Assisted turns back before the beach, lets the bar out in gusts, parks the kite, dives it for landings and gets it out of the water.</small></div>
       <div class="setting"><div class="name">Tip after a jump</div><div class="choices" data-set="tips"><button class="choice" type="button" data-value="1">On</button><button class="choice" type="button" data-value="0">Off</button></div></div>
       <div class="setting"><div class="name">Graphics</div><div class="choices" data-set="quality"><button class="choice" type="button" data-value="low">Eco</button><button class="choice" type="button" data-value="balanced">Balanced</button><button class="choice" type="button" data-value="high">High</button></div></div>
       <div class="setting"><div class="name">Wind and water sound</div><div class="choices" data-set="sound"><button class="choice" type="button" data-value="1">On</button><button class="choice" type="button" data-value="0">Off</button></div></div>
@@ -76,13 +78,13 @@
     </section>
     <section class="panel" id="guidePanel" aria-modal="true" role="dialog" aria-labelledby="guideTitle" hidden>
       <div class="panel-heading"><h2 id="guideTitle">Learn the controls</h2><button class="close" data-close type="button" aria-label="Close">×</button></div>
-      <div class="guide-row"><kbd>BAR</kbd><p>Drag sideways to steer the kite and ride that way. Drag down for power, up to let the kite out. Keys: A, D, W, S.</p></div>
+      <div class="guide-row"><kbd>BAR</kbd><p>It flies the kite. In the rider's view drag anywhere on the picture and the bar in your hands follows; in the other views use the bar on the screen. Pull it right and the kite flies to the right, straight again and the kite stays there. The kite pulls you to its side: high up gently, lower down hard. Fly it over your head to the other side to turn round. Down is more power, up lets the kite out. Keys: A, D, W, S.</p></div>
       <div class="guide-row"><kbd>UPWIND</kbd><p>Hold it while you ride to climb against the wind. You cannot go straight into it: zigzag. Keys: Q and E lean the board left and right.</p></div>
       <div class="guide-row"><kbd>JUMP</kbd><p>Hold it while the kite climbs, let go when it is green. Key: Space.</p></div>
       <div class="guide-row"><kbd>TRICKS</kbd><p>They appear in the air. A flip takes 1.3 seconds, a kite loop and board off longer. Keys: 1 to 7.</p></div>
       <div class="guide-row"><kbd>LANDING</kbd><p>In the air JUMP becomes DIVE. Press it when it is green, in the last second: the kite dives and sets you down softly, for more points and speed. Too soon and you drop. Key: Space.</p></div>
       <div class="guide-row"><kbd>RELEASE</kbd><p>Lets the kite fall and ends the pull. Press again to connect it, then hold the bar to one side to get it out of the water. Key: R.</p></div>
-      <div class="guide-row"><kbd>CAMERA</kbd><p>From behind, from the side, or from above. Drag on the picture to look about. Key: C.</p></div>
+      <div class="guide-row"><kbd>CAMERA</kbd><p>Through your own eyes, from the side, from behind, or from above. Drag on the picture to look about. Key: C.</p></div>
       <div class="panel-buttons"><button class="primary" data-close type="button">Got it</button></div>
     </section>
     <section class="panel" id="mapPanel" aria-modal="true" role="dialog" aria-labelledby="mapTitle" hidden>

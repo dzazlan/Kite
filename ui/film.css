@@ -1,0 +1,31 @@
+/* While riding: the picture first. No boxes round the numbers, big narrow figures, orange for what one presses. Over kit.css and game.css. */
+@font-face{font-family:Anton;src:url(fonts/anton.woff2) format("woff2");font-display:swap}
+:root{--go:#ff6236}
+#hud .vignette{background:radial-gradient(120% 95% at 50% 46%,#0000 52%,#03131f94 100%),linear-gradient(180deg,#041c2e66,#0000 20%,#0000 74%,#041c2e59)}
+.speed strong,.welcome h1,#pop b,#points{font-family:Anton,Impact,"Haettenschweiler","Arial Narrow Bold",sans-serif;font-weight:400;letter-spacing:0}
+.welcome h1{text-transform:uppercase;font-style:italic;line-height:1.02;font-size:clamp(56px,7.4cqw,112px)}.welcome h1 em{color:#fff;font-weight:400;font-style:inherit}
+.primary{background:var(--go);color:#210b03;border-radius:12px}.primary:hover{background:#ff7d57}.secondary{border-radius:12px}
+.icon-button{background:#0a2536b8}
+.ride .brand,.ride .location,.ride #settingsBtn{display:none}
+#hud .telemetry{top:max(14px,var(--st));left:max(20px,var(--sl));width:auto;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;display:block;text-shadow:0 1px 10px #03202e,0 0 2px #03202e99}
+#hud .speed .metric-label,#hud .metric-track,#hud .secondary-metrics>div+div{display:none}
+#hud .speed strong{font-size:54px;line-height:1.05}#hud .speed span{font-size:16px;font-weight:700;color:#fff}
+#hud .secondary-metrics{display:block;padding:0;border:0;white-space:nowrap}#hud .secondary-metrics b{font-size:17px}#hud .secondary-metrics .metric-label{display:inline;font-size:0}#hud .wind-glyph{font-size:16px;margin-right:5px}
+#hud .session-progress{display:flex;padding:0;gap:6px;align-items:baseline}#hud .session-progress .metric-label{order:2;flex-basis:auto;color:#fff;font-size:11px}#hud #points{font-size:24px;color:#fff}#hud #time{display:none}
+.ride .map-wrap{width:92px;height:92px;top:calc(max(14px,var(--st)) + 58px)}
+.ride .topbar{top:max(12px,var(--st))}.ride .top-actions{margin-left:auto}
+#hud .status{top:max(20px,var(--st));left:50%;background:#0a2536b8;border:0;border-radius:9px;font-size:13px;max-width:none}#hud .status.good{background:#0f9d58e6}
+#toast{background:#0a2536c9;border:0;border-radius:9px;font-size:14px}
+#barControl{background:none;border-color:#0000;backdrop-filter:none}#barControl.much{border-color:#ffb3a8}
+.bar-guide{display:none}.bar-label,.bar-hint{text-shadow:0 1px 6px #03202e}
+.round-button.jump{background:var(--go);color:#210b03;border-color:#0000}.round-button.jump.wait{background:#ffb27a;border-color:#0000}
+.round-button.jump::before{background:conic-gradient(#fff calc(var(--ch)*360deg),#0000 0)}
+.round-button{background:#0a2536b8;border-color:#ffffff40}.trick{background:#0a2536c9;border-color:#ffffff33;border-radius:11px}
+.ride .left-control .round-button{width:54px;height:54px}.ride .left-control span{font-size:7px;letter-spacing:.4px}
+@container stage (max-width:700px){#hud .telemetry{left:max(16px,var(--sl))}#hud .speed strong{font-size:48px}#hud .status{top:calc(max(14px,var(--st)) + 66px)}#pop{top:23%}.welcome h1{font-size:62px}}
+@container stage (max-height:570px) and (orientation:landscape){.ride .map-wrap{width:78px;height:78px}#hud .speed strong{font-size:44px}}
+/* the rider's view: the bar is in his hands, so none on the screen */
+.eyes #barControl{display:none}
+@container stage (max-width:700px){.eyes #toast{left:16px;transform:none;max-width:calc(100% - 124px);text-align:left;bottom:calc(max(22px,var(--sb)) + 84px)}.eyes #hud:has(#tricks:not([hidden])) #toast{bottom:calc(max(22px,var(--sb)) + 276px)}}
+@container stage (max-height:570px) and (orientation:landscape){.eyes .left-control{position:static}}
+@container stage (max-width:700px){.eyes #tricks{right:auto;left:0;bottom:66px;width:calc(100% - 96px);grid-template-columns:repeat(3,1fr)}.eyes #hud:has(#tricks:not([hidden])) #toast{bottom:calc(max(22px,var(--sb)) + 240px)}}
