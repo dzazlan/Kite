@@ -18,14 +18,14 @@ const PLACES=[{id:'auto',name:'Best lagoon for the wind'},{id:'east',name:'Funad
 const eye={...START},clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
 let mode='menu';   // menu, ride, pause (a ride that waits behind a panel), fly (looking around), wait (loading)
 try{
-  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,size:'auto',easy:1,tips:1,controls:'bar',travel:130,hud:'few',lose:1,quality:'balanced',sound:1,...store.get('settings',{})};
+  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,size:'auto',easy:1,tips:1,controls:'bar',travel:130,hud:'few',lose:1,line:24,quality:'balanced',sound:1,...store.get('settings',{})};
   let world=null;const scr=createScreen({changed:()=>world?.size()});scr.set(S.screen);
   world=await createWorld(view,{on:s=>LOADING.say(WORDS[s]),progress:p=>LOADING.set(.6+p*.3)});
   const sound=createSound(),kites=world.kites,rules=createRules(kites.tools),maps=createMaps(world);kites.rules=rules;
   const G={me:null,pts:0,high:0,best:store.get('best',0),top:store.get('high',0),fast:0,time:0,side:1,up:0,fresh:true,pop:0,toast:0,hud:0,yaw:0,pitch:0,cam:store.get('view',0),roll:0,gaze:0,nod:0,day:null,lee:1,leeAt:0,mean:7,gust:0,note:'',noteFor:0,course:null,dirty:false,start:null,edge:false};
   const grips=new Grips({rest:.5}),real=()=>S.controls==='bar';
   const bar=new KiteBarInput({initialSheet:.6,onAction:a=>act(a),onChange:s=>drawBar(s)}).attach($('barControl'));bar.setEnabled(false);
-  function drawBar(s){if(real())s=grips;const b=$('barControl'),h=b.clientHeight||116,j=$('barJoystick'),p=Math.round(s.sheet*100);j.style.top=h*(.35+.36*s.sheet)+'px';j.style.transform=`translate(-50%,-50%) rotate(${s.steer*18}deg) translateX(${s.steer*13}px)`;$('powerValue').textContent=p+'%';b.setAttribute('aria-valuenow',p)}
+  function drawBar(s){if(real())s=grips;const b=$('barControl'),h=b.clientHeight||116,j=$('barJoystick'),p=Math.round(s.sheet*100);j.style.top=h*(.35+.36*s.sheet)+'px';j.style.transform=`translate(-50%,-50%) rotate(${s.steer*30}deg) translateX(${s.steer*13}px)`;$('powerValue').textContent=p+'%';b.setAttribute('aria-valuenow',p)}
   // ---------- messages
   const pop=(big,small='',secs=1.6)=>{const p=$('pop');p.children[0].textContent=big;p.children[1].textContent=small;p.hidden=false;p.style.animation='none';p.offsetWidth;p.style.animation='';G.pop=secs};
   const toast=(text,secs=1.2)=>{$('toast').textContent=text;$('toast').classList.add('visible');G.toast=secs},note=(text,level='',secs=1.6)=>{G.note=text;G.level=level;G.noteFor=secs};
@@ -45,7 +45,7 @@ try{
   const pick=()=>{day=windDay(+S.month,S.strength);if(!+S.gusts)day.gust=.03;tell();if(G.me)G.dirty=true;else world.setWind(day)};
   // ---------- settings
   const NOTE={upright:'The game stands upright, also when you turn the device.',lying:'The game lies down, also when you turn the device.',follow:'The game turns with the device.'};
-  const used={screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(G.me)G.fresh=true},spot(){tell();if(G.me)G.dirty=true},month:pick,strength:pick,gusts:pick,size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},travel(v){grips.travel=+v},hud(v){$('stage').dataset.hud=v},lose(v){if(G.me)G.me.lose=!!+v},quality(v){world.sharpness({low:.5,balanced:1,high:1.7}[v])},sound(v){sound.set(!!+v)}};
+  const used={screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(G.me)G.fresh=true},spot(){tell();if(G.me)G.dirty=true},month:pick,strength:pick,gusts:pick,size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},travel(v){grips.travel=+v},hud(v){$('stage').dataset.hud=v},line(v){if(G.me)G.me.line=+v},lose(v){if(G.me)G.me.lose=!!+v},quality(v){world.sharpness({low:.5,balanced:1,high:1.7}[v])},sound(v){sound.set(!!+v)}};
   const show=k=>{for(const b of document.querySelectorAll(`[data-set=${k}] button`)){const on=b.dataset.value===String(S[k]);b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)}if($(k)?.tagName==='SELECT')$(k).value=S[k]};
   const set=(k,v)=>{S[k]=v;store.set('settings',S);show(k);used[k]?.(v)};
   for(const p of PLACES)$('spot').add(new Option(p.name,p.id));MONTHS.forEach((n,i)=>$('month').add(new Option(n,i)));for(const s of SIZES)$('size').add(new Option(`${s} m²`,s));
@@ -57,7 +57,7 @@ try{
   const ride=async({course=false,keep=false,said=''}={})=>{sound.start();panel(null);G.dirty=false;LOADING.open('Blowing up the kite');mode='wait';bar.setEnabled(false);kites.leave();G.me=null;
     try{G.day=day;world.setWind(day);const p=placeFor(day);let at=p.at,own=null;Object.assign(eye,{X:at.X,Y:4,Z:at.Z,yaw:day.from+Math.PI,pitch:0});world.look(eye);await world.arrive(p=>LOADING.set(p*.8));
       if(!Object.values(LAGOONS).includes(at)){at=world.water(at.X,at.Z);if(!at){LOADING.done();S.spot='auto';show('spot');tell();go('menu');panel('mapPanel');return toast('No lagoon to ride in there. Tap another place',3)}own={X:at.X,Z:at.Z,h:day.from+Math.PI/2};world.look(Object.assign(eye,at));await world.arrive()}
-      G.me=await kites.ride(at.X,at.Z,{easy:!!+S.easy,...own&&{spot:own}});G.me.size=sizeNow();G.me.lose=!!+S.lose;const buoys=course?layCourse(G.me.X,G.me.Z,day.from,world.rideable):null;G.course=buoys&&createCourse(buoys);world.buoys.set(buoys);
+      G.me=await kites.ride(at.X,at.Z,{easy:!!+S.easy,...own&&{spot:own}});G.me.size=sizeNow();G.me.lose=!!+S.lose;G.me.line=+S.line;const buoys=course?layCourse(G.me.X,G.me.Z,day.from,world.rideable):null;G.course=buoys&&createCourse(buoys);world.buoys.set(buoys);
       Object.assign(G,keep?{}:{pts:0,high:0,fast:0,time:0},{side:1,up:0,yaw:0,pitch:0,lee:1,mean:day.ms,gust:0,note:'',noteFor:0,fresh:true});bar.reset({sheet:.6});grips.cancel();Object.assign(grips,{sheet:.5,held:false});G.lean=0;G.hint=0;release(false);go('ride');LOADING.done();
       toast(said||(course&&!buoys?'This lagoon is too small for buoys. Free ride instead':course?'Pass the red buoy, then the next':real()?'Hold the bar: two thumbs, lower half\nPull the right one down to fly right':'Drag the bar to one side: the kite flies there\nLet go: it stays there and pulls you along'),4)}
     catch(e){console.warn('Kite',e);LOADING.fail('The kite could not be loaded. Check your connection.')}};
@@ -106,11 +106,11 @@ try{
   const step=dt=>{const m=G.me;bar.dig=G.edge?m.side:0;const b=bar.step(dt);G.time+=dt;G.fast=Math.max(G.fast,m.speed||0);
     // the bar steers him along the wind's side; the board's edge, turned to where the wind comes from, takes him up
     let x=b.steer,y=b.edge*m.side,pow=b.sheet;
-    if(real()){const has=(...c)=>c.some(q=>bar.keys.has(q))?1:0,more=has('s','arrowdown')-has('w','arrowup');if(m.released)grips.cancel();grips.step(dt);if(more){grips.sheet=clamp(grips.sheet+more*dt*1.3,0,1);grips.rebase();grips.held=true}
+    if(real()){const has=(...c)=>c.some(q=>bar.keys.has(q))?1:0,more=has('s','arrowdown')-has('w','arrowup');if(m.released)grips.cancel();grips.step(dt);if(more){grips.sheet=clamp(grips.sheet+more*dt*1.3,0,1);grips.held=true}
       if(Math.abs(x)<.03)x=grips.steer;pow=m.released?0:grips.sheet;
       // help keeps the edge in, so that he does not lose ground; in the water it leans towards the board
-      if(Math.abs(y)<.05)y=G.lean||(m.easy?m.lost?clamp(-((m.lost.X-m.X)*Math.sin(kites.wind[0])-(m.lost.Z-m.Z)*Math.cos(kites.wind[0]))/6,-.6,1):m.speed>4?.32:0:0);drawBar();teach(m)}
-    Object.assign(m.in,{x,y,pow,jump:b.jump,real:real()});
+      if(Math.abs(y)<.05)y=G.lean||(m.easy?m.lost?clamp(-((m.lost.X-m.X)*Math.sin(kites.wind[0])-(m.lost.Z-m.Z)*Math.cos(kites.wind[0]))/6,-.6,1):m.speed>4&&grips.steer*m.side<.3?.15:0:0);drawBar();teach(m)}
+    Object.assign(m.in,{x,y,pow,jump:b.jump,real:real(),off:real()?grips.off:null});
     for(const e of m.ev.splice(0)){
       if(e.k==='edge')note('Turning back');else if(SAY[e.k])toast(...SAY[e.k]);
       else if(e.k==='off'){if(!seen.jump){seen.jump=1;store.set('seen',seen)}if(e.perfect)note('Perfect take-off','good',1)}
@@ -126,13 +126,13 @@ try{
     G.noteFor-=dt;if((G.hud-=dt)<=0){G.hud=.08;hud()}};
   // behind his back with the wind, turned a little to where he goes, so that the kite is in the picture
   const camera=dt=>{const m=G.me;{const was=kites.inside;kites.inside=G.cam===0&&!!m.eye;if(was!==kites.inside)$('stage').classList.toggle('eyes',kites.inside)}if(kites.inside)return inside(m,dt);eye.roll=eye.near=0;
-    const q=k=>G.fresh?1:Math.min(1,dt*k),tall=scr.upright,C=[0,1,0,2][G.cam];G.side+=(m.side-G.side)*q(1.5);G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);if(!fingers.size){G.yaw*=1-Math.min(1,dt*.8);G.pitch*=1-Math.min(1,dt*.8)}
-    const h=kites.wind[0]+G.side*(C===1?1.35:.6)-G.yaw,d=((tall?8.6:7.4)+G.up*.12)*(C===2?2.1:C===1?1.15:1),s=Math.sin(h),c=-Math.cos(h),k=Math.hypot(eye.X-m.X,eye.Z-m.Z)>60?1:q(9);eye.X+=(m.X-s*d-eye.X)*k;eye.Z+=(m.Z-c*d-eye.Z)*k;
+    const q=k=>G.fresh?1:Math.min(1,dt*k),tall=scr.upright,C=[0,1,0,2][G.cam];G.side+=(m.side-G.side)*q(1.5);G.look=G.side*(1-(G.low=(G.low||0)+((m.kd?.8:0)-(G.low||0))*q(1.2)));G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);if(!fingers.size){G.yaw*=1-Math.min(1,dt*.8);G.pitch*=1-Math.min(1,dt*.8)}
+    const h=kites.wind[0]+G.look*(C===1?1.35:.6)-G.yaw,d=((tall?8.6:7.4)+G.up*.12)*(C===2?2.1:C===1?1.15:1),s=Math.sin(h),c=-Math.cos(h),k=Math.hypot(eye.X-m.X,eye.Z-m.Z)>60?1:q(9);eye.X+=(m.X-s*d-eye.X)*k;eye.Z+=(m.Z-c*d-eye.Z)*k;
     eye.Y+=(Math.max(world.height(eye.X,eye.Z)+.5,m.y+(C===2?11:C===1?1.3:1.9)+G.pitch*5-G.up*.5)-eye.Y)*(k===1?1:q(6));
     const tx=m.X+s*3-eye.X,tz=m.Z+c*3-eye.Z,ty=m.y+(C===2?1:tall?2.3:2.4)-G.up*.28-G.pitch*3-eye.Y;eye.yaw=Math.atan2(tx,-tz);eye.pitch=Math.atan2(ty,Math.hypot(tx,tz));eye.fov=tall?80:62;G.fresh=false};
   // through his own eyes: towards the kite and where he goes, the bar in his hands below. In flips and spins the picture goes round with him, unless the device asks for less motion
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const inside=(m,dt)=>{const high=clamp((Math.asin(clamp(m.D[1],-1,1))-.75)/.55,0,1), q=k=>G.fresh?1:Math.min(1,dt*k),tall=scr.upright,air=m.mode==='air',aim=kites.wind[0]+(m.kd||m.mode==='wipe'?m.side*.5:Math.atan2(m.D[0]*Math.cos(kites.wind[0])+m.D[2]*Math.sin(kites.wind[0]),.42)-m.side*.17*(1-high)),t=Math.atan2(Math.sin(aim-G.gaze),Math.cos(aim-G.gaze));
+  const inside=(m,dt)=>{const high=clamp((Math.asin(clamp(m.D[1],-1,1))-.75)/.55,0,1), q=k=>G.fresh?1:Math.min(1,dt*k),tall=scr.upright,air=m.mode==='air',aim=kites.wind[0]+(m.kd||m.mode==='wipe'?m.side*.5:Math.atan2(m.D[0]*Math.cos(kites.wind[0])+m.D[2]*Math.sin(kites.wind[0]),.31)-m.side*.10*(1-high)),t=Math.atan2(Math.sin(aim-G.gaze),Math.cos(aim-G.gaze));
     if(!fingers.size){G.yaw*=1-Math.min(1,dt*.8);G.pitch*=1-Math.min(1,dt*.8)}G.gaze+=t*q(3.2);G.nod+=((tall?.10:.02)-(m.swim||0)*.22+high*(air?.16:.38)-G.nod)*q(3);G.roll+=((air?0:m.side*Math.min(1,(m.speed||0)/9)*.10)-G.roll)*q(2.5);
     eye.X=m.eye[0]-Math.sin(G.gaze)*.10;eye.Y=Math.max(m.eye[1],world.height(eye.X,eye.Z)+.25);eye.Z=m.eye[2]+Math.cos(G.gaze)*.10;eye.yaw=G.gaze-G.yaw-(calm||!air?0:m.ry);eye.pitch=G.nod-(tall?.02:.06)-(calm||!air?0:m.rx);eye.roll=G.roll;eye.near=.1;eye.fov=tall?90:74;G.fresh=false};
   // behind the start screen: one of the others rides, in the free part of the picture

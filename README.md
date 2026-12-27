@@ -24,7 +24,7 @@ Tests: `node --test tests/*.test.mjs`.
 
 ## Controls
 
-Two thumbs, anywhere on the lower part of the picture, hold the two ends of the bar (`ui/grips.js`). One end nearer than the other turns the kite to that side; both nearer is power, both away takes it out. The kite stays where it is left and pulls to its side; flown over to the other side it turns him round. Letting go slides the bar away and never drops the kite. One thumb steers sideways and sheets up and down.
+Two thumbs, anywhere on the lower part of the picture, hold the two ends of the bar (`ui/grips.js`). One end nearer than the other turns the kite to that side; both nearer is power, both away takes it out. The kite stays where it is left and pulls to its side; flown over to the other side it turns him round. Letting go slides the bar away and never drops the kite. Each hand moves only its own end: one hand can pull or push its end alone, and an end that is let go swings out on its line, which turns the kite. A thumb pushed sideways steers too. Held hard the way he rides, the bar takes the kite low and him off downwind.
 
 To jump, send the kite up quickly and pull both ends in when it is overhead. In the air a swipe on the upper part of the picture is a trick (up: back flip, down: front flip, sideways: spin, tap: grab); on the water the same part sets the board's edge. RELEASE, held for half a second, drops the kite.
 
@@ -35,6 +35,7 @@ A phone plays upright and a tablet lying down, also when the device is held the 
 ## How riding works
 
 - **Pull** grows with the square of the wind, and with the size of the kite and how far the bar is in. A 9 m² kite is right for about 24 knots, a 15 m² for about 14. Too little and he cannot ride; too much for too long and he is thrown.
+- **The kite** flies where its nose points on a ball round the rider, 18 to 27 m away (Settings). At the edge of the wind it hangs still; sent across, it starts slowly, dips into the wind, races through the middle with more pull and swoops up again. Big kites and long lines are slower. Fallen into the water it rolls on to a wing tip, drifts to the edge of the wind and climbs from there ([how it is done](https://surfertoday.com/kiteboarding/how-to-water-relaunch-a-kiteboarding-kite)).
 - **Jumps** need speed, the kite over his head and the right moment: JUMP turns green. Too early is low, too late loses the tension.
 - **Tricks** need time in the air. A flip takes 1.3 seconds and has to be finished; one hand stays on the bar; the board has to be back on the feet; a kite loop pulls down and sideways, so it needs height.
 - **Landings** are soft when the kite is dived in the last second (DIVE, a fifth more points and speed kept); dived sooner its lift is gone. Assisted riding dives a little by itself, without the bonus. Without assistance steering the way he rides does the same. Hard ones halve the points or are crashes. After a slam the kite lies in the water, and holding the bar to one side brings it up.
