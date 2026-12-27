@@ -1,7 +1,7 @@
 // What world/kitesurfers.js needs from a world, given to it by ours: materials in this world's light, shadows, the wind at a place, the water's height, wakes, and things to run into.
 import * as THREE from './lib/three.module.min.js';
 import {COMMON} from './shaders.js';
-const {sin,cos,abs,hypot}=Math,DATA=name=>new URL('data/'+name.split('/').pop(),import.meta.url);
+const {sin,cos,abs,hypot}=Math,DATA=name=>new URL('world/data/'+name.split('/').pop(),document.baseURI);
 const WIDE=[3.7,2.7,5,6.6],LONG=[13,9,19,27];   // the moored boats of town.js
 
 const FIGURE=/*glsl*/`varying vec3 P,vN,vO;struct Stuff{vec3 alb;float ao,rough,spec;vec3 trans;};`;
