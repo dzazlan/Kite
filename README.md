@@ -22,8 +22,8 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `coach.js`: the one tip after a jump. `lesson.js`: the first lesson, step by step, and the hints for the kite in the water and the lost board. No drawing in it.
 - `camera.js`: where the cameras stand, so that rider and kite are both in the picture, and zoom and looking about.
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind.
-- `course.js`: the buoy course. `map.js`: the round map and the map of the atoll. `sound.js`: all sound, made when the game starts: water from thousands of small ringing bubbles over a soft rush, wind, take-off, landing, steps when the feet change. `LEVEL` at the top is the mixing desk.
-- `sounds/`: the 22 sound files the ride is heard from, small MP3s made by `tools/make_sounds.py`. `FILES` in `sound.js` says how loud each is; when they start is in `ride()` there. The loops carry a quarter of a second more at both ends, which the game skips, so they have no gap.
+- `course.js`: the buoy course. `map.js`: the round map and the map of the atoll. `sound.js`: all sound; see `sounds/`. `LEVEL` in it is the water made without files, for the jet ski and until the files are loaded.
+- `sounds/`: eight loops that play all the time while he rides (wind, water, kite, lines) and seven single sounds (jump, landing, crash, relaunch), made by `tools/make_sounds.py`. `LAYERS` at the top of `sound.js` is the mixing desk: volume, and what speed, wind, bar, pull, edge and turns do to each layer. The loops carry a quarter of a second more at both ends, which the game skips, so they have no gap.
 - `ski.js`: the rules of the jet ski (gas, steering, sliding, beaches, waves), no drawing. `world/jetski.js` is our own model of it, the seated rider, wake and spray. `world/vec.js`: the vector helpers both riders use.
 - `islands.js`: finds the islands in the atoll's chart and remembers which ones were visited.
 - `world.js`: puts the riders and the wind into the world. `world/stage.js` gives the riders this world's light, shadows, gusts and wakes.

@@ -180,6 +180,44 @@ def light_spray_4():return spray(1.3,1.1,SEA+WATER[:2])
 @sound
 def light_spray_5():return spray(.45,.6,WATER[:1])
 
+# ---- the game's layers: loops that never start or stop, each of another length, so that together they do not repeat. No hits, no clicks: everything swells
+def slow(x,v=1.0):return db(v*x)
+@sound
+def layer_wind_rumble_loop():
+    n=512*1593;f=lambda:105*2**(wander(n,.5,True)*.35);a=slow(wander(n,.45,True),2.2)*slow(wander(n,1.6,True),.8);return ring(filt)(st(air(n,f(),.5,1.9,True),air(n,f(),.5,1.9,True),.6)*a[:,None],34,420)
+@sound
+def layer_wind_rush_loop():
+    n=512*1781;g=wander(n,.4,True);a=slow(g,2.0)*slow(wander(n,1.2,True),.8);f=lambda:470*2**(g*.35+wander(n,.8,True)*.12);return ring(filt)(st(air(n,f(),.7,1.08,True,.18),air(n,f(),.7,1.08,True,.18),.9)*a[:,None],140,7500,1)
+@sound
+def layer_water_run_loop():
+    n=512*1313;rf=ring(filt);a=slow(wander(n,.8,True),1.2);w=lambda:rf(grains(WATER+SEA,n,(1.0,2.2),loop=True),160,3400);h=lambda:rf(grains(['opengameart/rain-2','opengameart/ocean_wave-2','opengameart/ocean_wave-4'],n,(.9,2.0),(.8,1.0),loop=True),900,6000,1)
+    return(st(w(),w(),.85)+st(h(),h(),1)*.55+st(air(n,np.full(n,520.),.9,1.3,True),air(n,np.full(n,560.),.9,1.3,True),.8)*.55)*a[:,None]
+@sound
+def layer_water_chop_loop():
+    n=512*1217;rf=ring(filt);o=np.zeros((n,2));t=0.;e=[np.full(n,.12) for _ in(0,1)]                                    # the board meets one small wave after the other: the same water, but it swells and falls back
+    while t<n/SR-.2:
+        m=sec(R.uniform(.22,.42));v=R.uniform(.35,1);p=R.uniform(.25,.75);w=np.sin(np.pi*np.linspace(0,1,m)**.62)**2;i=(sec(t)+np.arange(m))%n
+        for c in(0,1):e[c][i]+=w*v*(p if c else 1-p)*1.6
+        t+=R.uniform(.24,.62)
+    for c in(0,1):o[:,c]=(rf(grains(SEA+WATER[:2],n,(.7,1.6),(.75,1.0),loop=True),140,2600)+air(n,np.full(n,260.),1,1.5,True)*.7)*e[c]
+    return o
+@sound
+def layer_white_water_loop():
+    n=512*1423;rf=ring(filt);a=slow(wander(n,1.4,True),1.4);w=lambda:rf(grains(SEA+['opengameart/rain-2'],n,(.9,1.9),(.7,.95),loop=True),240,5200);return(st(w(),w(),.95)+st(air(n,np.full(n,900.),.9,1.3,True),air(n,np.full(n,950.),.9,1.3,True),.9)*.45)*a[:,None]
+@sound
+def layer_canopy_flutter_loop():
+    n=512*1129;t=T(n);r=9*(1+.0*t);k=round(n/SR*8.5);ph=(np.arange(n)/n*k+wander(n,1.3,True)*.55)*2*np.pi;b=(.5+.5*np.sin(ph))**2.2*np.clip(.65+.45*wander(n,2.1,True),.1,1.3);q=(.5+.5*np.sin(ph*2+wander(n,1.7,True)))**2*np.clip(.4+.4*wander(n,1.5,True),0,1)   # the cloth beats softly eight or nine times a second, now more, now less
+    rf=ring(filt);low=lambda:rf(air(n,np.full(n,170.),1,1.8,True),60,520);rip=lambda:rf(air(n,np.full(n,620.),1.2,1.6,True),300,1900);return st(low(),low(),.4)*(.16+b)[:,None]*1.5+st(rip(),rip(),.6)*(.10+q+.35*b)[:,None]*.42
+@sound
+def layer_canopy_rush_loop():
+    n=512*1511;g=wander(n,.7,True);f=360*2**(g*.3);return ring(filt)(st(air(n,f,1.2,1.7,True,.2),air(n,f*1.05,1.2,1.7,True,.2),.7)*slow(g,1.5)[:,None],110,2800)
+@sound
+def layer_line_tone_loop():
+    n=512*1657;o=np.zeros(n);N=np.fft.rfftfreq(n,1/SR)                                                                   # wind on a thin line: a breath with a soft note in it, never a whistle
+    for f,g in((880,1),(1320,.45),(1174,.35)):
+        W_=np.fft.rfft(R.normal(size=n))*np.exp(-((N-f)/(f*.016))**2/2);x=np.fft.irfft(W_,n);x/=np.sqrt((x**2).mean());o+=x*g*np.clip(.55+.55*wander(n,.5,True),0,1.3)
+    a=air(n,np.full(n,1000.),2,1.9,True);return st(o*.05+a*.35,None)
+
 LOOPS=-20;PEAK=-1.5   # loops: RMS level in dB; single sounds: highest point in dB, the soft ones lower
 SOFT=dict(line_tension=-12,light_spray=-7,kite_whoosh=-4,jump_takeoff=-3,landing=-3)
 if __name__=='__main__':
