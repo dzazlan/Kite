@@ -14,6 +14,8 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `ui/film.css`: the look while riding, over the kit.
 - `ui/grips.js`: the two thumbs on the bar. No drawing in it.
 - `world/data/rider.glb`: the player's rider, made in Blender by `tools/blender/`. How to change and export him: `docs/blender-rider.md`. `STANCE` in `world/kitesurfers.js` is how he stands.
+- `world/player/flight.js`: how the player's kite hangs on its four lines: tilt, pitch, power, splash, slack, relaunch. `FLIGHT` at the top holds everything to be tuned. `updateKiteAndLines(delta)` in `world/player/kite.js` calls it and moves wing and lines. How far away the kite is and where in the wind it stands is still up to `rider.js`.
+- `world/data/kite.glb`: the wing's shape, made by `tools/blender/build_kite.py` from the model "Kitesurf" by gustavodillv on Sketchfab, without its brand prints. It is not in this repository until its licence is confirmed; without it a simpler wing flies.
 - `kite()` and `warp()` in `world/kitesurfers.js`: the wing of the other riders, and the one rule by which cloth, tubes and the knots of the lines give way together (its twin is in the shader). `tests/figure.test.mjs` holds them together.
 - `dev.js`: for work on the figure, only with `?dev&seed=7` in the address: P stops, `.` is one step, O a free eye, Alt and 1 to 9 fixed places, M marks on every joint. To compare with an older state, serve that commit beside this one (`git worktree add`) and open both with the same address.
 - `coach.js`: the one tip after a jump. `lesson.js`: the first lesson, step by step, and the hints for the kite in the water and the lost board. No drawing in it.

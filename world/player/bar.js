@@ -15,7 +15,7 @@ export const BAR={
 export const LINES={
   color:'#e5ebf0',           // all four, and the bridles
   thick:.0024,               // metres: the line itself
-  least:1.0,                 // dots of the screen: never thinner than that, so that they can be read against sky and island
+  least:1.2,                 // dots of the screen: never thinner than that, so that they can be read against sky and island
   opacity:.96,
   split:.35,                 // how far above the depower line the middle one parts into two (m)
 };
@@ -62,7 +62,7 @@ export function createBarAndLines(ctx){const all=[];let count=0;
     tube([[0,.030,0],[0,.205,0]],t=>.0062+.0112*sin(PI*min(1,max(0,t))**.80)**.9,t=>t>.60&&t<.66||t>.70&&t<.72?WHITE:t<.10||t>.93?SOFT:ORANGE,FOAM,12,20);tube([[0,.195,0],[0,LEADER,0]],()=>.0031,()=>ORANGE,ROPE,6,8)}));
 
   // ---- the lines: flat ribbons that always face the eye, all in one draw call
-  const MOST=24,g=new THREE.InstancedBufferGeometry(),ia=k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MOST*3),3);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a},from=ia('iA'),to=ia('iB'),U=ctx.day,c=new THREE.Color(LINES.color),uDot={value:.001};let n=0;
+  const MOST=96,HANG=16,g=new THREE.InstancedBufferGeometry(),ia=k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MOST*3),3);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a},from=ia('iA'),to=ia('iB'),U=ctx.day,c=new THREE.Color(LINES.color),uDot={value:.001};let n=0;
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,-1,0,1,-1,0,1,1,0,0,1,0]),3));g.setIndex([0,1,2,0,2,3]);
   const lines=new THREE.Mesh(g,ctx.mat({uniforms:{uDot,uLine:{value:new THREE.Vector4(c.r,c.g,c.b,LINES.opacity)}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
     vs:`attribute vec3 iA,iB;uniform float uDot;varying vec3 vP;varying float vA;void main(){vec3 w=mix(iA,iB,position.x),d=normalize(iB-iA),e=uCam-w;float dot_=length(e)*uDot,h=max(${(LINES.thick/2).toFixed(5)},dot_*${(LINES.least/2).toFixed(3)});vP=w+normalize(cross(d,e))*h*position.y;vA=position.y;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
@@ -75,13 +75,13 @@ export function createBarAndLines(ctx){const all=[];let count=0;
      * Puts everything where it is now, in scene coordinates.
      * hand {F,p}: frame and middle of the bar; hook {F,p}: the harness hook, F[1] towards the kite.
      * kite {front:[{knot,ends}],back:[{knot,ends}]}: the bridles, left then right; back[0] belongs to the end of the bar that is given as ends[0].
-     * slack 0 to 1: only for a kite that lies in the water or was let go. A flying kite always has straight lines.
+     * slack [front lines, left end, right end]: how far each hangs, in metres. 0 is dead straight. floor: the water, on which a slack line comes to lie.
      */
-    update({hand,hook,kite,slack=0,wind=[0,0,0]}){place(bar,hand.F,hand.p);place(mid,hook.F,hook.p);n=0;
-      const line=(a,b)=>{if(slack<.02)return seg(a,b);let p=a;for(let i=1;i<=4;i++){const t=i/4,s=slack*4*t*(1-t),q=go(lerp(a,b,t),wind,s);q[1]-=s*.5;seg(p,q);p=q}};
+    update({hand,hook,kite,slack=[0,0,0],wind=[0,0,0],floor=-1e9}){place(bar,hand.F,hand.p);place(mid,hook.F,hook.p);n=0;
+      const line=(a,b,hang)=>{if(hang<.012)return seg(a,b);let p=a;for(let i=1;i<=HANG;i++){const t=i/HANG,s=hang*4*t*(1-t),q=go(lerp(a,b,t),wind,s*.55);q[1]=Math.max(q[1]-s,Math.min(floor,q[1]));seg(p,q);p=q}};
       const top=go(hook.p,hook.F[1],MID),far=lerp(kite.front[0].knot,kite.front[1].knot,.5),split=go(top,unit(far.map((v,i)=>v-top[i])),LINES.split);seg(top,split);
-      for(const f of kite.front){line(split,f.knot);for(const e of f.ends)seg(f.knot,e)}
-      kite.back.forEach((b,i)=>{const s=i?-1:1,e=[0,1,2].map(k=>hand.p[k]+hand.F[0][k]*s*END[0]+hand.F[1][k]*END[1]),d=unit(b.knot.map((v,k)=>v-e[k])),x=unit(cross(d,hand.F[2]));place(sides[i],[x,d,cross(x,d)],e);line(go(e,d,LEADER),b.knot);for(const q of b.ends)seg(b.knot,q)});
+      for(const f of kite.front){line(split,f.knot,slack[0]);for(const e of f.ends)seg(f.knot,e)}
+      kite.back.forEach((b,i)=>{const s=i?-1:1,e=[0,1,2].map(k=>hand.p[k]+hand.F[0][k]*s*END[0]+hand.F[1][k]*END[1]),d=unit(b.knot.map((v,k)=>v-e[k])),x=unit(cross(d,hand.F[2]));place(sides[i],[x,d,cross(x,d)],e);line(go(e,d,LEADER),b.knot,slack[1+i]);for(const q of b.ends)seg(b.knot,q)});
       g.instanceCount=n;for(const a of[from,to])a.needsUpdate=true},
     /** dot: how many metres a dot of the screen is, one metre away */
     set dot(v){uDot.value=v},

@@ -2,6 +2,7 @@
 // which still moves and draws the body: this file only says what he wants to do. Nothing here knows of the screen. Test: node --test tests/rider.test.mjs
 // Metres, seconds, radians. side 1 rides to the right as one looks downwind, -1 to the left.
 // The bar flies the kite (r.ka: 0 overhead, 1.57 on the water to the right, -1.57 to the left) and the kite pulls the rider: to its own side, harder the lower it stands. r is the rider, r.in the controls, r.ev what happened (see main.js).
+import {FLIGHT} from './world/player/flight.js';
 const {sin,cos,min,max,abs,PI,hypot,atan2,sqrt,sign}=Math,TAU=PI*2,clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,t)=>{t=clamp((t-a)/(b-a));return t*t*(3-2*t)},wrap=a=>atan2(sin(a),cos(a));
 export const KNOT=.514444,SIZES=[7,9,12,15,17];
 /** the wind in knots a kite is made for, with a rider of some 80 kg: 12 m2 wants 18, 9 m2 wants 24 */
@@ -161,11 +162,12 @@ export function createRules(t){
 
   // The kite in the water lies on its front edge, nose down. One end of the bar pulled: that tip comes nearer, the wind pushes the kite to that same side, along the water, until it stands on the tip at the edge
   // of the wind. There it waits. Now the other end is the UPPER tip's: that one pulled steers it up into the air. Let go too soon and it falls back. With help it does both by itself. Without wind it stays down
-  function relaunch(r,dt,o,want,wind){const[to]=t.wind();r.kd+=dt;const help=r.easy&&!r.school,EDGE=.84,at=r.tip=r.kdp>=EDGE||!!r.tip&&r.kdp>.70,s=r.released?0:want||(help&&r.kd>1.6?r.kds&&r.kdp>.02?r.kds:r.side:0),rate=dt/3.2*clamp(wind/8,.7,1.35);
+  function relaunch(r,dt,o,want,wind){const[to]=t.wind();r.kd+=dt;const help=r.easy&&!r.school,EDGE=.84,at=r.tip=r.kdp>=EDGE||!!r.tip&&r.kdp>.70,s=r.released?0:want||(help&&r.kd>1.6?r.kds&&r.kdp>.02?r.kds:r.side:0),rate=dt/FLIGHT.relaunch*clamp(wind/8,.7,1.35);
     r.wait=at?(r.wait||0)+dt:0;if(at&&r.wait<=dt)say(r,'upper',{side:-r.kds});
     if(wind<=3||!s)r.kdp=max(0,r.kdp-dt*(at?.02:.3));else if(at){if(s===-r.kds||help&&!want&&r.wait>.7||r.kdp>EDGE+.03)r.kdp=max(EDGE,r.kdp)+rate*.75}
-    else if(r.kds&&s!==r.kds&&r.kdp>.05)r.kdp=max(0,r.kdp-dt*.8);else{r.kds=s;r.kdp=min(EDGE,r.kdp+rate)}if(r.released){r.kd=.001;r.kdp=0}
-    const e=r.kds||r.side,q=clamp(r.kdp),turn=sst(0,.38,q),run=sst(.22,.84,q),bob=.012*sin(r.ph*1.9)+.05*turn*(1-run)*sin(r.ph*5.3),az=e*mix(.25,1.36,run),h=mix(.012,.098,turn)+bob*.5+.13*sst(.86,1,q),b=1.9*turn+bob*2+.6*sst(.86,1,q),A=dir(to+az),T=dir(to+az+e*PI/2);
+    else if(r.kds&&s!==r.kds&&r.kdp>.05)r.kdp=max(0,r.kdp-dt*.3);else{r.kds=s;r.kdp=min(EDGE,r.kdp+rate)}if(r.released){r.kd=.001;r.kdp=0}
+    const e=r.kds||r.side;if(r.kd<=dt*1.5||r.ks===undefined)r.ks=e;   // it drifts over to the other side, it doesn't jump
+    const q=clamp(r.kdp),turn=sst(0,.38,q),run=sst(.22,.84,q),bob=.012*sin(r.ph*1.9)+.05*turn*(1-run)*sin(r.ph*5.3),az=(r.ks+=(e-r.ks)*(1-Math.exp(-dt*1.4)))*mix(.25,1.36,run),h=mix(.012,.098,turn)+bob*.5+.13*sst(.86,1,q),b=1.9*turn+bob*2+.6*sst(.86,1,q),A=dir(to+az),T=dir(to+az+e*PI/2);
     o.Kth=az;o.Kph=h;o.steer=s*.9;o.lean=.9;r.kv=.9;r.low=0;r.KF=[T[0]*sin(b),-cos(b),T[2]*sin(b)];r.lineTo=turn>.55?1:-1;
     if(q>.45&&q<.97&&rndy(r)){const X=r.X+A[0]*(r.line||24),Z=r.Z+A[2]*(r.line||24);t.burst([X,.1,Z],3,.35,[T[0]*2,0,T[2]*2])}   // the tip drags through the water
     if(r.kdp>=1){r.kd=0;r.kdp=0;r.low=undefined;r.kv=0;hang(r,e*1.36);from(r);r.kp=-e*.5;r.rise=2.6;r.lineTo=0;place(r,o);r.t=-1.2;r.calm=-2;r.stuck=0;say(r,'relaunch');return}

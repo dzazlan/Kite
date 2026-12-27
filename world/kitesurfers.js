@@ -5,7 +5,7 @@ import * as THREE from './lib/three.module.min.js';
 import {createRider} from './player/rider.js';
 import {createBoard} from './player/board.js';
 import {createBarAndLines} from './player/bar.js';
-import {createKite} from './player/kite.js';
+import {createKite,createKiteRig} from './player/kite.js';
 import {place} from './player/light.js';
 import {createJet} from './jetski.js';
 import {V3,add,sub,dot,cross,len,unit,lerp3,fz,fy,fd,mul,rel,dirOf} from './vec.js';
@@ -21,8 +21,6 @@ const WHO=[
  {skin:rgb(.50,.29,.19),hair:rgb(.75,.78,.76),top:rgb(.045,.05,.06),mark:rgb(.30,.72,.12),shorts:rgb(.045,.05,.06),trim:rgb(.30,.72,.12),board:rgb(.25,.62,.10),board2:rgb(.04,.05,.06),sleeve:.20,hem:-.0,pat:2,size:1.03,v:6.2,air:.4,kite:[rgb(.20,.62,.10),rgb(.04,.05,.06),rgb(.86,.88,.84)],kp:2,beat:3.9},
  // the one the player rides: the colours of his T-shirt and shorts
  {skin:rgb(.34,.19,.11),hair:rgb(.020,.0145,.011),top:rgb(.0165,.030,.058),mark:rgb(.0165,.030,.058),shorts:rgb(.012,.016,.036),trim:rgb(.18,.44,.60),board:rgb(.86,.88,.88),board2:rgb(.03,.40,.50),sleeve:.20,hem:0,pat:0,size:1.0,v:9,air:1,kite:[rgb(.02,.13,.48),rgb(.88,.90,.90),rgb(.04,.52,.54)],kp:0,beat:3}];
-// the player's kite. BANK: how far the wing tilts into a turn (radians). SLACK: how far lines hang (m) when the kite lies in the water or was let go; in flight they are always straight
-const BANK=.30,SLACK=.9,KITE_SIZE=.92;
 // how much taller the fan of water gets in a hard slide (m)
 const SLIDE=.34;
 const HOME=SPOTS.length,RIDERS=3,ME=3,G=4.7;
@@ -55,7 +53,7 @@ export function kite(){const p=[],n=[],u=[],t=[],ab=[],R=2.95,A=ARCH,S=[-.80,-.4
  return{g,front:[-1,1].map(s=>({k:knot(s),a:s*.34,to:[.10,.30,.52,.74].map(x=>({q:low(s*x),a:s*x}))})),back:[-1,1].map(s=>({q:at(s,.84),a:s,c:.84})),at}}
 
 export function kitesurfers(ctx,rnd=random){
- const V=ctx.view,ch={},wv=new THREE.Vector3(),old=[];let state=0,J=null,riders=[],spot=null,wait=0,mesh=null,lines=null,spray=null,beads=null,sheet=null,gear=null,hero=null,plank=null,wing=null,shown=false,KT=null,wdir=null,wspd=6,clock=0;const o3=ctx.org;
+ const V=ctx.view,ch={},wv=new THREE.Vector3(),old=[];let state=0,J=null,riders=[],spot=null,wait=0,mesh=null,lines=null,spray=null,beads=null,sheet=null,gear=null,hero=null,plank=null,wing=null,wire=null,tick=0,shown=false,KT=null,wdir=null,wspd=6,clock=0;const o3=ctx.org;
  const inBox=(s,X,Z,k=1)=>{const x=X-s.X,z=Z-s.Z,a=x*sin(s.h)-z*cos(s.h),c=x*cos(s.h)+z*sin(s.h);return abs(a)<s.L*k&&abs(c)<s.W*k};
  // water one may ride in: inside the lagoon, off the beach, not too shallow, not out over the reef's edge
  const fit=(X,Z)=>{if(!inBox(spot,X,Z))return false;ctx.chart.at(X,Z,ch);return ch.sd<-17&&ch.depth>.3&&ch.depth<40&&ch.calm!==false};
@@ -124,7 +122,7 @@ vec3 glass=vec3(.015,.21,.20)*(sun*(.34+.5*thru*thru)+uAmb*.8)+env(reflect(-V,N)
 gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}`,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}));m.name='Kite_sheet';m.frustumCulled=false;m.visible=false;m.renderOrder=3;ctx.scene.add(m);return m})}
   for(const o of[lines.m,spray.m,beads.m]){o.frustumCulled=false;o.visible=false;ctx.scene.add(o)}lines.m.name='Kite_lines';spray.m.name='Kite_spray';lines.m.renderOrder=4;spray.m.renderOrder=4;
   // the player: four assets of his own (world/player). If one cannot be loaded he looks like the others
-  if(ctx.tex)try{hero=await createRider(ctx,{uB:mesh[ME].uB});plank=createBoard(ctx);gear=createBarAndLines(ctx);wing=createKite(ctx)}catch(e){console.warn('Rider',e);hero=null}
+  if(ctx.tex)try{hero=await createRider(ctx,{uB:mesh[ME].uB});plank=createBoard(ctx);gear=createBarAndLines(ctx);wing=await createKite(ctx);wire=api.rig=createKiteRig(wing,gear)}catch(e){console.warn('Rider',e);hero=null}
   state=2}
  const drop=(p,v,size,late=0)=>{const s=spray,i=s.i=(s.i+1)%SPRAY;s.A.array.set([p[0]-s.base.X,p[1],p[2]-s.base.Z,ctx.time+late],i*4);s.B.array.set([...v,Math.floor(size*50)+rnd()*.98],i*4);s.end=ctx.time+2;s.dirty=true};
  const bead=(p,v)=>{const s=beads,i=s.i=(s.i+1)%BEADS;s.A.array.set([p[0]-spray.base.X,p[1],p[2]-spray.base.Z,ctx.time],i*4);s.B.array.set([...v,rnd()],i*4);s.end=ctx.time+1.6;s.dirty=true};
@@ -252,13 +250,15 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   if(r.me){const e=k=>K.uB[k].y*1.70+K.uB[k].z*.10+K.uB[k].w;r.eye=[r.X+e(12),r.y+e(13),r.Z+e(14)]}
   if(mine){hero.mesh.matrix.copy(m);hero.mesh.matrixWorldNeedsUpdate=true;hero.look({ground:sea,inside:!!api.inside,wind:[w[0]*wspd-(r.vx||0),r.air?-(r.vy||0):0,w[2]*wspd-(r.vz||0)],time:ctx.time});const[a,b,c]=[K.uB[54],K.uB[55],K.uB[56]];place(plank.mesh,[[a.x,b.x,c.x],[a.y,b.y,c.y],[a.z,b.z,c.z]],at([a.w,b.w,c.w]));plank.ground=sea}
   // the kite sits square to its lines, with its front edge a little towards the rider
-  const kp=add(o,r.D,r.me&&r.line||LINE),f=unit(add(r.kf,r.D,-.10)),y0=unit(add(r.D,f,-dot(r.D,f))),X0=cross(y0,f),bank=mine?BANK*clamp(r.steer*(r.lx||1),-1,1):0,X=add(X0.map(v=>v*cos(bank)),y0,-sin(bank)),y=add(y0.map(v=>v*cos(bank)),X0,sin(bank));
+  const kp=add(o,r.D,r.me&&r.line||LINE),f=unit(add(r.kf,r.D,-.10)),y=unit(add(r.D,f,-dot(r.D,f))),X=cross(y,f);
   // The back lines go from the bar's ends to the wing's tips, each always to its own: when the kite is looped they wind round each other and come free again. Only after a kite has lain on the water may they change over, and that slowly
   const c=dot(X,BB[0])/(len(X)||1);if(r.me&&r.kd&&r.lineTo){r.lx=r.lineTo;r.lt=0}else if(!r.lx){r.lx=c>0?1:-1;r.lt=0}else if(c*r.lx<-.45){if((r.lt=(r.lt||0)+1)>200){r.lx*=-1;r.lt=0}}else r.lt=0;r.ls=mix(r.ls??r.lx,r.lx,.10);
   const sl=r.sl=mix(r.sl??0,r.me?(r.kd||r.released?1:mine?0:clamp(1-(r.E??1)*1.4)):.1,.06);
-  if(mine){K.k.visible=false;wing.visible=true;const k=sqrt((r.size||9)/9)*KITE_SIZE,sun=ctx.day.uSun.value,up=max(0,kp[1])/max(.2,sun.y);place(wing.mesh,[X,y,f],kp,k);wing.ground=ctx.ground(kp[0]+o3.X-sun.x*up,kp[2]+o3.Z-sun.z*up);
-   const on=q=>add(add(add(kp,X,q[0]*k),y,q[1]*k),f,q[2]*k),tie=b=>({knot:on(b.knot),ends:b.ends.map(on)}),B=wing.bridles,[T0,T1]=B.back.map(tie),side=s=>{const t=(s*r.ls+1)/2;return{knot:lerp3(T0.knot,T1.knot,t),ends:T0.ends.map((e,i)=>lerp3(e,T1.ends[i],t))}};
-   const kiteEnds={front:B.front.map(tie),back:[side(1),side(-1)]},H=at(hook);gear.update({hand:{F:BB,p:o},hook:{F:MF,p:H},kite:kiteEnds,slack:sl*SLACK,wind:w});
+  // the player's: createKiteRig in player/kite.js does the rest
+  if(mine){K.k.visible=false;wing.visible=true;const H=at(hook),sun=ctx.day.uSun.value,down=!!(r.kd||r.released&&r.mode!=='air'||r.mode==='wipe'&&r.drop),x_=r.in?.x||0;
+   Object.assign(wire.now,{D:r.D,nose:r.kf,wind:w,hook:H,bar:o,line:(r.line||LINE)+1,area:r.size,steer:r.steer,cross:r.ls,swap:r.ls<0?-1:1,pull:r.kd||r.released?0:r.E??1,sheet:clamp(r.in?.pow??.6),down,free:!!r.released,side:r.kds||r.side,pulled:abs(x_)>.22?sign(x_):r.easy&&r.kdp>.02?(r.tip?(r.wait>.7?-r.kds:0):r.kds):0,tip:!!r.tip,part:r.kd?r.kdp||0:0,
+    hand:{F:BB,p:o},grip:{F:MF,p:H},blow:w,water:(X,Z)=>ctx.m.sea?.height?.(X+o3.X,Z+o3.Z)||0,ground:p=>{const up=max(0,p[1])/max(.2,sun.y);return ctx.ground(p[0]+o3.X-sun.x*up,p[2]+o3.Z-sun.z*up)}});
+   const S=wire.updateKiteAndLines(tick),kiteEnds=wire.ends;if(S.hit){burst([S.p[0]+o3.X,.1,S.p[2]+o3.Z],46,.95,[w[0]*2,0,w[2]*2]);r.ev?.push({k:'kitehit'})}
    // the places everything is joined at, for dev.js
    if(api.mark){const j=hero.joints,u=K.uB,p=(k,v)=>at([0,1,2].map(i=>u[k*3+i].x*v[0]+u[k*3+i].y*v[1]+u[k*3+i].z*v[2]+u[k*3+i].w));api.marks=[['harness',p(0,j.hook),'#f0f'],['bar',o,'#0ff'],['left hand',p(7,j.gripL),'#f55'],['right hand',p(10,j.gripR),'#5ff'],['left foot',p(13,j.foL),'#f55'],['right foot',p(16,j.foR),'#5ff'],['heel rail',p(18,[0,.012,-.205]),'#5f5'],['toe rail',p(18,[0,.012,.205]),'#5f5'],...[...kiteEnds.front,...kiteEnds.back].flatMap(b=>[['bridle',b.knot,'#ff0'],...b.ends.map(e=>['',e,'#fa0'])])]}
    return}
@@ -329,7 +329,7 @@ const own=v=>{if(hero)hero.visible=plank.visible=gear.visible=wing.visible=v};
   if(!spot||state!==2)return;dt=clamp(dt,0,.05);shown=true;
   // the wind at the lagoon. never quite still: there is always a breeze to ride on out there
   if((clock-=dt)<0){clock=.2;const w=ctx.m.sky.wind((me||spot).X,8,(me||spot).Z,wv),s=hypot(w.x,w.z)*(me&&api.lee?api.lee(me.X,me.Z):1),h=atan2(w.x,-w.z);wspd+=(clamp(s,me?.5:5.6,me?19:13)-wspd)*.2;if(s>.5){const d=atan2(sin(h-wdir),cos(h-wdir));wdir+=clamp(d*.08,-.01,.01)}}
-  for(const r of riders)step(r,dt);lines.n=0;riders.forEach(r=>draw(r,mesh[r.m]));mesh.forEach((K,i)=>{if(!riders.some(r=>r.m===i))K.m.visible=K.k.visible=false});
+  tick=dt;for(const r of riders)step(r,dt);lines.n=0;riders.forEach(r=>draw(r,mesh[r.m]));mesh.forEach((K,i)=>{if(!riders.some(r=>r.m===i))K.m.visible=K.k.visible=false});
   own(!!me);lines.uPx.value=2*Math.tan(ctx.cam.fov*PI/360)/ctx.U.uRes.value.y;if(hero)gear.dot=lines.uPx.value;lines.m.geometry.instanceCount=lines.n;lines.m.visible=lines.n>0;for(const a of[lines.A,lines.B]){a.clearUpdateRanges();a.addUpdateRange(0,max(4,lines.n*4));a.needsUpdate=true}
   const s=spray;s.uNow.value=ctx.time;s.m.position.set(0,0,0);if(s.dirty){s.A.needsUpdate=s.B.needsUpdate=true;s.dirty=false}s.m.visible=ctx.time<s.end;
   const b=beads;b.m.position.set(0,0,0);if(b.dirty){b.A.needsUpdate=b.B.needsUpdate=true;b.dirty=false}b.m.visible=ctx.time<b.end};
