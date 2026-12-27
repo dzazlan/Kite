@@ -12,6 +12,8 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `rider.js`: the rules of riding: wind, kite, jumps, tricks, crashes, the kite in the water and the safety release. No drawing in it.
 - `world/gear.js`: the bar as one sees it in the rider's view.
 - `ui/film.css`: the look while riding, over the kit.
+- `ui/grips.js`: the two thumbs on the bar. No drawing in it.
+- `world/hero.js`, `world/data/hero.*`, `skin.webp`: the player's own rider, made by `tools/build-hero.py`. `world/kiteart.js` prints his kite.
 - `coach.js`: the one tip after a jump.
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind.
 - `course.js`: the buoy course. `map.js`: the round map and the map of the atoll. `sound.js`: wind and water, made from noise.
@@ -22,7 +24,11 @@ Tests: `node --test tests/*.test.mjs`.
 
 ## Controls
 
-The bar flies the kite and the kite pulls the rider. Turn the bar right and the kite flies right, straighten it and the kite stays where it is; overhead it does not pull along, and flown to the other side it turns him round. In the rider's view a finger anywhere on the picture holds the bar in his hands; the other views have a bar on the screen. Down is more power, up is less. Hold UPWIND to climb against the wind. Hold JUMP and let go when it is green; in the air it becomes DIVE, pressed when green for a soft landing. Trick buttons appear in the air. RELEASE drops the kite and ends its pull. Keys: A D W S, Q E, Space, 1 to 7, R, C, Esc.
+Two thumbs, anywhere on the lower part of the picture, hold the two ends of the bar (`ui/grips.js`). One end nearer than the other turns the kite to that side; both nearer is power, both away takes it out. The kite stays where it is left and pulls to its side; flown over to the other side it turns him round. Letting go slides the bar away and never drops the kite. One thumb steers sideways and sheets up and down.
+
+To jump, send the kite up quickly and pull both ends in when it is overhead. In the air a swipe on the upper part of the picture is a trick (up: back flip, down: front flip, sideways: spin, tap: grab); on the water the same part sets the board's edge. RELEASE, held for half a second, drops the kite.
+
+Settings, Controls brings back the classic buttons: JUMP, UPWIND, DIVE and one for each trick. Keys, in both: A D W S, Q E, Space, 1 to 7, R, C, Esc.
 
 A phone plays upright and a tablet lying down, also when the device is held the other way. Settings, Screen changes that.
 
@@ -32,6 +38,7 @@ A phone plays upright and a tablet lying down, also when the device is held the 
 - **Jumps** need speed, the kite over his head and the right moment: JUMP turns green. Too early is low, too late loses the tension.
 - **Tricks** need time in the air. A flip takes 1.3 seconds and has to be finished; one hand stays on the bar; the board has to be back on the feet; a kite loop pulls down and sideways, so it needs height.
 - **Landings** are soft when the kite is dived in the last second (DIVE, a fifth more points and speed kept); dived sooner its lift is gone. Assisted riding dives a little by itself, without the bonus. Without assistance steering the way he rides does the same. Hard ones halve the points or are crashes. After a slam the kite lies in the water, and holding the bar to one side brings it up.
+- **A lost board** floats away after a hard crash, slowly drifting with the wind. The kite drags him through the water to its side; leaning on the edge takes him up the wind. He picks the board up when he reaches it. With assistance a boat brings it after 75 seconds.
 - **Kite assist** turns before the beach, lets the bar out in gusts, dives the kite and brings it up from the water. It does not save a trick begun too late.
 
 The numbers are choices for the game. What they follow: [jumping](https://www.iksurfmag.com/technique/beginner/jumping/), [landings and kite sizes](https://elitewatersports.com/blogs/tips-and-tricks/kiteboarding-jump-landing-transition-tips), [kite loops](https://www.iksurfmag.com/technique/advanced/back-roll-kite-loop-grab).
@@ -52,4 +59,4 @@ The reef stops the ocean's waves, so one rides inside the atoll and behind the r
 
 ## Credits
 
-Island shapes were traced with the map of **Kandu by apo** as a guide, with apo's permission; none of its engine, graphics or map files are in here. The kitesurfers are from Lyzal Air; their body is by the MakeHuman team (CC0). Shoreline and buildings of Funadhoo © OpenStreetMap contributors (ODbL). Contains modified Copernicus Sentinel data 2023-2026. The font Anton is under the SIL Open Font License (`ui/fonts/anton-OFL.txt`). three.js is under the MIT licence (`world/lib/three-LICENSE`).
+Island shapes were traced with the map of **Kandu by apo** as a guide, with apo's permission; none of its engine, graphics or map files are in here. The kitesurfers are from Lyzal Air; their body, and that of the player's rider with its skin, is by the MakeHuman team (CC0, the latter from the npm package ara3d-data). Shoreline and buildings of Funadhoo © OpenStreetMap contributors (ODbL). Contains modified Copernicus Sentinel data 2023-2026. The font Anton is under the SIL Open Font License (`ui/fonts/anton-OFL.txt`). three.js is under the MIT licence (`world/lib/three-LICENSE`).

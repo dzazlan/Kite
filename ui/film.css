@@ -29,3 +29,13 @@
 @container stage (max-width:700px){.eyes #toast{left:16px;transform:none;max-width:calc(100% - 124px);text-align:left;bottom:calc(max(22px,var(--sb)) + 84px)}.eyes #hud:has(#tricks:not([hidden])) #toast{bottom:calc(max(22px,var(--sb)) + 276px)}}
 @container stage (max-height:570px) and (orientation:landscape){.eyes .left-control{position:static}}
 @container stage (max-width:700px){.eyes #tricks{right:auto;left:0;bottom:66px;width:calc(100% - 96px);grid-template-columns:repeat(3,1fr)}.eyes #hud:has(#tricks:not([hidden])) #toast{bottom:calc(max(22px,var(--sb)) + 240px)}}
+/* the real bar: no buttons for what the thumbs do */
+.real #jumpBtn,.real #edgeBtn,.real .bar-label,.real .bar-hint{display:none}.real #barControl{pointer-events:none;border:0;height:150px}.real .bar-joystick{height:20px}
+.real .left-control{opacity:.72}
+#stage[data-hud=few] .map-wrap,#stage[data-hud=few] .session-progress,#stage[data-hud=none] .map-wrap,#stage[data-hud=none] .telemetry,#stage[data-hud=none] #status{visibility:hidden}#stage[data-hud=none] .top-actions{opacity:.35}
+#releaseBtn.holding{background:#e23d2b;transition:background .5s linear}
+#boardMark{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;pointer-events:none;text-shadow:0 1px 6px #03202e}#boardMark i{width:38px;height:16px;border:3px solid #ffd76b;border-radius:50%;animation:ring 1.4s ease-out infinite}#boardMark b{font-size:14px;white-space:nowrap}
+#boardMark[data-to=left] i,#boardMark[data-to=right] i{width:14px;height:14px;border-width:0 0 4px 4px;border-radius:0;transform:rotate(45deg);animation:none}#boardMark[data-to=right] i{transform:rotate(-135deg)}
+@keyframes ring{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.35);opacity:.25}}
+@media (prefers-reduced-motion:reduce){#boardMark i{animation:none}}
+#stage.real #toast{left:50%;right:auto;top:calc(var(--st,0px) + 132px);bottom:auto;transform:translateX(-50%);text-align:center;width:max-content;max-width:88%}
