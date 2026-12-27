@@ -2,13 +2,13 @@
 // A phone held upright sees only half as far to the side as up and down, and the kite is more than 20 m away from the rider. So a camera first turns until both are in the picture, and when that is not enough it draws back and sees wider
 const {sin,cos,tan,atan,atan2,hypot,min,max,sign,PI}=Math,clamp=(x,a,b)=>min(b,max(a,x)),wrap=a=>atan2(sin(a),cos(a)),fade=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 /** far: metres from him. el: how high above him, as an angle. turn: how far round from the wind's way to where he rides */
-export const CAMS={side:{far:8.6,el:.07,turn:1.2},behind:{far:7.6,el:.13,turn:.6},above:{far:17,el:.60,turn:.6}};
+export const CAMS={side:{far:8.6,el:.07,turn:1.2},behind:{far:7.6,el:.13,turn:.6},above:{far:17,el:.60,turn:.6},close:{far:3.45,el:.13,turn:.62,both:0,low:.02}};
 /** where a point [x,y,z] is in the picture: across and up from -1 to 1, and how far in front */
 export function project(e,aspect,p){const x=p[0]-e.X,y=p[1]-e.Y,z=p[2]-e.Z,a=x*cos(e.yaw)+z*sin(e.yaw),f=x*sin(e.yaw)-z*cos(e.yaw),d=f*cos(e.pitch)+y*sin(e.pitch),u=y*cos(e.pitch)-f*sin(e.pitch),t=tan(e.fov/114.592);return[a/(d*t*aspect),u/(d*t),d]}
 // held upright, the map hangs in the upper right corner: a kite on that side stays below it (roof)
 /** turns the eye: he a little under the middle, the kite in the picture too. both: 0 looks only at him, 1 at both */
-export function aim(e,{aspect,rider,kite,both=1}){const to=p=>{const x=p[0]-e.X,z=p[2]-e.Z;return[atan2(x,-z),atan2(p[1]-e.Y,hypot(x,z))]},[ry,rp]=to(rider),[ky,kp]=to(kite),t=tan(e.fov/114.592),edge=atan(.62*t*aspect),b=both*(1-fade(.9,1.3,-rp)),dy=wrap(ky-ry)*b;
-  e.yaw=ry+sign(dy)*min(abs(dy)*.5,edge);const roof=.58-(aspect<.8?.27*fade(.05,.35,tan(clamp(dy*.5,-1,1))/(t*aspect)):0),top=atan(tan(kp)/max(.5,cos(dy*.5)))-atan(roof*t),rest=rp+atan(.24*t);e.pitch=rest+(clamp(top,rest,rp+atan((aspect<.8?.50:.36)*t))-rest)*b;return e}
+export function aim(e,{aspect,rider,kite,both=1,low=.24}){const to=p=>{const x=p[0]-e.X,z=p[2]-e.Z;return[atan2(x,-z),atan2(p[1]-e.Y,hypot(x,z))]},[ry,rp]=to(rider),[ky,kp]=to(kite),t=tan(e.fov/114.592),edge=atan(.62*t*aspect),b=both*(1-fade(.9,1.3,-rp)),dy=wrap(ky-ry)*b;
+  e.yaw=ry+sign(dy)*min(abs(dy)*.5,edge);const roof=.58-(aspect<.8?.27*fade(.05,.35,tan(clamp(dy*.5,-1,1))/(t*aspect)):0),top=atan(tan(kp)/max(.5,cos(dy*.5)))-atan(roof*t),rest=rp+atan(low*t);e.pitch=rest+(clamp(top,rest,rp+atan((aspect<.8?.50:.36)*t))-rest)*b;return e}
 const abs=Math.abs,inside=(e,o)=>{const k=project(e,o.aspect,o.kite),r=project(e,o.aspect,o.rider);return k[2]>1&&abs(k[0])<.70&&k[1]<(o.aspect<.8&&k[0]>.32?.47:.68)&&abs(r[0])<.68&&r[1]>(o.aspect<.8?-.56:-.42)};
 /** the whole picture. heading: the way the camera looks. zoom: over 1 nearer. k: how much it had to draw back */
 export function frame(o){const{heading,far,el,fov=68,rider,zoom=1,most=3.1}=o,both=(o.both??1)*(1-fade(1.15,1.8,zoom)),at=k=>{const r=far*k/zoom,h=cos(el)*r;return aim({X:rider[0]-sin(heading)*h,Y:rider[1]+sin(el)*r,Z:rider[2]+cos(heading)*h,fov:fov+18*clamp((k-1)/1.1,0,1),yaw:0,pitch:0},{...o,both})};

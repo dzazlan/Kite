@@ -18,14 +18,15 @@ const WORDS={files:'Filling the lagoons',isles:'Growing the islands'};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('kite.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('kite.'+k,JSON.stringify(v))}catch{}}};
 const PLACES=[{id:'auto',name:'Best lagoon for the wind'},{id:'east',name:'Funadhoo, east lagoon',at:LAGOONS.E},{id:'south',name:'Funadhoo, south lagoon',at:LAGOONS.N},{id:'faru',name:'Farukolhu, west lagoon',at:LAGOONS.W},{id:'vagaru',name:'Vagaru',at:{X:-36152,Z:-209600}},{id:'sirru',name:'Sirru Fen Fushi',at:{X:-57500,Z:-231300}},{id:'own',name:'Your place on the map'}];
 const eye={...START},clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+const dev=new URLSearchParams(location.search).has('dev')?await import('./dev.js'):null;let DEV=null;   // for work on the figure: see dev.js
 let mode='menu';   // menu, ride, pause (a ride that waits behind a panel), fly (looking around), wait (loading)
 try{
-  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,size:'auto',easy:1,tips:1,controls:'bar',travel:130,hud:'few',lose:1,line:22,park:1,dome:1,corner:'left',quality:'balanced',sound:1,look:'stay',...store.get('settings',{})};
+  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,size:'auto',easy:1,tips:1,controls:'bar',travel:130,hud:'few',lose:1,line:22,park:1,dome:1,corner:'left',quality:'balanced',sound:1,look:'stay',helmet:0,...store.get('settings',{})};
   let world=null;const scr=createScreen({changed:()=>world?.size()});scr.set(S.screen);
   world=await createWorld(view,{on:s=>LOADING.say(WORDS[s]),progress:p=>LOADING.set(.6+p*.3)});
   const sound=createSound(),kites=world.kites,rules=createRules(kites.tools),maps=createMaps(world);kites.rules=rules;
   const G={me:null,pts:0,high:0,best:store.get('best',0),top:store.get('high',0),fast:0,time:0,side:1,up:0,fresh:true,pop:0,toast:0,hud:0,cam:store.get('view',0),lens:0,roll:0,gaze:0,nod:0,day:null,lee:1,leeAt:0,k:1,fov:68,head:0,mean:7,gust:0,note:'',noteFor:0,course:null,lesson:null,dirty:false,start:null,edge:false,stick:{x:0,y:0},fly:0};
-  const lenses=(store.get('zoom',null)||[1,1,1,1,1]).map(z=>new Lens(z)),lens=()=>lenses[G.cam];   // zoom and look, for every camera its own
+  const lenses=(store.get('zoom',null)||[]).concat(Array(6).fill(1)).slice(0,6).map(z=>new Lens(z)),lens=()=>lenses[G.cam];   // zoom and look, for every camera its own
   const grips=new Grips({rest:.5}),real=()=>S.controls==='bar';
   const bar=new KiteBarInput({initialSheet:.6,onAction:a=>act(a),onChange:s=>drawBar(s)}).attach($('barControl'));bar.setEnabled(false);
   function drawBar(s){if(real())s=grips;const b=$('barControl'),h=b.clientHeight||116,j=$('barJoystick'),p=Math.round(s.sheet*100);j.style.top=h*(.35+.36*s.sheet)+'px';j.style.transform=`translate(calc(-50% + ${(s.aside||0)*46}px),-50%) rotate(${s.steer*30}deg) translateX(${s.steer*13}px)`;$('powerValue').textContent=p+'%';b.setAttribute('aria-valuenow',p)}
@@ -54,13 +55,13 @@ try{
   // ---------- settings
   const paceNote=()=>{const v=world.speed();$('paceNote').textContent=`Just now ${Math.round(v.rate)} pictures a second, ${v.dots.join(' × ')} dots.${v.half?' Held at an even 30.':''}`};
   const NOTE={upright:'The game stands upright, also when you turn the device.',lying:'The game lies down, also when you turn the device.',follow:'The game turns with the device.'};
-  const used={screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(G.me)G.fresh=true},spot(){tell();if(G.me)G.dirty=true},month:pick,strength:pick,gusts:pick,size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},travel(v){grips.travel=+v},hud(v){$('stage').dataset.hud=v},corner(v){$('stage').dataset.corner=v},park(v){if(G.me)G.me.park=!!+v},dome(){},line(v){if(G.me)G.me.line=+v},lose(v){if(G.me)G.me.lose=!!+v},quality(v){world.sharpness({low:.5,balanced:1,high:1.7}[v]);paceNote()},sound(v){sound.set(!!+v)}};
+  const used={screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(G.me)G.fresh=true},spot(){tell();if(G.me)G.dirty=true},month:pick,strength:pick,gusts:pick,size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},travel(v){grips.travel=+v},hud(v){$('stage').dataset.hud=v},corner(v){$('stage').dataset.corner=v},park(v){if(G.me)G.me.park=!!+v},dome(){},line(v){if(G.me)G.me.line=+v},helmet(v){kites.helmet=!!+v},lose(v){if(G.me)G.me.lose=!!+v},quality(v){world.sharpness({low:.5,balanced:1,high:1.7}[v]);paceNote()},sound(v){sound.set(!!+v)}};
   const show=k=>{for(const b of document.querySelectorAll(`[data-set=${k}] button`)){const on=b.dataset.value===String(S[k]);b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)}if($(k)?.tagName==='SELECT')$(k).value=S[k]};
   const set=(k,v)=>{S[k]=v;store.set('settings',S);show(k);used[k]?.(v)};
   for(const p of PLACES)$('spot').add(new Option(p.name,p.id));MONTHS.forEach((n,i)=>$('month').add(new Option(n,i)));for(const s of SIZES)$('size').add(new Option(`${s} m²`,s));
   for(const k of['spot','month','size'])$(k).onchange=()=>{if(k==='spot'&&$(k).value==='own'&&!S.own){show(k);return panel('mapPanel')}set(k,k==='month'?+$(k).value:$(k).value)};
   for(const d of document.querySelectorAll('[data-set]'))for(const b of d.children)b.onclick=()=>set(d.dataset.set,b.dataset.value);
-  if(!PLACES.some(p=>p.id===S.spot)||S.spot==='own'&&!S.own)S.spot='auto';for(const k in S)show(k);pick();used.screen(S.screen);used.quality(S.quality);$('stage').classList.toggle('drone',G.cam===4);for(const k of['easy','controls','travel','hud','corner'])used[k](S[k]);used.sound(S.sound);
+  if(!PLACES.some(p=>p.id===S.spot)||S.spot==='own'&&!S.own)S.spot='auto';for(const k in S)show(k);pick();used.screen(S.screen);used.quality(S.quality);$('stage').classList.toggle('drone',G.cam===4);for(const k of['easy','controls','travel','hud','corner','helmet'])used[k](S[k]);used.sound(S.sound);
   kites.lee=(X,Z)=>{if(world.time-G.leeAt>.25||world.time<G.leeAt){G.leeAt=world.time;G.lee=shelter(world.at,X,Z,G.day.from)}return G.lee};
   // ---------- on to the board, and off. The first lesson has its own wind: good and steady
   const today=()=>day,school=()=>{const d={...windDay(+S.month,'good')};d.gust=.03;return d};
@@ -78,12 +79,12 @@ try{
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='ride')panel('pausePanel')});
   // ---------- buttons. What the bar asks for by key comes here too
   const release=on=>{rules.release(G.me,on);const b=$('releaseBtn');b.classList.toggle('active',on);b.lastElementChild.textContent=on?'CONNECT':'RELEASE'};
-  const NAMES=['Rider\'s view','Camera: side','Camera: behind','Camera: above','Drone'];
+  const NAMES=['Rider\'s view','Camera: side','Camera: behind','Camera: above','Drone','Camera: close'];
   // zoom and look about: two fingers on the upper part of the picture, or the buttons under the map, which show for a while when a camera is chosen or turned
   const glass=()=>{G.lens=5;$('lens').hidden=false;$('lensBack').disabled=!lens().moved},zoomBy=k=>{lens().pinch(1,k);store.set('zoom',lenses.map(l=>l.zoom));glass()},centre=()=>{lens().reset();store.set('zoom',lenses.map(l=>l.zoom));glass()};
   $('nearer').onclick=()=>zoomBy(1.25);$('farther').onclick=()=>zoomBy(.8);$('lensBack').onclick=centre;view.addEventListener('wheel',e=>{if(mode==='ride'){e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))}},{passive:false});
   function act(a){if(a==='pause'){$('panelShade').hidden?mode==='ride'?panel('pausePanel'):mode==='fly'&&home():close();return}
-    if(mode!=='ride')return;if(a==='camera'){G.cam=(G.cam+1)%5;G.fresh=true;store.set('view',G.cam);G.fly=0;drone();glass();toast(NAMES[G.cam])}else if(a==='release'){const on=!G.me.released;release(on);toast(on?'Kite released':'Kite connected. Hold the bar to one side',2.4)}}
+    if(mode!=='ride')return;if(a==='camera'){G.cam=(G.cam+1)%6;G.fresh=true;store.set('view',G.cam);G.fly=0;drone();glass();toast(NAMES[G.cam])}else if(a==='release'){const on=!G.me.released;release(on);toast(on?'Kite released':'Kite connected. Hold the bar to one side',2.4)}}
   $('cameraBtn').onclick=()=>act('camera');{const b=$('releaseBtn');let t=0,done=false;const stop=()=>{clearTimeout(t);b.classList.remove('holding')};
     b.addEventListener('pointerdown',()=>{done=false;if(!real()||G.me?.released)return;b.classList.add('holding');t=setTimeout(()=>{stop();done=true;act('release')},500)});for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,stop);
     b.onclick=e=>{if(done)done=false;else if(real()&&!G.me?.released&&e.detail)toast('Hold RELEASE to drop the kite');else act('release')}}$('resetBtn').onclick=()=>ride({course:!!G.course,lesson:!!G.lesson,keep:true,said:'Back at the start'});
@@ -160,10 +161,10 @@ try{
   // the kite, seen from outside: where it is now
   const kiteOf=m=>{const D=m.D||[0,1,0],L=m.line||22;return[m.X+D[0]*L,m.y+1.2+D[1]*L,m.Z+D[2]*L]},wide=()=>view.clientWidth/Math.max(1,view.clientHeight);
   const camera=dt=>{const m=G.me;if(!m)return;const l=lens();if(S.look==='back'&&!sky.size&&!fingers.size)l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;if(kites.inside)return inside(m,dt);eye.roll=eye.near=0;if(G.cam===4)return above(m,dt);
-    const q=k=>G.fresh?1:Math.min(1,dt*k),C=CAMS[['behind','side','behind','above'][G.cam]];G.side+=(m.side-G.side)*q(1.5);G.look=G.side*(1-(G.low=(G.low||0)+((m.kd?.8:0)-(G.low||0))*q(1.2)));G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);
-    stand(m,l,kites.wind[0]+G.look*C.turn,C.far+G.up*.12,C.el,q)};
+    const q=k=>G.fresh?1:Math.min(1,dt*k),C=CAMS[['behind','side','behind','above','behind','close'][G.cam]];G.side+=(m.side-G.side)*q(1.5);G.look=G.side*(1-(G.low=(G.low||0)+((m.kd?.8:0)-(G.low||0))*q(1.2)));G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);
+    stand(m,l,kites.wind[0]+G.look*C.turn,C.far+G.up*(G.cam===5?0:.12),C.el,q,C)};
   // turned and zoomed as the fingers asked, drawn back as far as the kite needs, and never under water. Looked round far, it is about the rider
-  const stand=(m,l,heading,far,el,q)=>{const o={heading:heading-l.yaw,far,el:clamp(el+l.pitch-(G.cam===4?0:G.up*.02),.03,1.5),aspect:wide(),rider:[m.X,m.y+1,m.Z],kite:kiteOf(m),zoom:l.zoom,both:1-clamp((Math.abs(l.yaw)-.6)/.7,0,1)},f=frameOf(o);
+  const stand=(m,l,heading,far,el,q,{both=1,low:drop}={})=>{const o={heading:heading-l.yaw,far,el:clamp(el+l.pitch-(G.cam===4?0:G.up*.02),.03,1.5),aspect:wide(),rider:[m.X,m.y+1,m.Z],kite:kiteOf(m),zoom:l.zoom,low:drop,both:both*(1-clamp((Math.abs(l.yaw)-.6)/.7,0,1))},f=frameOf(o);
     const draw=q(f.k>G.k?5:1.4);G.k+=(f.k-G.k)*draw;if(G.fresh)G.k=f.k;G.fov=G.fresh?f.fov:G.fov+(f.fov-G.fov)*draw;G.head=G.fresh?o.heading:G.head+Math.atan2(Math.sin(o.heading-G.head),Math.cos(o.heading-G.head))*q(9);
     const r=far*G.k/l.zoom,h=Math.cos(o.el)*r;eye.X=m.X-Math.sin(G.head)*h;eye.Z=m.Z+Math.cos(G.head)*h;const low=Math.max(world.height(eye.X,eye.Z)+.5,world.at(eye.X,eye.Z).y+1.2),Y=Math.max(low,m.y+1+Math.sin(o.el)*r);eye.Y=G.fresh?Y:Math.max(low-.3,eye.Y+(Y-eye.Y)*q(6));
     eye.fov=G.fov;aim(eye,{...o,both:o.both*(1-clamp((l.zoom-1.15)/.65,0,1))});G.fresh=false};
@@ -178,7 +179,7 @@ try{
       ahead=m.side*.80*Math.min(1,(m.speed||0)/5)*(m.kd?0:1),kite=m.mode==='wipe'?m.side*.5:m.kd?near(Math.atan2(m.D[0],-m.D[2])-wind):Math.atan2(m.D[0]*Math.cos(wind)+m.D[2]*Math.sin(wind),.31),part=m.kd?.8:air?.92:.6;
     // half as wide as the picture sees: the kite does not leave it to the side
     const half=Math.atan(Math.tan(eye.fov/114.6)*wide())*.62,mid=ahead+(kite-ahead)*part,aimAt=wind+clamp(mid,kite-half,kite+half);G.gaze+=near(aimAt-G.gaze)*q(air?5:2.4);
-    const back=air?0:Math.max(0,m.lb||0)*Math.min(1,(m.speed||0)/6),rest=(tall?.02:-.04)-(m.swim||0)*.22-back*.12,over=up-(tall?.72-.32*clamp((kite-mid)/.12,0,1):.50);G.nod+=(clamp(Math.max(rest,over),rest,.62)-G.nod)*q(4);G.roll+=((air?0:m.side*Math.min(1,(m.speed||0)/9)*.07+m.side*back*.06+clamp((m.od||0)*.08,-.10,.10))-G.roll)*q(4);
+    const back=air?0:Math.max(0,m.lb||0)*Math.min(1,(m.speed||0)/6),rest=(tall?.02:-.04)-(m.swim||0)*.22-back*.12,over=up-(tall?.72-.32*clamp((kite-mid)/.12,0,1):.50);G.nod+=(clamp(Math.max(rest,over),rest,.62)-G.nod)*q(4);G.roll+=((air?0:m.side*Math.min(1,(m.speed||0)/9)*.03+m.side*back*.03+clamp((m.od||0)*.08,-.10,.10))-G.roll)*q(4);
     const b=tall?.15:.12;eye.X=m.eye[0]-Math.sin(G.gaze)*b;eye.Y=Math.max(m.eye[1]+(tall?.08:.03),world.height(eye.X,eye.Z)+.25);eye.Z=m.eye[2]+Math.cos(G.gaze)*b;eye.yaw=G.gaze-l.yaw-(calm||!air?0:m.ry);eye.pitch=clamp(G.nod+l.pitch,-1.45,1.45)-(calm||!air?0:m.rx);eye.roll=G.roll;eye.near=.1;
     eye.fov=clamp(2*Math.atan(Math.tan((tall?52:39)/57.3)/l.zoom)*57.3,30,125);G.fresh=false};
   // behind the start screen: one of the others rides, in the free part of the picture
@@ -208,13 +209,13 @@ try{
   const frame=now=>{requestAnimationFrame(frame);if(world.half&&now-last<29)return;const real=(now-last)/1000;last=now;if(real<.5&&mode!=='wait')world.pace(real);
     // pictures come a little early or late; the game goes on in even steps and makes up for it slowly
     let dt;if(real>.12){dt=.05;owed=0}else{even+=(real-even)*.1;owed+=real-even;dt=clamp(even+owed*.15,0,.05);owed=clamp(owed-(dt-even),-.05,.05)}
-    if(mode==='ride')step(dt);else if(mode==='fly')move(dt);
+    if(DEV&&mode==='ride')dt=DEV.time(dt);if(mode==='ride'){if(dt)step(dt)}else if(mode==='fly')move(dt);
     if(G.pop>0&&(G.pop-=dt)<=0)$('pop').hidden=true;if(G.toast>0&&(G.toast-=dt)<=0)$('toast').classList.remove('visible');
     // first everybody moves, then the camera goes to where they are now. The other way round it hangs a step behind, and with uneven steps the bar shakes before his eyes
     const go=mode==='pause'||mode==='wait'?0:dt;eyes();world.step(go);if(mode==='menu')watch(dt);else if(mode==='ride')camera(dt);
-    world.buoys.step(world.time,G.course?.next??0);world.look(eye);world.render(go);if(mode==='ride'&&!(n++%(world.half?1:2)))maps.mini(mini,where(),G.course?.buoys,G.course?.next,kites.wind,kiteNow(G.me));
+    world.buoys.step(world.time,G.course?.next??0);world.look(DEV?DEV.eye(eye):eye);world.render(go);DEV?.after();if(mode==='ride'&&!(n++%(world.half?1:2)))maps.mini(mini,where(),G.course?.buoys,G.course?.next,kites.wind,kiteNow(G.me));
     sound.step(G.me?.speed||0,G.me?.mode==='air',kites.wind[1]||0,mode!=='ride')};
-  globalThis.KITE={world,eye,G,go,bar,grips,ride,panel,frame,settings:S};
+  globalThis.KITE={world,eye,G,go,bar,grips,ride,panel,frame,settings:S};DEV=dev?.start(globalThis.KITE);
   go('menu');requestAnimationFrame(frame);
   // the first pictures and the riders come behind the loading screen
   LOADING.say('Pumping up the kites');for(let i=0;i<40&&!kites.riders.length;i++){LOADING.set(.9+i*.0025);await new Promise(r=>setTimeout(r,100))}

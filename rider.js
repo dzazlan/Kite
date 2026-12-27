@@ -128,7 +128,7 @@ export function createRules(t){
       const over=want===-r.side||r.kr*r.side<-.35&&r.ka*r.side<.5;r.deep=I.y<-.65&&vh>4.2&&(easy||over)?r.deep+dt:0;
       if(r.deep>(over?.10:.25)&&r.mode==='ride'&&!r.force&&!r.back&&!r.sent){const q=head(-r.side,0),w=to;if(t.pfit(r.X+sin(q)*22+sin(w)*9,r.Z-cos(q)*22-cos(w)*9)&&t.pfit(r.X+sin(w)*13,r.Z-cos(w)*13)){r.deep=0;r.mode='carve';r.t=0;r.cs=-r.side;r.tb=abs(r.th)>.5?1:0;r.turnTo=-r.side*PI;r.ten=0;say(r,'carve');carving(r,o,vh);return o}}
       const f=r.force?r.up:up,load=r.mode==='load'||!!r.sent,go=want||r.force||load;
-      r.stage=vh<6.2&&r.t<2.5?'flat':'edge';o.edge=mix(.03,.62,r.edg);o.lean+=.30*(r.edg-.45)+.22*max(0,r.lb);o.hp-=.10*(1-sst(4,7,vh))+.07*r.ten;
+      r.stage=vh<6.2&&r.t<2.5?'flat':'edge';o.edge=mix(.03,.62,r.edg);o.lean+=.30*(r.edg-.45)+.22*max(0,r.lb);o.hp+=-.07*(1-sst(3,6,vh))+.045*r.ten-(r.sent?.17:0);
       o.ut=go?r.side*top*(1+.14*sst(.4,0,r.edg))*(load?.92:.35+.65*max(sst(.15,.6,abs(r.ka)),-.8*min(0,f)))*(1+.20*r.dash)*(1+.24*max(0,r.lb))*(1-.72*max(0,f)-.20*max(0,-f)):r.side*vh*.3;o.acc=go?mix(.45,1.05,clamp(E))*(1+.9*r.dash)*(1+.3*sst(.4,.1,r.edg)+.8*max(0,r.lb)):.55;o.lean+=.12*(clamp(E,.4,1.6)-1)+.16*r.dash;
       if(E<.45&&go){r.weak=(r.weak||0)+dt;if(r.weak>2.5){r.weak=-12;say(r,'weak')}}else r.weak=min(0,r.weak||0);
       // too much pull: the edge slips, then it throws him over the board
@@ -157,7 +157,7 @@ export function createRules(t){
       if(r.kd)relaunch(r,dt,o,want,wind);
       else if(r.lost)drag(r,dt,o,to,E);
       else if(side&&r.t>.35&&!r.school?.stay){const q=head(side,0);r.side=side;if(!t.pfit(r.X+sin(q)*12,r.Z-cos(q)*12)){r.side=-side;r.force=-side;r.up=0;r.hold=2.5}r.mode='off';r.t=0}}
-    if(I.off&&!r.grab||r.mode==='ride'&&r.lb>.85&&r.ten>=1&&!r.sent)o.free=1;return o}   // laid out in a long carve he trails a hand over the water
+    if(I.off&&!r.grab||r.mode==='ride'&&r.lb>.85&&r.tenT>7&&!r.sent)o.free=1;return o}   // laid out in a very long carve he trails a hand over the water
 
   // The kite in the water lies on its front edge, nose down. One end of the bar pulled: that tip comes nearer, the wind pushes the kite to that same side, along the water, until it stands on the tip at the edge
   // of the wind. There it waits. Now the other end is the UPPER tip's: that one pulled steers it up into the air. Let go too soon and it falls back. With help it does both by itself. Without wind it stays down

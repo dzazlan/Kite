@@ -1,13 +1,14 @@
 """Builds world/data/hero.bin/.json: the player's body, from MakeHuman's CC0 base mesh (npm ara3d-data 1.4.0). Usage: build-hero.py <ara3d-data/assets> <out dir>"""
 import gzip,json,struct,sys,numpy as np
 from scipy.spatial import cKDTree
+from PIL import Image,ImageFilter
 A,OUT=sys.argv[1],sys.argv[2]
-T={'Uint32Array':np.uint32,'Float32Array':np.float32,'Uint8Array':np.uint8,'Uint16Array':np.uint16}
+TY={'Uint32Array':np.uint32,'Float32Array':np.float32,'Uint8Array':np.uint8,'Uint16Array':np.uint16}
 def load(p):
-    b=gzip.open(A+'/'+p).read();n=struct.unpack('<I',b[4:8])[0];h=json.loads(b[8:8+n]);sz=max(a['offset']+a['length']*np.dtype(T[a['type']]).itemsize for a in h['arrays']);s=len(b)-sz
+    b=gzip.open(A+'/'+p).read();n=struct.unpack('<I',b[4:8])[0];h=json.loads(b[8:8+n]);sz=max(a['offset']+a['length']*np.dtype(TY[a['type']]).itemsize for a in h['arrays']);s=len(b)-sz
     while s%4 or s<8+n:s-=1
     s=(8+n+3)//4*4
-    return h['meta'],{a['name']:np.frombuffer(b,T[a['type']],a['length'],s+a['offset']) for a in h['arrays']}
+    return h['meta'],{a['name']:np.frombuffer(b,TY[a['type']],a['length'],s+a['offset']) for a in h['arrays']}
 M,B=load('base.pack');TM,TB=load('targets.pack')
 P=B['positions'].reshape(-1,3).astype(float).copy()
 def target(k,w):
@@ -21,6 +22,7 @@ for k,w in W.items():target(k,w)
 J=lambda n:P[M['joints'][n]].mean(0)
 F=B['faceVerts'].reshape(-1,4);U=B['faceUVs'].reshape(-1,4);uv=B['uvs'].reshape(-1,2)
 used=np.unique(F);lo=P[used].min(0);hi=P[used].max(0);k=1.78/(hi[1]-lo[1]);off=np.array([0,lo[1],0.])
+HS=[abs(P[a][i]-P[b][i])*1. for i,(a,b) in enumerate(((5399,11998),(791,881),(962,5320)))]   # what hair is scaled by
 P=(P-off)*k
 if __name__=='__main__' and len(sys.argv)>3:print('range',lo,hi,'faces',len(F),'used',len(used),used.max(),np.unique(B['regions'],return_counts=True));print([b['name'] for b in M['bones'] if not any(x in b['name'] for x in('special','levator','oculi','orbic','risorius','temporalis','tongue','finger','toe','metac'))]);print({n:J(n).round(3).tolist() for n in('spine05____head','spine03____head','spine01____head','neck01____head','head____head','head____tail','upperarm01.L____head','lowerarm01.L____head','wrist.L____head','finger2-1.L____head','finger5-1.L____head','finger3-1.L____head','finger1-1.L____head','upperleg01.L____head','lowerleg01.L____head','foot.L____head')})
 V=np.array
@@ -32,11 +34,11 @@ wo,wb,wv=B['wOff'],B['wBone'],B['wVal'];nV=len(P)
 Wf=np.zeros((nV,len(bones)),np.float32);r=np.repeat(np.arange(nV),np.diff(wo));Wf[r,wb]=wv
 jt={k:P[v].mean(0) for k,v in M['joints'].items()}
 head=lambda b:jt[bones[name[b]]['head']];tail=lambda b:jt[bones[name[b]]['tail']]
-out={}
+out={};PALM={}
 for s,g in(('L',1),('R',-1)):
     mcp=[head(f'finger{i}-1.{s}') for i in range(1,6)];wr=head(f'wrist.{s}')
     ax=unit(mcp[4]-mcp[1]);fw=unit(mcp[2]-wr);n=unit(np.cross(ax,fw));n=n if n@V([-.75*g,-.66,0])>0 else -n;fw0=fw;fw=unit(fw-ax*(ax@fw))   # n: out of the palm
-    ax=unit(ax-n*(ax@n))
+    ax=unit(ax-n*(ax@n));PALM[s]=(n,ax)
     R={}
     def curl(i,angs,axis):
         T=np.eye(4)
@@ -98,31 +100,27 @@ for s in'LR':
 LA=np.linalg.norm(out['faL']-out['uaL'])+np.linalg.norm(out['haL']-out['faL'])
 isarm=wa>.5
 nk=out['neck'];nd=unit(out['head']-nk)
-eR=np.minimum(P[:,1]-.90,np.where(isarm,LA-.045-along,.5));eR=np.where(isarm,eR,np.minimum(eR,.012+.10*0-((P-nk)@nd)+.022*np.clip(np.abs(P[:,0])/.07,0,1)-.020*np.clip((P[:,2]-nk[2])/.06,0,1)));eR=np.where((G[:,4]>.4),-1,eR)
-KN=out['shL'][1];hem=KN+.045
-eS=np.where(isarm|(P[:,1]>1.2),-1,np.minimum(P[:,1]-hem,1.035-P[:,1]))
-parts=[]   # p,n,uv,G,kind,e,quads
+ank=out['foL'][1]+.045;low_=np.where(wl>.5,P[:,1]-ank,.5)
+eR=np.minimum(low_,np.where(isarm,LA-.040-along,.5));eR=np.where(isarm,eR,np.minimum(eR,.016-((P-nk)@nd)+.022*np.clip(np.abs(P[:,0])/.07,0,1)-.020*np.clip((P[:,2]-nk[2])/.06,0,1)));eR=np.where((G[:,4]>.4),-1,eR)
+parts=[]   # p,n,uv,G,kind,e,quads,along
 def corner(faces,uvf,p,n,e,kind,g=G):
     key=np.stack([faces.ravel(),uvf.ravel()],1);uq,inv=np.unique(key,axis=0,return_inverse=True);inv=inv.ravel();v=uq[:,0]
-    parts.append((p[v],n[v],uv[uq[:,1]],g[v],np.full(len(v),kind),e[v],inv.reshape(-1,4)))
-cover=(eR>.02)|(eS>.03)
+    parts.append((p[v],n[v],uv[uq[:,1]],g[v],np.full(len(v),kind),e[v],inv.reshape(-1,4),np.where(isarm[v],np.clip(along[v]/LA,.004,1),0)))
+cover=eR>.02
 skin=~cover[F].all(1)
 # nothing inside the mouth or behind the eyes is ever seen
 corner(F[skin],U[skin],P,N,np.full(nV,.05),0)
-f=(eR[F]>0).any(1)&(eR[F]>-.06).all(1);rng=np.random.default_rng(3)
-wr1=np.sin(P[:,1]*62+3*np.sin(P[:,0]*21))*np.sin(P[:,0]*35+P[:,2]*30)
-R0=P+N*(.0045+.0012*wr1)[:,None]
-# cloth does not follow the chest into every hollow: drawn tight from side to side
-sm=np.exp(-((P[:,1]-1.27)/.12)**4)*np.clip((P[:,2]-.0)/.05,0,1)*(wa<.4)
-ar=np.zeros(nV);fa_=np.linalg.norm(np.cross(P[F[:,2]]-P[F[:,0]],P[F[:,3]]-P[F[:,1]]),axis=1)/8
-for c_ in range(4):np.add.at(ar,F[:,c_],fa_)
-Z0=R0[:,2].copy();fr=np.where((N[:,2]>.15)&(wa<.4)&(P[:,1]>1.0)&(P[:,1]<1.5))[0]
-for v in np.where(sm>.01)[0]:
-    w=ar[fr]*np.exp(-((P[fr,0]-P[v,0])**2+(P[fr,1]-P[v,1])**2)/(2*.032**2));R0[v,2]+=((w*Z0[fr]).sum()/w.sum()-R0[v,2])*sm[v]*.95
-R0[:,2]+=sm*.008
-corner(F[f],U[f],R0,normals(R0,F),eR,1)
-f=(eS[F]>0).any(1)&(eS[F]>-.09).all(1);k_=np.clip((1.0-P[:,1])/(1.0-hem),0,1);out_=P*V([1,0,1])-np.stack([np.sign(P[:,0])*out['thL'][0]*np.clip(k_*1.5,0,1),0*k_,0*k_],1);wr2=np.sin(P[:,1]*38+2.2*np.sin(P[:,0]*17+P[:,2]*13))*np.sin(np.arctan2(P[:,2],P[:,0]-np.sign(P[:,0])*.1)*5+P[:,1]*9)
-S_=P+N*(.006+.020*k_**1.1+.0045*wr2*np.clip(k_*2,.2,1))[:,None];corner(F[f],U[f],S_,normals(S_,F),eS,2)
+f=(eR[F]>0).any(1)&(eR[F]>-.06).all(1)
+# the suit: one skin of neoprene from the neck to the ankles. It is drawn tight over every hollow: smoothed again and again, and only then pushed out of the body where it went in
+ed=np.unique(np.sort(np.concatenate([F[f][:,[i,(i+1)%4]] for i in range(4)]),1),axis=0);deg=np.bincount(ed.ravel(),minlength=nV).clip(1)
+sm=np.where(isarm,0,np.clip((P[:,1]-.62)/.2,0,1))*np.clip(eR/.08,0,1);R0=P+N*.0035
+for it in range(60):
+    q=np.zeros_like(R0);np.add.at(q,ed[:,0],R0[ed[:,1]]);np.add.at(q,ed[:,1],R0[ed[:,0]]);q/=deg[:,None];R0+=(q-R0)*(sm*.55)[:,None]
+    if it%6==5:
+        # soft parts give way a little under neoprene
+        d=((R0-P)*N).sum(1);lim=np.where(sm>0,-.004*sm*(it<59),.0030);R0+=N*np.maximum(lim-d,0)[:,None]
+R0+=N*(.0030*sm)[:,None]
+corner(F[f],U[f],R0,normals(R0,F),eR,1);SUIT=parts[-1]
 # ---- things he wears, made of rings: a grid of points, i round and j up
 tree=cKDTree(P[used])
 def grid(p,e,kind,uvs=None,weights=None,closed=True,flip=False):
@@ -131,9 +129,9 @@ def grid(p,e,kind,uvs=None,weights=None,closed=True,flip=False):
         for j in range(b-1):
             c=[i*b+j,((i+1)%a)*b+j,((i+1)%a)*b+j+1,i*b+j+1];q.append(c[::-1] if flip else c)
     p=p.reshape(-1,3);q=V(q);g=G[used[tree.query(p)[1]]] if weights is None else np.tile(np.eye(17,dtype=np.float32)[weights],(len(p),1))
-    parts.append((p,normals(p,q),np.zeros((len(p),2)) if uvs is None else uvs.reshape(-1,2),g,np.full(len(p),kind),e.reshape(-1),q))
+    parts.append((p,normals(p,q),np.zeros((len(p),2)) if uvs is None else uvs.reshape(-1,2),g,np.full(len(p),kind),e.reshape(-1),q,np.zeros(len(p))))
 # harness: a belt round the hips, high at the back
-torso=P[used][(wa[used]<.15)&(P[used][:,1]>.9)&(P[used][:,1]<1.3)];tc=V([0,0,torso[:,2].mean()])
+torso=SUIT[0];torso=torso[(np.abs(torso[:,0])<.22)&(torso[:,1]>.95)&(torso[:,1]<1.3)];tc=V([0,0,torso[:,2].mean()])
 th=np.linspace(0,2*np.pi,56,endpoint=False);ys=np.linspace(0,1,11);H=np.zeros((56,11,3));E=np.zeros((56,11));UVh=np.zeros((56,11,2))
 ang=np.arctan2(torso[:,0],torso[:,2]-tc[2]);rad=np.hypot(torso[:,0],torso[:,2]-tc[2])
 for i,t in enumerate(th):
@@ -149,9 +147,27 @@ def tube(line,r,kind,m=8,w=None):
         d=unit(line[min(len(line)-1,i+1)]-line[max(0,i-1)]);s=unit(np.cross(d,[.13,.21,.97]));t=np.cross(d,s);rr=r if np.isscalar(r) else r[i];p.append([c+rr*(np.cos(a)*s+np.sin(a)*t) for a in np.linspace(0,2*np.pi,m,endpoint=False)])
     p=V(p).transpose(1,0,2);grid(p,np.full(p.shape[:2],.05),kind,weights=w,flip=True)
 z0=front[2]
-xs=np.linspace(-.125,.125,13);tube([[x,hy+.004-.25*x*x*0,z0+.030-1.5*x*x] for x in xs],.0085,4,8,0)
-for g in(1,-1):tube([[g*.118,hy-.022,z0+.006],[g*.121,hy,z0+.010],[g*.118,hy+.024,z0+.006]],.011,4,7,0);tube([[g*.12,hy,z0+.008],[g*.155,hy+.004,z0-.018],[g*.175,hy+.01,z0-.055]],.013,3,7,0)
-hook=[0,hy-.004,z0+.036];tube([[0,hy+.010,z0+.030],[0,hy+.004,z0+.058],[0,hy+.020,z0+.075],[0,hy+.045,z0+.068]],[.007,.007,.006,.005],4,7,0)
+def ring(y,t):   # the harness' outside at a height and an angle
+    j=np.clip((y-H[:,:,1].min(1))/(H[:,:,1].max(1)-H[:,:,1].min(1)),0,1)*10;i=(t/(2*np.pi)*56)%56;i0=int(i)%56;i1=(i0+1)%56;f_=i-int(i);p0=lambda i_:H[i_][int(j[i_])]*(1-j[i_]%1)+H[i_][min(10,int(j[i_])+1)]*(j[i_]%1);return p0(i0)*(1-f_)+p0(i1)*f_
+def strap(line,w,kind,th_=.0022,up=(0,1,0),wt=None):   # a flat band along points: uv along and across
+    line=V(line,dtype=float);m=[(-1,-1),(-1,1),(1,1),(1,-1)];p=[];uv_=[]
+    for i,c in enumerate(line):
+        d=unit(line[min(len(line)-1,i+1)]-line[max(0,i-1)]);u=V(up,dtype=float);u=unit(u-d*(u@d));o_=np.cross(d,u);p.append([c+u*w/2*b+o_*th_*a for a,b in m]);uv_.append([[i/(len(line)-1),.5+.5*b] for a,b in m])
+    grid(V(p).transpose(1,0,2),np.full((4,len(line)),.05),kind,V(uv_).transpose(1,0,2),weights=wt)
+out3=lambda p,d:p+unit(p*V([1,0,1])-tc*V([1,0,1]))*d
+# spreader bar: a flat arch of steel, thicker in the middle, on a pad; two straps on either side pull it to the belt
+xs=np.linspace(-.150,.150,17);bow=lambda x:z0+.030-1.55*x*x
+strap([[x,hy,bow(x)-.012] for x in np.linspace(-.135,.135,13)],.074,3,.007)
+for dy in(-.013,.013):tube([[x,hy+dy*(1-.25*(x/.15)**2),bow(x)] for x in xs],.0062,4,8,0)
+strap([[x,hy,bow(x)] for x in xs],.030,4,.0032,wt=0)
+for g in(1,-1):
+    e=V([g*.150,hy,bow(.150)]);tube([e+[0,-.036,.001],e+[g*.004,0,.003],e+[0,.036,.001]],.0070,4,8,0)
+    for dy in(-.026,.026):
+        pt=[e+[0,dy,.003]]+[out3(ring(hy+dy*1.15,g*t),.004) for t in np.linspace(.95,1.9,9)];strap(pt,.024,11)
+        b_=out3(ring(hy+dy*1.15,g*1.20),.007);b2=out3(ring(hy+dy*1.15,g*1.32),.007);strap([b_,(b_+b2)/2,b2],.034,4,.0035)
+# a handle at the back to be pulled out of the water by, and a small knife-pocket sized tab
+hb=[out3(ring(1.115,np.pi+t),d) for t,d in((-.42,.003),(-.36,.020),(-.18,.028),(0,.029),(.18,.028),(.36,.020),(.42,.003))];strap(hb,.022,11,.004)
+tube([[0,hy-.012,z0+.028],[0,hy-.010,z0+.050],[0,hy+.004,z0+.070],[0,hy+.026,z0+.074],[0,hy+.044,z0+.064]],[.0085,.0085,.008,.007,.0055],4,9,0)
 out['hook']=V([0,hy+.014,z0+.062])
 # helmet: round the skull, open at the face, down over the ears and to the neck
 hd=P[used][(G[used,4]>.9)&(P[used][:,1]>out['head'][1]+.05)];lo_,hi_=hd.min(0),hd.max(0);brow=out['head'][1]
@@ -170,8 +186,25 @@ grid(gp,ge,6,weights=4,closed=False)
 for g in(1,-1):tube([[g*.066,eyeL[1]+.010,fz-.014],[g*.076,eyeL[1]+.010,fz-.045],[g*.078,eyeL[1]+.008,fz-.10]],.0025,6,5,4)
 for g,k_ in((1,'eye.L____head'),(-1,'eye.R____head')):
     q=P[M['joints'][k_]].mean(0);a=np.linspace(0,2*np.pi,10,endpoint=False);e=np.linspace(-np.pi/2,np.pi/2,7);p=V([[q+.0125*V([np.cos(y)*np.cos(t),np.sin(y),np.cos(y)*np.sin(t)]) for y in e] for t in a]);grid(p,np.full((10,7),.05),7,weights=4,flip=True)
+# hair: short, from the same source, its strands cut out by a picture (hair.webp)
+hm,ha_=load('proxies/hair_short02.pack');rf=ha_['refs'].reshape(-1,3).astype(int);sc_=V([HS[i]/hm['scale'][i][2] for i in range(3)]);hq=(P[rf]*ha_['weights'].reshape(-1,3)[:,:,None]).sum(1)+ha_['offsets'].reshape(-1,3)*sc_*k
+hf=ha_['faceVerts'].reshape(-1,4).astype(int);hu=ha_['faceUVs'].reshape(-1,4).astype(int);huv=ha_['uvs'].reshape(-1,2);key=np.stack([hf.ravel(),hu.ravel()],1);uq,inv=np.unique(key,axis=0,return_inverse=True);hn=normals(hq,hf)
+if ((hq-V([0,eyeL[1]+.03,out['head'][2]]))*hn).sum()<0:hn=-hn
+parts.append((hq[uq[:,0]],hn[uq[:,0]],huv[uq[:,1]],np.tile(np.eye(17,dtype=np.float32)[4],(len(uq),1)),np.full(len(uq),8),np.full(len(uq),.05),inv.ravel().reshape(-1,4),np.zeros(len(uq))))
+# a watch on the left wrist, over the cuff: band, case, glass
+fa_,wr_=out['faL'],out['haL'];wd=unit(wr_-fa_);wn=-PALM['L'][0];wn=unit(wn-wd*(wn@wd));ws=np.cross(wd,wn);wc=wr_-wd*.030;q=np.concatenate([P[used],SUIT[0]]);q=q[np.abs((q-wc)@wd)<.012];q=q[np.linalg.norm(q-wc,axis=1)<.07];wa_=np.arctan2((q-wc)@ws,(q-wc)@wn);wr0=np.hypot((q-wc)@ws,(q-wc)@wn);bp=np.zeros((36,6,3));bu=np.zeros((36,6,2))
+for i,t in enumerate(np.linspace(0,2*np.pi,36,endpoint=False)):
+    c_=np.exp(-(np.angle(np.exp(1j*(wa_-t)))/.35)**2);R_=(c_*wr0).sum()/c_.sum();R_=max(R_,wr0[np.abs(np.angle(np.exp(1j*(wa_-t))))<.3].max())+.0008
+    for j,(x,h) in enumerate(((-.0115,-.001),(-.0110,.0026),(-.004,.0034),(.004,.0034),(.0110,.0026),(.0115,-.001))):bp[i,j]=wc+wd*x+(wn*np.cos(t)+ws*np.sin(t))*(R_+h);bu[i,j]=[t/(2*np.pi),j/5]
+grid(bp,np.full((36,6),.05),9,bu);top_=((bp[0,2]-wc)@wn);cp=[];cu=[]
+for r_,h in((.0195,-.004),(.0200,.003),(.0185,.0062),(.0158,.0066),(.0150,.0060),(.0005,.0062)):
+    row=[]
+    for t in np.linspace(0,2*np.pi,28,endpoint=False):
+        x,y=np.cos(t),np.sin(t);z=(abs(x)**5+abs(y)**5)**(-1/5);row.append((x*z*r_,y*z*r_*.94,h))
+    cp.append([wc+ws*a+wd*b_+wn*(top_+c_) for a,b_,c_ in row]);cu.append([[.5+a/.05,.5+b_/.05] for a,b_,c_ in row])
+grid(V(cp).transpose(1,0,2),np.full((28,6),.05),10,V(cu).transpose(1,0,2))
 # ---- together
-p=np.concatenate([x[0] for x in parts]);n=np.concatenate([x[1] for x in parts]);t=np.concatenate([x[2] for x in parts]);g=np.concatenate([x[3] for x in parts]);kind=np.concatenate([x[4] for x in parts]);e=np.concatenate([x[5] for x in parts]);q=[];b=0
+p=np.concatenate([x[0] for x in parts]);n=np.concatenate([x[1] for x in parts]);t=np.concatenate([x[2] for x in parts]);g=np.concatenate([x[3] for x in parts]);kind=np.concatenate([x[4] for x in parts]);e=np.concatenate([x[5] for x in parts]);al=np.concatenate([x[7] for x in parts]);q=[];b=0
 for x in parts:q.append(x[6]+b);b+=len(x[0])
 q=np.concatenate(q);tri=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);a=np.linalg.norm(np.cross(p[tri[:,1]]-p[tri[:,0]],p[tri[:,2]]-p[tri[:,0]]),axis=1);tri=tri[a>1e-9]
 # outside is where normals point: turn what is wound the wrong way
@@ -184,7 +217,7 @@ for i,nb in enumerate(kd.query_ball_point(p,.13)):
     nb=V(nb);d=p[nb]-p[i];l=np.linalg.norm(d,axis=1);m=l>.012;d=d[m]/l[m,None];cs=np.clip(d@n[i],0,1);fc=np.clip(-(n[nb[m]]*d).sum(1),0,1);occ[i]=(area[nb[m]]*cs*fc/(np.pi*l[m]**2+area[nb[m]])).sum()
 ao=np.clip(1-occ*.9,.25,1)
 o4=np.argsort(-g,1)[:,:4];w4=np.take_along_axis(g,o4,1);w4/=w4.sum(1,keepdims=True);w8=np.floor(w4*255+.5).astype(int);w8[:,0]+=255-w8.sum(1)
-sc=float(np.abs(p).max()*1.0001);bufs=[('p',np.round(p/sc*32767).astype('<i2')),('nr',np.round(n*127).astype('i1')),('uv',np.round(np.clip(t,0,1)*65535).astype('<u2')),('b',o4.astype('u1')),('w',w8.astype('u1')),('k',np.stack([kind,np.round(ao*255),np.round(np.clip(e/.06*127+128,0,255)),kind*0],1).astype('u1')),('x',tri.astype('<u2'))]
+sc=float(np.abs(p).max()*1.0001);bufs=[('p',np.round(p/sc*32767).astype('<i2')),('nr',np.round(n*127).astype('i1')),('uv',np.round(np.clip(t,0,1)*65535).astype('<u2')),('b',o4.astype('u1')),('w',w8.astype('u1')),('k',np.stack([kind,np.round(ao*255),np.round(np.clip(e/.06*127+128,0,255)),np.round(al*255)],1).astype('u1')),('x',tri.astype('<u2'))]
 assert len(p)<65536
 blob=b'';H={'n':len(p),'i':int(tri.size),'s':sc}
 for k_,a in bufs:
@@ -193,3 +226,9 @@ for k_,a in bufs:
 H['joints']={k_:[round(float(x),4) for x in v] for k_,v in out.items()}
 open(OUT+'/hero.bin','wb').write(blob);json.dump(H,open(OUT+'/hero.json','w'),separators=(',',':'))
 print('points',len(p),'triangles',len(tri),'bytes',len(blob),'gz',len(gzip.compress(blob)),'bad',bad.mean(),{int(k):int((kind==k).sum()) for k in np.unique(kind)})
+# ---- pictures: skin between two of the source's own, the scalp left dark under the hair; and the strands
+def pic(n,z):return np.asarray(Image.open(A+'/textures/'+n).convert('RGB').resize((z,z),Image.LANCZOS)).astype(np.float32)
+Z=1536;a1=pic('skin_young_asian_male_bare.jpg',Z);b1=pic('skin_young_african_male_bare.jpg',Z);b2=pic('skin_young_african_male.jpg',Z);t_=a1*.52+b1*.48;dk=np.clip((b1.mean(2)-b2.mean(2)-6)/26,0,1)[:,:,None];yy,xx=np.mgrid[0:Z,0:Z]/Z;dk=np.asarray(Image.fromarray((dk[:,:,0]*255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(5))).astype(np.float32)[:,:,None]/255;dk=dk*((xx>.62)&(yy<.87))[:,:,None]
+t_=t_*(1-dk)+np.minimum(b2*.6+4,26)*dk;body=((xx<.60)&(yy<.60)&(xx>.06)&(yy>.20))[:,:,None];t_=np.where(body,t_[int(Z*.4),int(Z*.35)],t_)
+Image.fromarray(t_.clip(0,255).astype(np.uint8)).save(OUT+'/skin.webp',quality=82,method=6)
+h=Image.open(A+'/textures/hair_short02.png').convert('RGBA').resize((768,768),Image.LANCZOS);h=np.asarray(h).astype(np.float32);l_=h[:,:,:3].mean(2);l_=l_/max(l_[h[:,:,3]>200].mean(),1)*.42;Image.fromarray(np.stack([(l_*255).clip(0,255),h[:,:,3],l_*0],2).astype(np.uint8)).save(OUT+'/hair.webp',quality=80,method=6)

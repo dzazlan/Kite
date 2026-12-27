@@ -13,7 +13,9 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `world/gear.js`: the bar as one sees it in the rider's view.
 - `ui/film.css`: the look while riding, over the kit.
 - `ui/grips.js`: the two thumbs on the bar. No drawing in it.
-- `world/hero.js`, `world/data/hero.*`, `skin.webp`: the player's own rider, made by `tools/build-hero.py`. `world/kiteart.js` prints his kite.
+- `world/hero.js`, `world/data/hero.*`, `skin.webp`, `hair.webp`: the player's own rider with suit, harness, watch, hair and helmet, made by `tools/build-hero.py`. `world/board.js` is his board, `world/kiteart.js` prints his kite.
+- `kite()` and `warp()` in `world/kitesurfers.js`: the wing, and the one rule by which cloth, tubes and the knots of the lines give way together (its twin is in the shader). `tests/figure.test.mjs` holds them together.
+- `dev.js`: for work on the figure, only with `?dev&seed=7` in the address: P stops, `.` is one step, O a free eye, Alt and 1 to 9 fixed places, M marks on every joint. To compare with an older state, serve that commit beside this one (`git worktree add`) and open both with the same address.
 - `coach.js`: the one tip after a jump. `lesson.js`: the first lesson, step by step, and the hints for the kite in the water and the lost board. No drawing in it.
 - `camera.js`: where the cameras stand, so that rider and kite are both in the picture, and zoom and looking about.
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind.
@@ -34,7 +36,7 @@ The small stick in the corner (left or right, Settings) is the board. Down leans
 
 On the screen while riding are the speed, the wind and one dial (`map.js`): the near waters with the wind blowing up it, and round them a ring, on its upper half the kite as on a clock (12 is overhead, red is where it pulls most), on the lower half how hard it pulls. In the rider's view the bar is the one in his hands; from outside a picture of the bar shows how it is held. Settings can hide all this, and switch Auto-Park off: then a kite off the middle sinks, and the upper line has to hold it.
 
-Cameras: the rider's view, side, behind, above, and a drone that circles him. Fly around in the menu is a drone tour of Funadhoo until one touches the picture. Every picture first moves the riders and then puts the camera where they are now (`frame` in `main.js`). When a device cannot hold 60 pictures a second even with a coarser picture, every second one is left out, for an even 30 (`pace` in `world/world.js`). One finger on the upper part of the picture turns a camera, two fingers zoom; the buttons under the map do the same and bring it back.
+Cameras: the rider's view, side, behind, above, a drone that circles him, and close, where he fills a third of the picture. Fly around in the menu is a drone tour of Funadhoo until one touches the picture. Every picture first moves the riders and then puts the camera where they are now (`frame` in `main.js`). When a device cannot hold 60 pictures a second even with a coarser picture, every second one is left out, for an even 30 (`pace` in `world/world.js`). One finger on the upper part of the picture turns a camera, two fingers zoom; the buttons under the map do the same and bring it back.
 
 **Learn to kite** (`lesson.js`) has 12 steps in the order of kite schools: the clock, power, release, relaunch, body drag to the board, water start, stop, the other way, upwind, turning round at speed. A step ends only when the pupil has done it. `tests/lesson.test.mjs` rides it with a pupil who does just what the hints say.
 
