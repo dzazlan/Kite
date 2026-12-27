@@ -10,6 +10,7 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `ui/`: the controls and their look, from Jazlan's KanduKite UI kit. `bar.js` is the kite bar, `kit.css` the kit's style, `game.css` what Kite adds, `screen.js` how the game stands on the screen.
 - `loading.js`: the loading screen, which starts before the world's files have arrived.
 - `rider.js`: the rules of riding: wind, kite, jumps, tricks, crashes, the kite in the water and the safety release. No drawing in it.
+- `coach.js`: the one tip after a jump.
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind.
 - `course.js`: the buoy course. `map.js`: the round map and the map of the atoll. `sound.js`: wind and water, made from noise.
 - `world.js`: puts the riders and the wind into the world. `world/stage.js` gives the riders this world's light, shadows, gusts and wakes.
@@ -19,7 +20,7 @@ Tests: `node --test tests/*.test.mjs`.
 
 ## Controls
 
-Drag the kite bar sideways to steer and ride that way, down for more power, up for less. Hold UPWIND to climb against the wind. Hold JUMP and let go when it turns green. Trick buttons appear in the air. RELEASE drops the kite and ends its pull. Keys: A D W S, Q E, Space, 1 to 7, R, C, Esc.
+Drag the kite bar sideways to steer and ride that way, down for more power, up for less. Hold UPWIND to climb against the wind. Hold JUMP and let go when it is green; in the air it becomes DIVE, pressed when green for a soft landing. Trick buttons appear in the air. RELEASE drops the kite and ends its pull. Keys: A D W S, Q E, Space, 1 to 7, R, C, Esc.
 
 A phone plays upright and a tablet lying down, also when the device is held the other way. Settings, Screen changes that.
 
@@ -28,7 +29,7 @@ A phone plays upright and a tablet lying down, also when the device is held the 
 - **Pull** grows with the square of the wind, and with the size of the kite and how far the bar is in. A 9 m² kite is right for about 24 knots, a 15 m² for about 14. Too little and he cannot ride; too much for too long and he is thrown.
 - **Jumps** need speed, the kite over his head and the right moment: JUMP turns green. Too early is low, too late loses the tension.
 - **Tricks** need time in the air. A flip takes 1.3 seconds and has to be finished; one hand stays on the bar; the board has to be back on the feet; a kite loop pulls down and sideways, so it needs height.
-- **Landings** are soft when the kite is dived in the direction of travel. Hard ones halve the points or are crashes. After a slam the kite lies in the water, and holding the bar to one side brings it up.
+- **Landings** are soft when the kite is dived in the last second (DIVE, a fifth more points and speed kept); dived sooner its lift is gone. Assisted riding dives a little by itself, without the bonus. Without assistance steering the way he rides does the same. Hard ones halve the points or are crashes. After a slam the kite lies in the water, and holding the bar to one side brings it up.
 - **Kite assist** turns before the beach, lets the bar out in gusts, dives the kite and brings it up from the water. It does not save a trick begun too late.
 
 The numbers are choices for the game. What they follow: [jumping](https://www.iksurfmag.com/technique/beginner/jumping/), [landings and kite sizes](https://elitewatersports.com/blogs/tips-and-tricks/kiteboarding-jump-landing-transition-tips), [kite loops](https://www.iksurfmag.com/technique/advanced/back-roll-kite-loop-grab).

@@ -24,7 +24,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 /* JUMP is the biggest one, at the thumb's end; the ring shows how far the kite has climbed */
 .round-button.jump{--ch:0;width:86px;height:86px;background:#bcffe8e6;color:#123b3f;border-color:#eafff8}.round-button.jump span{color:inherit;font-size:11px}
 .round-button.jump::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(var(--teal) calc(var(--ch)*360deg),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px))}
-.round-button.jump.now{background:#4dff9d}
+.round-button.jump.wait{background:#ffe9b8e6;border-color:#fff6dd}.round-button.jump.now{background:#1fe07a;border-color:#fff;box-shadow:0 0 0 7px #1fe07a59,0 0 26px #1fe07a}
+.round-button.jump svg{transition:transform .2s}.round-button.jump.dive svg{transform:rotate(180deg)}.status.good{background:#0b8a4bd9}
 #edgeBtn.on,#releaseBtn.active{background:#69f0db;color:#123b3f}#edgeBtn.on span,#releaseBtn.active span{color:inherit}
 #tricks{position:absolute;right:0;bottom:176px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:226px;pointer-events:auto}
 .trick{min-height:46px;padding:0 6px;border:1px solid #c9faff66;border-radius:14px;background:#082f40cc;font-size:12px;font-weight:800;letter-spacing:.4px}.trick:active{background:#135567}.trick:last-child{grid-column:1/-1}.trick:disabled{opacity:.4}

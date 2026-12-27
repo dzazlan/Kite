@@ -47,7 +47,7 @@
       <div class="bar-joystick" id="barJoystick"><div class="grip left"></div><div class="bar-center"><i></i></div><div class="grip right"></div></div>
       <div class="bar-hint">SIDEWAYS: STEER · DOWN: POWER</div>
     </div>
-    <div class="right-control"><button id="edgeBtn" title="Hold to ride up the wind (Q, E)" class="round-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 20 8M14 7l6 1-2 6M4 12c2-2 4-2 6 0"/></svg><span>UPWIND</span></button><button id="jumpBtn" title="Hold, then let go (Space)" class="round-button jump" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg><span>JUMP</span></button></div>
+    <div class="right-control"><button id="edgeBtn" title="Hold to ride up the wind (Q, E)" class="round-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 20 8M14 7l6 1-2 6M4 12c2-2 4-2 6 0"/></svg><span>UPWIND</span></button><button id="jumpBtn" title="Hold, let go when it is green; in the air, press to dive the kite (Space)" class="round-button jump" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg><span>JUMP</span></button></div>
     <div id="tricks" hidden><button class="trick" type="button" data-trick="front">FRONT FLIP</button><button class="trick" type="button" data-trick="back">BACK FLIP</button><button class="trick" type="button" data-trick="spin">SPIN</button><button class="trick" type="button" data-trick="grab">GRAB</button><button class="trick" type="button" data-trick="one">ONE HAND</button><button class="trick" type="button" data-trick="board">BOARD OFF</button><button class="trick" type="button" data-trick="loop">KITE LOOP</button></div>
   </div>
   <button id="backBtn" class="secondary" type="button" hidden>Main menu</button>
@@ -69,6 +69,7 @@
       <div class="setting"><div class="name">Wind</div><div class="choices" data-set="gusts"><button class="choice" type="button" data-value="0">Steady</button><button class="choice" type="button" data-value="1">Gusty</button></div></div>
       <div class="setting"><label for="size">Kite</label><select id="size"><option value="auto">Right one for the wind</option></select><small id="forecast"></small></div>
       <div class="setting"><div class="name">Rider assistance</div><div class="choices" data-set="easy"><button class="choice" type="button" data-value="1">Assisted</button><button class="choice" type="button" data-value="0">Simulation</button></div><small>Assisted turns back before the beach, lets the bar out in gusts, dives the kite for landings and gets it out of the water.</small></div>
+      <div class="setting"><div class="name">Tip after a jump</div><div class="choices" data-set="tips"><button class="choice" type="button" data-value="1">On</button><button class="choice" type="button" data-value="0">Off</button></div></div>
       <div class="setting"><div class="name">Graphics</div><div class="choices" data-set="quality"><button class="choice" type="button" data-value="low">Eco</button><button class="choice" type="button" data-value="balanced">Balanced</button><button class="choice" type="button" data-value="high">High</button></div></div>
       <div class="setting"><div class="name">Wind and water sound</div><div class="choices" data-set="sound"><button class="choice" type="button" data-value="1">On</button><button class="choice" type="button" data-value="0">Off</button></div></div>
       <div class="panel-buttons"><button class="primary" data-close type="button">Done</button></div>
@@ -77,9 +78,9 @@
       <div class="panel-heading"><h2 id="guideTitle">Learn the controls</h2><button class="close" data-close type="button" aria-label="Close">×</button></div>
       <div class="guide-row"><kbd>BAR</kbd><p>Drag sideways to steer the kite and ride that way. Drag down for power, up to let the kite out. Keys: A, D, W, S.</p></div>
       <div class="guide-row"><kbd>UPWIND</kbd><p>Hold it while you ride to climb against the wind. You cannot go straight into it: zigzag. Keys: Q and E lean the board left and right.</p></div>
-      <div class="guide-row"><kbd>JUMP</kbd><p>Hold it while the kite climbs, let go when it turns green. Key: Space.</p></div>
+      <div class="guide-row"><kbd>JUMP</kbd><p>Hold it while the kite climbs, let go when it is green. Key: Space.</p></div>
       <div class="guide-row"><kbd>TRICKS</kbd><p>They appear in the air. A flip takes 1.3 seconds, a kite loop and board off longer. Keys: 1 to 7.</p></div>
-      <div class="guide-row"><kbd>LANDING</kbd><p>Steer the way you ride just before you land. The kite dives and you come down softly.</p></div>
+      <div class="guide-row"><kbd>LANDING</kbd><p>In the air JUMP becomes DIVE. Press it when it is green, in the last second: the kite dives and sets you down softly, for more points and speed. Too soon and you drop. Key: Space.</p></div>
       <div class="guide-row"><kbd>RELEASE</kbd><p>Lets the kite fall and ends the pull. Press again to connect it, then hold the bar to one side to get it out of the water. Key: R.</p></div>
       <div class="guide-row"><kbd>CAMERA</kbd><p>From behind, from the side, or from above. Drag on the picture to look about. Key: C.</p></div>
       <div class="panel-buttons"><button class="primary" data-close type="button">Got it</button></div>
