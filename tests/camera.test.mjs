@@ -1,0 +1,13 @@
+// Where the cameras stand and look. node --test tests/camera.test.mjs
+import test from 'node:test';import assert from 'node:assert/strict';
+import {CAMS,frame,project,Lens} from '../camera.js';
+const PHONE=.53,PAD=1.33,dir=(az,el,r)=>[Math.sin(az)*Math.cos(el)*r,Math.sin(el)*r,-Math.cos(az)*Math.cos(el)*r];
+// the wind blows to azimuth 0; the kite stands at `clock` from straight up (0) to the water's edge (±1.4), some way into the wind
+const kiteAt=(clock,deep,line)=>{const p=[Math.sin(clock),Math.cos(clock)],f=Math.hypot(...p,deep);return[p[0]/f*line,1+p[1]/f*line,-deep/f*line]};
+for(const[name,aspect]of[['iPhone upright',PHONE],['iPad lying',PAD]])for(const cam of['side','behind','above'])
+  test(`${name}, camera ${cam}: rider and kite are both in the picture wherever the kite flies`,()=>{for(const side of[1,-1])for(let c=-.1;c<=1.35;c+=.1)for(const deep of[.15,.5])for(const line of[18,22,27]){
+    const kite=kiteAt(c*side,deep,line),rider=[0,1,0],C=CAMS[cam],q=frame({...C,heading:side*C.turn,aspect,rider,kite}),k=project(q,aspect,kite),r=project(q,aspect,rider),at=`side ${side} clock ${c.toFixed(1)} deep ${deep} line ${line}: kite ${k.map(v=>v.toFixed(2))} rider ${r.map(v=>v.toFixed(2))} k ${q.k.toFixed(2)}`;
+    assert.ok(k[2]>0&&Math.abs(k[0])<.78&&k[1]<.74&&k[1]>-.5,at);if(aspect<1&&k[0]>.35&&k[1]>.5&&c>.5)assert.fail('behind the map, '+at);assert.ok(Math.abs(r[0])<.72&&r[1]>(aspect<1?-.62:-.45)&&r[1]<.3,at)}});
+test('zoomed in, he stands in the middle; zoomed out, he is smaller',()=>{const C=CAMS.behind,o={...C,heading:.6,aspect:PHONE,rider:[0,1,0],kite:kiteAt(1.1,.3,22)},size=z=>1/project(frame({...o,zoom:z}),PHONE,[0,1,0])[2];assert.ok(size(2)>size(1)*1.7&&size(.5)<size(1)*.6);assert.ok(Math.abs(project(frame({...o,zoom:2.2}),PHONE,[0,1,0])[0])<.08)});
+test('the lens: two fingers apart come nearer, together go away, within limits; one finger turns; back to normal',()=>{const L=new Lens();L.pinch(100,150);assert.ok(Math.abs(L.zoom-1.5)<1e-9);for(let i=0;i<9;i++)L.pinch(100,200);assert.equal(L.zoom,Lens.MAX);for(let i=0;i<19;i++)L.pinch(200,100);assert.equal(L.zoom,Lens.MIN);L.turn(100,50);assert.ok(L.yaw>0&&L.pitch>0&&L.moved);L.turn(0,99999);assert.ok(L.pitch<=1.4);L.reset();assert.ok(L.zoom===1&&!L.yaw&&!L.pitch&&!L.moved)});
+test('the lens can swing back by itself, but keeps its zoom',()=>{const L=new Lens();L.turn(200,100);L.pinch(100,130);for(let i=0;i<600;i++)L.settle(1/60);assert.ok(Math.abs(L.yaw)<.01&&Math.abs(L.pitch)<.01&&L.zoom>1.2)});

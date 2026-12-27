@@ -57,3 +57,22 @@
 @container stage (max-height:570px) and (orientation:landscape){#hud .map-wrap{width:112px;height:112px}#stick{width:84px;height:84px}}
 /* only the bar itself on the screen, and a map one sees the water through */
 .real .bar-lines,.real .bar-guide{display:none}.real .bar-joystick{opacity:.86;box-shadow:0 3px 9px #0012194d}
+
+/* zoom, under the map */
+#lens{position:absolute;right:max(16px,var(--sr));top:calc(max(14px,var(--st)) + 226px);display:flex;gap:8px;pointer-events:auto}#lens[hidden]{display:none}
+#lens button{width:44px;height:44px;border-radius:50%;border:1px solid #ffffff2e;background:#0a2536a6;color:#fff;font:600 24px/1 system-ui;display:grid;place-items:center;padding:0;touch-action:manipulation}#lens button:active{background:#14607a}#lens button:disabled{opacity:.4}#lens svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@container stage (max-width:700px){#lens{right:8px;top:calc(max(14px,var(--st)) + 184px)}}
+@container stage (max-height:570px) and (orientation:landscape){#lens{top:calc(max(14px,var(--st)) + 172px)}#lens button{width:40px;height:40px}}
+.drone #lens{top:calc(max(14px,var(--st)) + 62px)}
+
+/* the teacher's card */
+#coach{position:absolute;left:max(24px,var(--sl));top:calc(max(14px,var(--st)) + 112px);width:min(360px,42%);display:flex;gap:12px;align-items:center;padding:11px 14px;border-radius:12px;background:#08202fd9;color:#fff;pointer-events:none}#coach[hidden]{display:none}
+#coach .say{flex:1;min-width:0}#coach .say>div{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#8fe9ff}#coach p{margin:3px 0 7px;font-size:15px;line-height:1.32}#coach .say>i{display:block;height:3px;border-radius:2px;background:#ffffff26;overflow:hidden}#coachFill{display:block;height:100%;width:0;background:#6ff0a8;transition:width .2s}
+#coachSkip{pointer-events:auto;align-self:stretch;min-width:48px;min-height:44px;border:0;border-left:1px solid #ffffff24;background:none;color:#cfe9f2;font:600 13px system-ui}
+#coach .signs{display:grid;gap:6px;justify-items:center;flex:none}#coach svg{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#coach .bar{width:64px;height:44px}#coach .lines{stroke:#ffffff70;stroke-width:1}#coach .bar g{stroke-width:6;transform-origin:32px 24px;transition:transform .25s}#coach .l{stroke:#ff7a4a}#coach .r{stroke:#b9c7cf}#coach .bar>path:not(.lines){display:none;stroke:#6ff0a8;stroke-width:3}
+#coach[data-bar=right] g{transform:rotate(16deg)}#coach[data-bar=left] g{transform:rotate(-16deg)}#coach[data-bar=right] .ar,#coach[data-bar=left] .al,#coach[data-bar=in] .al,#coach[data-bar=in] .ar,#coach[data-bar=out] .ul,#coach[data-bar=out] .ur{display:inline!important;animation:tug 1s ease-in-out infinite}@keyframes tug{50%{transform:translateY(3px)}}
+#coach .stk{width:36px;height:36px;display:none}#coach .stk .k{fill:#6ff0a8;stroke:none;transition:transform .25s}#coach:not([data-stick=""]) .stk{display:block}#coach[data-stick=lean] .k{transform:translateY(10px)}#coach[data-stick=left] .k{transform:translateX(-10px)}#coach[data-stick=right] .k{transform:translateX(10px)}
+.coached #toast{visibility:hidden}.coached #status{visibility:hidden}#releaseBtn.hint{outline:3px solid #6ff0a8;outline-offset:3px}
+@container stage (max-width:700px){#coach{left:10px;right:10px;width:auto;top:calc(max(14px,var(--st)) + 186px);padding:9px 10px}#coach p{font-size:14px}.coached #lens{top:calc(max(14px,var(--st)) + 300px)}.coached #pop{top:46%}}
+@container stage (max-height:570px) and (orientation:landscape){#coach{top:calc(max(14px,var(--st)) + 84px)}#coach p{font-size:13px;margin-bottom:5px}}
+@media (prefers-reduced-motion:reduce){#coach .bar>path{animation:none!important}}

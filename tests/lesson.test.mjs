@@ -1,0 +1,13 @@
+// The first lesson, ridden by a pupil who does just what it says, on the game's real rider. node --test tests/lesson.test.mjs
+import test from 'node:test';import assert from 'node:assert/strict';
+import {lagoon} from './lagoon.mjs';import {Lesson,STEPS,relaunchHint,dragHint} from '../lesson.js';
+const pupil=(L,les,secs,obey=h=>h)=>{const said=[];let h=null;L.run(secs,()=>{h=obey(les.step(1/60,L.r,L.k.wind[0],L.R));const e=les.take();if(e)said.push(e);if(h?.release!==undefined&&h.release!==!!L.r.released)L.R.release(L.r,h.release);
+  return{x:(h?.steer||0)*.8,y:h?.up||0,lean:h?.lean||0,pow:h?.pow??.6}},()=>les.over);return said};
+test('who does what the lesson says gets through all of it, and in a sensible time',async()=>{const L=await lagoon({kn:17,easy:true}),les=new Lesson();les.begin(L.r);let t=0,at=-1,took=[];
+  const dt=1/60;L.run(420,()=>{const h=les.step(dt,L.r,L.k.wind[0],L.R);t+=dt;if(les.at!==at){took.push([STEPS[at]?.id,+t.toFixed(1)]);at=les.at;t=0}if(h?.release!==undefined&&h.release!==!!L.r.released)L.R.release(L.r,h.release);return{x:(h?.steer||0)*.8,y:h?.up||0,lean:h?.lean||0,pow:h?.pow??.6}},()=>les.over);
+  assert.ok(les.over,`stuck at ${STEPS[les.at]?.id} ${JSON.stringify(took)} ${L.r.mode} ka ${L.r.ka} side ${L.r.side} v ${L.r.speed} kd ${L.r.kd} lost ${JSON.stringify(L.r.lost)} ${JSON.stringify(les.step(dt,L.r,L.k.wind[0],L.R))}`);assert.ok(took.every(q=>q[1]<90),JSON.stringify(took));if(process.env.SHOW)console.log(JSON.stringify(took))});
+test('who does nothing stays at the first step',async()=>{const L=await lagoon({kn:17,easy:true}),les=new Lesson();les.begin(L.r);L.run(1,{x:1});L.run(20,()=>{les.step(1/60,L.r,L.k.wind[0],L.R);return{x:0,y:0}});assert.equal(les.at,0);assert.ok(les.hint.text)});
+test('it can be left at a step and taken up there again; skip goes on',()=>{const l=new Lesson(4);assert.equal(l.at,4);l.skip();assert.equal(l.at,5);for(let i=0;i<20;i++)l.skip();assert.ok(l.over);assert.equal(new Lesson(99).at,0)});
+test('the hints name the right end of the bar',()=>{const r={kd:3,kdp:.4,kds:1,side:1};assert.equal(relaunchHint(r).steer,1);assert.match(relaunchHint(r).text,/right end/);r.kdp=.84;assert.equal(relaunchHint(r).steer,-1);assert.match(relaunchHint(r).text,/LEFT/)});
+test('body drag: past the board first, then the kite over to the other side; a board down the wind needs no work',()=>{const w=0,m=(right,up,ka)=>({X:0,Z:0,ka,kr:0,side:1,in:{},lost:{X:right,Z:-up*-1,gap:9}});
+  let q=m(0,12,1.05);assert.equal(dragHint(q,w).up,1);assert.equal(dragHint(q,w).steer,0);q.lost.X=-60;assert.equal(dragHint(q,w).steer,-1);assert.match(dragHint(q,w).text,/over your head/);q=m(8,-14,1.05);assert.ok(dragHint(q,w).up<=0)});

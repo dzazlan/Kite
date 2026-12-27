@@ -28,15 +28,18 @@
     <div class="session-progress"><div class="metric-label" id="modeLabel">POINTS</div><div id="points">0</div><div id="time">00:00</div></div>
   </section>
   <button class="map-wrap riding" id="mapWrap" type="button" aria-label="Open the map"><canvas id="mini" width="230" height="230"></canvas></button>
+  <div id="lens" class="riding" role="group" aria-label="Camera: zoom" hidden><button id="nearer" type="button" aria-label="Zoom in">+</button><button id="farther" type="button" aria-label="Zoom out">−</button><button id="lensBack" type="button" aria-label="Camera back to normal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2"/></svg></button></div>
   <div id="status" role="status" class="status riding"><span></span><b>Ready to ride</b></div>
   <div id="boardMark" hidden><i></i><b></b></div>
+  <div id="coach" class="riding" role="status" hidden><div class="signs" aria-hidden="true"><svg class="bar" viewBox="0 0 64 44"><path class="lines" d="M12 22 26 2M52 22 38 2M32 22V2"/><g><path class="l" d="M10 24H31"/><path class="r" d="M33 24H54"/></g><path class="al" d="M12 31v9m-4-4 4 4 4-4"/><path class="ar" d="M52 31v9m-4-4 4 4 4-4"/><path class="ul" d="M12 17V8m-4 4 4-4 4 4"/><path class="ur" d="M52 17V8m-4 4 4-4 4 4"/></svg><svg class="stk" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="k" cx="22" cy="22" r="8"/></svg></div>
+    <div class="say"><div><b id="coachTitle"></b><span id="coachStep"></span></div><p id="coachText"></p><i><i id="coachFill"></i></i></div><button id="coachSkip" type="button" hidden>Skip</button></div>
   <div id="toast" role="status"></div>
   <div id="pop" role="status" hidden><b></b><span></span></div>
 
   <section id="welcome" class="welcome">
     <div class="eyebrow"><span></span> <i id="today"></i></div><h1>Chase the<br><em>island wind.</em></h1>
     <p>Take your kite across the lagoons of Shaviyani Atoll.</p>
-    <div class="welcome-actions"><button class="primary" id="startBtn" type="button">Start riding</button><button class="secondary" id="courseBtn" type="button">Buoy course</button></div>
+    <div class="welcome-actions"><button class="primary" id="startBtn" type="button">Start riding</button><button class="secondary" id="learnBtn" type="button">Learn to kite</button><button class="secondary" id="courseBtn" type="button">Buoy course</button></div>
     <button class="text-btn" id="guideBtn" type="button">Learn the controls</button><button class="text-btn" id="flyBtn" type="button">Fly around</button>
     <p id="records" hidden></p>
   </section>
@@ -61,7 +64,7 @@
       <dl id="session"></dl>
       <div class="panel-buttons"><button class="primary" data-close type="button">Resume</button><button class="secondary" id="homeBtn" type="button">Main menu</button></div>
       <div class="panel-buttons"><button class="secondary" id="resetBtn" type="button">Back to the start</button><button class="secondary" data-panel="map" type="button">Map</button><button class="secondary" data-panel="settings" type="button">Settings</button></div>
-      <div class="panel-buttons"><button class="secondary" id="freeBtn" type="button">New free ride</button><button class="secondary" id="course2Btn" type="button">Buoy course</button></div>
+      <div class="panel-buttons"><button class="secondary" id="freeBtn" type="button">New free ride</button><button class="secondary" id="learn2Btn" type="button">Learn to kite</button><button class="secondary" id="course2Btn" type="button">Buoy course</button></div>
       <div class="panel-buttons"><button class="secondary" data-panel="guide" type="button">Controls</button><button class="secondary" data-panel="settings" type="button">Settings</button></div>
     </section>
     <section class="panel" id="settingsPanel" aria-modal="true" role="dialog" aria-labelledby="setTitle" hidden>
@@ -76,6 +79,7 @@
       <div class="setting"><div class="name">Controls</div><div class="choices" data-set="controls"><button class="choice" type="button" data-value="bar">Real bar</button><button class="choice" type="button" data-value="classic">Classic buttons</button></div><small>Real bar: your thumbs hold the two ends of the bar, anywhere on the lower part of the picture. Classic: buttons for jumping, edging and tricks.</small></div>
       <div class="setting"><div class="name">How far the bar moves</div><div class="choices" data-set="travel"><button class="choice" type="button" data-value="95">Short</button><button class="choice" type="button" data-value="130">Normal</button><button class="choice" type="button" data-value="175">Long</button></div></div>
       <div class="setting"><div class="name">Board stick</div><div class="choices" data-set="corner"><button class="choice" type="button" data-value="left">Left corner</button><button class="choice" type="button" data-value="right">Right corner</button></div></div>
+      <div class="setting"><div class="name">After looking about</div><div class="choices" data-set="look"><button class="choice" type="button" data-value="stay">Camera stays there</button><button class="choice" type="button" data-value="back">It swings back</button></div></div>
       <div class="setting"><div class="name">On the screen while riding</div><div class="choices" data-set="hud"><button class="choice" type="button" data-value="few">Speed, wind, map</button><button class="choice" type="button" data-value="all">Everything</button><button class="choice" type="button" data-value="none">Nothing</button></div></div>
       <div class="setting"><div class="name">Auto-Park</div><div class="choices" data-set="park"><button class="choice" type="button" data-value="1">On</button><button class="choice" type="button" data-value="0">Off</button></div><small>On: the kite stays where you leave it. Off: at the side it sinks by its own weight. Hold it up with a little pull on the end that turns it towards 12, or it ends in the water.</small></div>
       <div class="setting"><div class="name">Kite position and pull</div><div class="choices" data-set="dome"><button class="choice" type="button" data-value="1">On</button><button class="choice" type="button" data-value="0">Off</button></div><small>The ring round the map. On its upper half the kite stands as on a clock, 12 is overhead: green is gentle, red pulls hard. The lower half fills with the pull. The wind blows from the bottom of the map to the top.</small></div>
@@ -97,10 +101,12 @@
       <div class="guide-row"><kbd>KITE LOOP</kbd><p>High in the air hold the bar hard the way you ride: the kite goes right round. It pulls hard and needs height.</p></div>
       <div class="guide-row"><kbd>WATER START</kbd><p>You float with your knees tucked. Fly the kite to one side: you stand up over your heels, run on a flat board, then the heel edge takes hold.</p></div>
       <div class="guide-row"><kbd>DOWNWIND</kbd><p>Keep the bar pulled hard the way you ride: the kite dives low and takes you off downwind. Straighten the bar and you ride across the wind again.</p></div>
-      <div class="guide-row"><kbd>LOST BOARD</kbd><p>The ring shows where it floats. Fly the kite to one side and it drags you that way through the water, then to the other side. You pick the board up when you reach it.</p></div>
+      <div class="guide-row"><kbd>LOST BOARD</kbd><p>The ring shows where it floats. The board drifts slower than you, so it lies up the wind. Kite to 10 or 2 and hold it still, stick down: your free arm goes out ahead and you cut up the wind. Go past the board, bring the kite over your head to the other side, and come back to it. A card tells you each step.</p></div>
+      <div class="guide-row"><kbd>KITE DOWN</kbd><p>Pull one end and hold it: the kite goes to that side, along the water, until it stands on its tip at the edge of the wind. Now pull the other end, the one of the upper tip: it climbs.</p></div>
+      <div class="guide-row"><kbd>TURN ROUND</kbd><p>Push the stick all the way down the wind and hold it: the board carves round at speed and the kite flies over by itself. You ride on turned round, on your toes. Let the stick go and the board swings back under you.</p></div>
       <div class="guide-row"><kbd>CLASSIC</kbd><p>In the settings you can have the buttons back: JUMP, UPWIND and one for each trick, and one finger on the bar.</p></div>
       <div class="guide-row"><kbd>RELEASE</kbd><p>Hold it half a second: it lets the kite fall and ends the pull. Letting go of the bar does not do that. Press again to connect it, then hold the bar to one side to get it out of the water. Key: R.</p></div>
-      <div class="guide-row"><kbd>CAMERA</kbd><p>Through your own eyes, from the side, from behind, from above, or from a drone that circles you and shows the islands. Drag on the upper part of the picture to look about. Key: C. For the scenery alone take Fly around in the main menu.</p></div>
+      <div class="guide-row"><kbd>CAMERA</kbd><p>Through your own eyes, from the side, from behind, from above, or from a drone that circles you and shows the islands. One finger on the upper part of the picture turns it, two fingers zoom in and out, and so do the buttons under the map. The last one brings the camera back to normal. Each camera keeps its own zoom. Keys: C, + and -, 0. For the scenery alone take Fly around in the main menu.</p></div>
       <div class="panel-buttons"><button class="primary" data-close type="button">Got it</button></div>
     </section>
     <section class="panel" id="mapPanel" aria-modal="true" role="dialog" aria-labelledby="mapTitle" hidden>
