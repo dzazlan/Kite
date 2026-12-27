@@ -1,4 +1,4 @@
-// The sky as things mirror it, and the lace of the foam: two pictures the game makes for itself when it starts.
+// The sky as things mirror it: a picture the game makes for itself when it starts.
 import * as THREE from './lib/three.module.min.js';
 
 // ---------- a small picture of the sky all round: air, sun and clouds. The sea mirrors it; a softened copy (three's PMREM) lights what shines on the rider, his bar and his kite
@@ -19,13 +19,3 @@ export function createMirror({R,U,clouds}){
 export const ENV={defines:(()=>{const h=4*SIZE,top=Math.log2(h)-2;return{ENVMAP_TYPE_CUBE_UV:'',CUBEUV_TEXEL_WIDTH:(1/(3*Math.max(2**top,7*16))).toFixed(8),CUBEUV_TEXEL_HEIGHT:(1/h).toFixed(8),CUBEUV_MAX_MIP:top.toFixed(1)}})(),
   glsl:`#define saturate(a) clamp(a,0.,1.)\n#define cubeUV_dummy\n${THREE.ShaderChunk.cube_uv_reflection_fragment}\nuniform sampler2D tEnv;vec3 shine(vec3 d,float rough){return textureCubeUV(tEnv,d,rough).rgb;}`};
 
-// ---------- the lace: foam breaks up into a web of threads round holes of clear water. Cells round scattered points; the threads run where two points are equally far. It repeats without a seam
-export function foamPicture(size=512){
-  let s=1234567;const rnd=()=>(s=s*48271%2147483647)/2147483647,TAU=Math.PI*2,out=new Uint8Array(size*size*4);
-  const web=(n,put)=>{const X=new Float32Array(n*n),Y=new Float32Array(n*n);for(let i=0;i<n*n;i++){X[i]=rnd()*.9+.05;Y[i]=rnd()*.9+.05}
-    for(let y=0;y<size;y++)for(let x=0;x<size;x++){const a=x/size*TAU,b=y/size*TAU,u=x/size*n+.34*Math.sin(b*3+1.7*Math.sin(a*2))+.16*Math.sin(b*7+a*5),v=y/size*n+.34*Math.sin(a*3+1.3*Math.sin(b*2)+2)+.16*Math.sin(a*8-b*5),i=Math.floor(u),j=Math.floor(v);let f1=9,f2=9;
-      for(let q=-1;q<2;q++)for(let p=-1;p<2;p++){const k=((j+q)%n+n)%n*n+((i+p)%n+n)%n,dx=i+p+X[k]-u,dy=j+q+Y[k]-v,d=dx*dx+dy*dy;if(d<f1){f2=f1;f1=d}else if(d<f2)f2=d}
-      put((y*size+x)*4,Math.sqrt(f1),Math.sqrt(f2))}};
-  const thread=(d,w)=>{const t=Math.max(0,1-d/w);return t*t*(3-2*t)};
-  web(8,(o,a,b)=>{out[o]=255*Math.min(1,.86*thread(b-a,.52)+.14*(1-a))});web(23,(o,a,b)=>{out[o+1]=255*Math.min(1,.8*thread(b-a,.6)+.2*(1-a))});web(5,(o,a)=>{out[o+2]=255*Math.max(0,1-a*1.05);out[o+3]=255});
-  const t=new THREE.DataTexture(out,size,size,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t}

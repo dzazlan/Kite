@@ -5,12 +5,12 @@ const L=16000,ROW=8,{sin,cos,sqrt,min,max,floor,hypot,PI}=Math;
 export function createClouds({R,U,scene,cam,tex,lite}){
   let s=77;const r=()=>(s=s*48271%2147483647)/2147483647,P=[],C=[];
   const rank=[...Array(ROW*ROW).keys()];for(let i=rank.length-1;i>0;i--){const j=floor(r()*(i+1));[rank[i],rank[j]]=[rank[j],rank[i]]}
-  for(let n=0;n<ROW*ROW;n++){const cx=((n%ROW)+.5+(r()-.5)*.85)/ROW*L-L/2,cz=(floor(n/ROW)+.5+(r()-.5)*.85)/ROW*L-L/2,size=r(),rad=360+1000*size**2,high=rad*(.52+.42*r())+110,turn=r()*PI,long=1.05+.4*r(),q=[];
+  for(let n=0;n<ROW*ROW;n++){const cx=((n%ROW)+.5+(r()-.5)*.85)/ROW*L-L/2,cz=(floor(n/ROW)+.5+(r()-.5)*.85)/ROW*L-L/2,size=r(),rad=280+760*size**2.2,high=rad*(.48+.40*r())+80,turn=r()*PI,long=1.05+.4*r(),q=[];
     const put=(a,d,y,w)=>{const x=cos(a)*d*long,z=sin(a)*d/long;q.push([x*cos(turn)-z*sin(turn),y,x*sin(turn)+z*cos(turn),w])};
     const m=11+floor(6*size);for(let i=0;i<m;i++){const w=rad*(.50-.20*i/m)*(.8+.4*r());put(i*2.4+r()*.6,rad*.78*sqrt(i/m),w*.20,w)}      // the wide flat floor
     const towers=2+floor(r()*2.6);for(let t=0;t<towers;t++){const a=r()*PI*2,d=rad*(t?.22+.36*r():.12*r()),top=high*(t?.45+.4*r():1);let y=rad*.16,w=rad*(t?.36:.46);for(let i=0;i<4&&y+w*.8<top;i++){put(a+(r()-.5)*.9,d+(r()-.5)*rad*.22,y+w*.2,w);y+=w*(.55+.25*r());w=max(w*(.72+.18*r()),rad*.24)}for(let i=0;i<2;i++)put(a+(r()-.5)*.8,d+(r()-.5)*w*1.3,top-w*(.8+.5*i),max(w*(.95-.35*i),rad*.20))}
     for(let i=0;i<7;i++){const w=rad*(.14+.16*r()*r());put(r()*PI*2,rad*(.62+.27*r()),w*(.2+.7*r()),w)}      // shreds round the edge
-    q.sort((a,b)=>b[3]-a[3]);C.push({a:P.length/12,n:q.length,cx,cz,rank:(rank[n]+.5)/rank.length});for(const p of q)P.push(...p,cx,cz,rad*1.05,high,(rank[n]+.5)/rank.length,floor(r()*8),r()*PI*2,r())}
+    q.sort((a,b)=>b[3]-a[3]);C.push({a:P.length/12,n:q.length,cx,cz,rank:(rank[n]+.5)/rank.length});const K=1.18;for(const p of q)P.push(...p.map(v=>v*K),cx,cz,rad*1.05*K,high*K,(rank[n]+.5)/rank.length,floor(r()*8),r()*PI*2,r())}
   const N=P.length/12,h=Math.ceil(N/256),D=new Float32Array(768*h*4);D.set(P);const list=new THREE.DataTexture(D,768,h,THREE.RGBAFormat,THREE.FloatType);list.needsUpdate=true;
   const top=new THREE.WebGLRenderTarget(512,512,{minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true,depthBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping});U.tShade.value=top.texture;
   const back=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:false});Object.assign(U,{tList:{value:list},uCount:{value:N},tPuff:{value:tex},tBack:{value:back.texture},uBack:{value:0}});

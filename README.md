@@ -18,7 +18,7 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind.
 - `course.js`: the buoy course. `map.js`: the round map and the map of the atoll. `sound.js`: wind and water, made from noise.
 - `world.js`: puts the riders and the wind into the world. `world/stage.js` gives the riders this world's light, shadows, gusts and wakes.
-- `world/sky.js`: the sky picture that the water and the rider mirror, and the web pattern of the foam, both made when the game starts. `world/lagoon.js`: the height of the lagoon's swell for whoever rides on it, the same sum as `chop()` in `world/shaders.js` (a test compares the two).
+- `world/sky.js`: the sky picture that the rider, his bar and his kite mirror, made when the game starts.
 - `world/`: our own Shaviyani Atoll and what draws it. `world/kitesurfers.js` is the riders, their boards and kites, from Lyzal Air.
 
 Tests: `node --test tests/*.test.mjs`.

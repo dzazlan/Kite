@@ -2,8 +2,7 @@
 // It knows nothing of kites: ../world.js puts the riders into it.
 import * as THREE from './lib/three.module.min.js';
 import {SKY,SEA,LAND,SPRAY,GLARE} from './shaders.js';
-import {createMirror,foamPicture} from './sky.js';
-import {lagoonWave} from './lagoon.js';
+import {createMirror} from './sky.js';
 import {createTrees} from './trees.js';
 import {createRocks} from './rocks.js';
 import {createWake} from './boats.js';
@@ -32,7 +31,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   const [tWaves,tLight,tGround,tCrowns,tClouds]=[...await Promise.all([wavesB,lightB,groundB,crownsB,cloudsB].map(b=>tex(b,{wrap:true})))];
   const v=x=>({value:x}),U={tShape:v(tShape),tLook:v(tLook),tKind:v(tKind),tWaves:v(tWaves),tLight:v(tLight),tGround:v(tGround),tCrowns:v(tCrowns),tClouds:v(tClouds),tShade:v(null),
     uWin:v(LEVELS.map(m=>new THREE.Vector4(0,0,1,1/(N*m)))),uOff:v(LEVELS.map(()=>new THREE.Vector2())),uCam:v(new THREE.Vector3()),uSun:v(new THREE.Vector3(.4,.75,.5)),uSunC:v(new THREE.Vector3()),uZen:v(new THREE.Vector3()),uHor:v(new THREE.Vector3()),uAmb:v(new THREE.Vector3()),
-    uWdir:v(new THREE.Vector2(-1,0)),uTime:v(40),uWind:v(7),uBasin:v(info.basin),uTide:v(0),uExpo:v(1),uCloud:v(new THREE.Vector4(0,0,.3,0)),uInv:v(new THREE.Matrix4()),tWake:v(null),uWakeBox:v(new THREE.Vector3()),uNear:v(new THREE.Vector4(1e9,0,0,0)),uFan:v(new THREE.Vector2(1,0)),uYaw:v(0),tLeaf:v(null),uSwellD:v(new THREE.Vector2(-.94,-.34)),uSwellH:v(1.6),uDrift:v(new THREE.Vector2()),tCoral:v(await tex(coralB,{wrap:true})),tStones:v(await tex(stonesB,{wrap:true})),tFoam:v(foamPicture()),tSky:v(null),tEnv:v(null),uRaw:v(0),tShotA:v(null),tShotB:v(null),uBall:v([]),tTown:v(null),uTown:v(new THREE.Vector4()),
+    uWdir:v(new THREE.Vector2(-1,0)),uTime:v(40),uWind:v(7),uBasin:v(info.basin),uTide:v(0),uExpo:v(1),uCloud:v(new THREE.Vector4(0,0,.3,0)),uInv:v(new THREE.Matrix4()),tWake:v(null),uWakeBox:v(new THREE.Vector3()),uNear:v(new THREE.Vector4(1e9,0,0,0)),uFan:v(new THREE.Vector2(1,0)),uYaw:v(0),tLeaf:v(null),uSwellD:v(new THREE.Vector2(-.94,-.34)),uSwellH:v(1.6),uDrift:v(new THREE.Vector2()),tCoral:v(await tex(coralB,{wrap:true})),tStones:v(await tex(stonesB,{wrap:true})),tSky:v(null),tEnv:v(null),uRaw:v(0),tShotA:v(null),tShotB:v(null),uBall:v([]),tTown:v(null),uTown:v(new THREE.Vector4()),
     uRun:v(new THREE.Vector4(-26925.4-CX,-217341.8-CZ,-26714.6-CX,-218521.4-CZ))};
   const mat=(s,o={})=>new THREE.ShaderMaterial({uniforms:U,vertexShader:s.vert,fragmentShader:s.frag,defines:lite?{LITE:1}:{},...o});
   const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,1,.3,120000);cam.rotation.order='YXZ';
@@ -75,7 +74,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   const sky=createClouds({R,U,scene,cam,tex:await tex(puffsB),lite}),mirror=createMirror({R,U,clouds:c=>sky.only(c)});let fresh=true;
   // ---------- the light of the hour
   const LIGHT=[ // height of the sun in degrees, sun, zenith, horizon, light from the sky, exposure
-    [-2,[.55,.17,.05],[.10,.15,.30],[.80,.42,.24],[.16,.17,.25],2.3],[6,[1.5,.72,.30],[.13,.24,.47],[.98,.68,.45],[.27,.31,.42],1.65],[18,[2.6,1.95,1.32],[.085,.25,.66],[.68,.77,.86],[.36,.47,.66],1.22],[45,[3.5,3.1,2.5],[.014,.074,.34],[.36,.60,.88],[.36,.53,.80],.95],[80,[3.7,3.4,2.9],[.012,.068,.33],[.34,.58,.88],[.38,.56,.85],.91]];
+    [-2,[.55,.17,.05],[.10,.15,.30],[.80,.42,.24],[.16,.17,.25],2.3],[6,[1.5,.72,.30],[.13,.24,.47],[.98,.68,.45],[.27,.31,.42],1.65],[18,[2.6,1.95,1.32],[.085,.25,.66],[.68,.77,.86],[.36,.47,.66],1.22],[45,[3.3,3.0,2.55],[.014,.074,.34],[.36,.60,.88],[.40,.56,.82],.95],[80,[3.5,3.3,2.95],[.012,.068,.33],[.34,.58,.88],[.42,.60,.88],.91]];
   let hourNow=10.5;const setSun=hour=>{hourNow=hour;const t=(hour-12)/12*Math.PI,lat=6.16*Math.PI/180,dec=-.36,sy=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(t),e=Math.cos(dec)*-Math.sin(t),north=Math.cos(lat)*Math.sin(dec)-Math.sin(lat)*Math.cos(dec)*Math.cos(t);
     const el=Math.asin(clamp(sy,-1,1))*57.3;U.uSun.value.set(e,Math.max(sy,.012),-north).normalize();let i=0;while(i<LIGHT.length-2&&el>LIGHT[i+1][0])i++;const a=LIGHT[i],b=LIGHT[i+1],f=clamp((el-a[0])/(b[0]-a[0]),0,1);
     [U.uSunC,U.uZen,U.uHor,U.uAmb].forEach((u,k)=>u.value.set(...a[k+1].map((x,c)=>mix(x,b[k+1][c],f))));U.uExpo.value=mix(a[5],b[5],f);
@@ -91,11 +90,9 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   // of any place, from the finest ring that has it: height, distance to the shore (over 0: land), depth, plants (0 to 1), e metres in from the reef's outer edge, open 0 (inside the ring of the atoll) to 1 (ocean)
   function at(X,Z){const h=map.home;if(h&&X>HB.X0+5&&Z>HB.Z0+5&&X<HB.X0+HB.nx*5-10&&Z<HB.Z0+HB.nz*5-10){const fx=(X-HB.X0)/5-.5,fz=(Z-HB.Z0)/5-.5,i=fx|0,j=fz|0,a=fx-i,b=fz-j,o=j*HB.nx+i,q=f=>mix(mix(f(o),f(o+1),a),mix(f(o+HB.nx),f(o+HB.nx+1),a),b);let y=q(k=>(h.s[k*3]*256+h.s[k*3+1])/65535*70-60);if(y>-58){if(y<0)y*=mix(1,U.uBasin.value/HB.basin,h.m[o*3]/255);return{y,sd:q(k=>h.s[k*3+2]-128),depth:Math.max(0,U.uTide.value-y),veg:h.k[o*3]/60,e:(q(k=>h.k[k*3+2])-100)*2,open:sst(-500,900,X+26700+(Z+218910)*.13)}}}
     for(let l=0;l<3;l++){const m=LEVELS[l],fx=X/m-.5,fz=Z/m-.5,i=Math.floor(fx),j=Math.floor(fz),c=cells[l].get(key(Math.floor(i/CELL),Math.floor(j/CELL)));if(!c)continue;const a=fx-i,b=fz-j,o=(j-c.cj*CELL)*(CELL+1)+i-c.ci*CELL,q=A=>mix(mix(A[o],A[o+1],a),mix(A[o+CELL+1],A[o+CELL+2],a),b),y=q(c.H);return{y,sd:q(c.SD),depth:Math.max(0,U.uTide.value-y),veg:c.veg?c.veg[o]/255:0,e:c.edge?(q(c.edge)-100)*2:y>-12?300:-300,open:c.open?q(c.open)/255:0}}return{y:-60,sd:-128,depth:60,veg:0,e:-300,open:1}}
-  // the lagoon's own swell, as lagoon() of shaders.js spreads it
-  const lagoon=(x,z,g,o)=>{const l=(1-o)*sst(.45,1.5,g.depth)*(1-sst(-48,-8,g.sd))*clamp(U.uWind.value/8,.2,1.25);if(l<.01)return 0;return l*lagoonWave(x,z,U.uTime.value,U.uWdir.value.x,U.uWdir.value.y)};
   // how high the water stands at a place just now, with the swell and the wind's waves as SEA in shaders.js draws them (not the breakers on the reef, nor the few centimetres of a lagoon)
-  const height=(X,Z,g=at(X,Z))=>{const o=(1-sst(-90,45,g.e))*mix(.45,1,g.open),low=lagoon(X-CX,Z-CZ,g,o);if(o<.01)return U.uTide.value+low;const t=U.uTime.value,A=.021*U.uWind.value+.01,G=.64*mix(.08,1,g.open)*U.uSwellH.value/1.6*(1-sst(-190,-60,g.e)),px=X-CX,pz=Z-CZ;let mx=0,mz=0,y=0;
-    for(let n=0;n<2;n++){const x=px-mx*o,z=pz-mz*o;mx=mz=y=0;for(const[wind,a,L,h]of WAVES){const d=(wind?U.uWdir:U.uSwellD).value,c=Math.cos(a),s=Math.sin(a),dx=c*d.x-s*d.y,dz=s*d.x+c*d.y,k=6.2831853/L,p=(dx*x+dz*z)*k-Math.sqrt(9.81*k)*t+L,q=h*(wind?A:G);y+=Math.sin(p)*q;mx+=dx*Math.cos(p)*q*.85;mz+=dz*Math.cos(p)*q*.85}}return U.uTide.value+y*o+low};
+  const height=(X,Z,g=at(X,Z))=>{const o=(1-sst(-90,45,g.e))*mix(.45,1,g.open);if(o<.01)return U.uTide.value;const t=U.uTime.value,A=.021*U.uWind.value+.01,G=.64*mix(.08,1,g.open)*U.uSwellH.value/1.6*(1-sst(-190,-60,g.e)),px=X-CX,pz=Z-CZ;let mx=0,mz=0,y=0;
+    for(let n=0;n<2;n++){const x=px-mx*o,z=pz-mz*o;mx=mz=y=0;for(const[wind,a,L,h]of WAVES){const d=(wind?U.uWdir:U.uSwellD).value,c=Math.cos(a),s=Math.sin(a),dx=c*d.x-s*d.y,dz=s*d.x+c*d.y,k=6.2831853/L,p=(dx*x+dz*z)*k-Math.sqrt(9.81*k)*t+L,q=h*(wind?A:G);y+=Math.sin(p)*q;mx+=dx*Math.cos(p)*q*.85;mz+=dz*Math.cos(p)*q*.85}}return U.uTide.value+y*o};
   // all that is wanted here, before the first picture
   const arrive=async say=>{follow();const all=todo.length;for(let n=0;;n++){let t=performance.now();while(todo.length&&performance.now()-t<40)if(!work())break;say?.(1-todo.length/all);if(!todo.length&&!(map.home&&!extra&&map.near(view.X,view.Z,view.X,view.Z,2600)))break;if(n>1500)break;follow();await new Promise(f=>setTimeout(f,8))}mips();reach()};
   // the whole atoll as a small picture, for the map one flies by
