@@ -5,7 +5,7 @@ const L=16000,ROW=8,{sin,cos,sqrt,min,max,floor,hypot,PI}=Math;
 export function createClouds({R,U,scene,cam,tex,lite}){
   let s=77;const r=()=>(s=s*48271%2147483647)/2147483647,P=[],C=[];
   const rank=[...Array(ROW*ROW).keys()];for(let i=rank.length-1;i>0;i--){const j=floor(r()*(i+1));[rank[i],rank[j]]=[rank[j],rank[i]]}
-  for(let n=0;n<ROW*ROW;n++){const cx=((n%ROW)+.5+(r()-.5)*.85)/ROW*L-L/2,cz=(floor(n/ROW)+.5+(r()-.5)*.85)/ROW*L-L/2,size=r(),rad=280+760*size**2.2,high=rad*(.48+.40*r())+80,turn=r()*PI,long=1.05+.4*r(),q=[];
+  for(let n=0;n<ROW*ROW;n++){const cx=((n%ROW)+.5+(r()-.5)*.85)/ROW*L-L/2,cz=(floor(n/ROW)+.5+(r()-.5)*.85)/ROW*L-L/2,size=r(),rad=360+1000*size**2,high=rad*(.52+.42*r())+110,turn=r()*PI,long=1.05+.4*r(),q=[];
     const put=(a,d,y,w)=>{const x=cos(a)*d*long,z=sin(a)*d/long;q.push([x*cos(turn)-z*sin(turn),y,x*sin(turn)+z*cos(turn),w])};
     const m=11+floor(6*size);for(let i=0;i<m;i++){const w=rad*(.50-.20*i/m)*(.8+.4*r());put(i*2.4+r()*.6,rad*.78*sqrt(i/m),w*.20,w)}      // the wide flat floor
     const towers=2+floor(r()*2.6);for(let t=0;t<towers;t++){const a=r()*PI*2,d=rad*(t?.22+.36*r():.12*r()),top=high*(t?.45+.4*r():1);let y=rad*.16,w=rad*(t?.36:.46);for(let i=0;i<4&&y+w*.8<top;i++){put(a+(r()-.5)*.9,d+(r()-.5)*rad*.22,y+w*.2,w);y+=w*(.55+.25*r());w=max(w*(.72+.18*r()),rad*.24)}for(let i=0;i<2;i++)put(a+(r()-.5)*.8,d+(r()-.5)*w*1.3,top-w*(.8+.5*i),max(w*(.95-.35*i),rad*.20))}
@@ -24,7 +24,7 @@ export function createClouds({R,U,scene,cam,tex,lite}){
     for(const q of C){if(cover<q.rank-.045)continue;const x0=m(q.cx+ox-c.x+L/2)-L/2,z0=m(q.cz+oz-c.z+L/2)-L/2;for(let e=0;e<9;e++){const x=x0+(e%3-1)*L,z=z0+(floor(e/3)-1)*L,far=hypot(x,z);if(far>23500)continue;const n=far>10000?min(q.n,15):q.n;
       for(let i=0;i<n;i++){const o=(q.a+i)*12,d=hypot(x+P[o],1150+P[o+1]-c.y,z+P[o+2]),b=BIN-1-min(BIN-1,floor(d/12.5));key[k]=b;tmp[k++]=q.a+i+e*N;cnt[b+1]++}}}
     for(let i=0;i<BIN;i++)cnt[i+1]+=cnt[i];for(let i=0;i<k;i++)ids.array[cnt[key[i]]++]=tmp[i];g.instanceCount=k;ids.clearUpdateRanges();ids.addUpdateRange(0,k);ids.needsUpdate=true};
-  return{count:N,shadows:()=>{stale=true},
+  return{count:N,shadows:()=>{stale=true},/** the clouds alone, for the picture the sea mirrors */only(c){if(!g.instanceCount)sort();const home=mesh.parent;alone.add(mesh);R.render(alone,c);if(home&&home!==alone)home.add(mesh)},
     render(){const old=R.getClearAlpha();R.getClearColor(clear);R.setClearColor(0,0);
       if(stale){stale=false;wait=0;R.setRenderTarget(top);R.clear();R.render(ts,cam)}
       const p=cam.position;if(--wait<=0||hypot(p.x-was[0],p.y-was[1],p.z-was[2])>120){wait=20;was=[p.x,p.y,p.z];sort()}

@@ -47,6 +47,7 @@
 #stick i{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(from 180deg,var(--go) calc(var(--ten,0)*360deg),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px));pointer-events:none}#stick.full i{background:#25d07d}#stick.full b{background:#8ff0c0}
 #stage.real[data-corner=left] .left-control{margin-left:auto}#stage.real[data-corner=left] .ride-controls{direction:ltr}
 #stage.real .right-control{display:none}#stage.real[data-corner=left] .left-control{position:static}#stage.real[data-corner=right] .left-control{margin-right:auto}
+@container stage (max-height:570px) and (orientation:landscape){.real #barControl{left:50%;transform:translateX(-50%)}}
 /* the drone is for the scenery: only what one needs to ride stays, faintly */
 .drone .map-wrap,.drone .telemetry,.drone #status,.drone .vignette{display:none!important}.drone .ride-controls,.drone .top-actions{opacity:.5}.drone #barControl{opacity:.6}
 .real #barControl{height:170px}

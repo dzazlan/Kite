@@ -1,6 +1,7 @@
 // What world/kitesurfers.js needs from a world, given to it by ours: materials in this world's light, shadows, the wind at a place, the water's height, wakes, and things to run into.
 import * as THREE from './lib/three.module.min.js';
 import {COMMON} from './shaders.js';
+import {ENV} from './sky.js';
 const {sin,cos,abs,hypot}=Math,DATA=name=>new URL('world/data/'+name.split('/').pop(),document.baseURI);
 const WIDE=[3.7,2.7,5,6.6],LONG=[13,9,19,27];   // the moored boats of town.js
 
@@ -9,14 +10,14 @@ const FIGURE=/*glsl*/`varying vec3 P,vN,vO;struct Stuff{vec3 alb;float ao,rough,
 const LIT=/*glsl*/`
   vec3 N=normalize(vN),V=normalize(uCam-P);if(dot(N,V)<0.)N=-N;N=normalize(N+s.bend);float sh_=cloudShade(P.xz),d=dot(N,uSun);
   vec3 c_=s.alb*(uSunC*sh_*max(d,0.)+uAmb*(.60+.40*N.y)*s.ao+vec3(.03,.11,.12)*uSunC*max(.35-N.y*.5,0.)*s.ao)+s.trans*uSunC*sh_*max(-d,0.);
-  float gl=1.-s.rough,nh=max(dot(N,normalize(V+uSun)),0.),fr=pow(1.-max(dot(N,V),0.),5.);c_+=uSunC*sh_*pow(nh,mix(8.,160.,gl*gl))*mix(.02,.9,gl*gl)*step(0.,d)+air(reflect(-V,N))*(s.spec+(1.-s.spec)*fr*gl)*.8;
+  float gl=1.-s.rough,nh=max(dot(N,normalize(V+uSun)),0.),fr=pow(1.-max(dot(N,V),0.),5.);c_+=uSunC*sh_*pow(nh,mix(8.,160.,gl*gl))*mix(.02,.9,gl*gl)*step(0.,d)+shine(reflect(-V,N),clamp(s.rough,.05,1.))*(s.spec+(1.-s.spec)*fr*gl)*.8;
   gl_FragColor=vec4(finish(haze(c_,P)),1.);`;
 
 export function createStage(world){
   const U=world.U,wind={from:Math.PI/3,ms:7,gust:.24},time={now:0},movers=new Map(),deck=new THREE.Vector2();let turn=0;
   const std=({double,uniforms={},vhead='',vobj='',vtx='',fhead='',srf=''})=>{const all={...U,...uniforms,uSea:{value:0}},side=double?THREE.DoubleSide:THREE.FrontSide,
       vert=end=>`${COMMON}${vhead}${end?'uniform float uSea;varying float vHigh;':FIGURE}void main(){vec3 p=position,n=normal;${end?'':'vO=p;'}${vobj}${end?'':vtx}vec4 w=modelMatrix*vec4(p,1.);${end||'P=w.xyz;vN=mat3(modelMatrix)*n;'}gl_Position=projectionMatrix*viewMatrix*w;}`;
-    const m=new THREE.ShaderMaterial({uniforms:all,side,vertexShader:vert(''),fragmentShader:'#define FRAG\n'+COMMON+fhead+FIGURE+`void main(){Stuff s;s.alb=vec3(.5);s.ao=1.;s.rough=.5;s.spec=.04;s.trans=s.bend=vec3(0.);${srf}${LIT}}`});
+    const m=new THREE.ShaderMaterial({uniforms:all,side,defines:ENV.defines,vertexShader:vert(''),fragmentShader:'#define FRAG\n'+COMMON+ENV.glsl+fhead+FIGURE+`void main(){Stuff s;s.alb=vec3(.5);s.ao=1.;s.rough=.5;s.spec=.04;s.trans=s.bend=vec3(0.);${srf}${LIT}}`});
     // his shadow: the same figure laid flat on the water along the sun's rays, once for every dot of the picture
     m.userData.shade=new THREE.ShaderMaterial({uniforms:all,side:THREE.DoubleSide,vertexShader:vert('float up=max(w.y-uSea,0.);vHigh=up;w.xz-=uSun.xz/max(uSun.y,.2)*up;w.y=uSea+.05;'),
       fragmentShader:`precision highp float;uniform vec3 uSun;varying float vHigh;void main(){gl_FragColor=vec4(mix(vec3(1.),mix(vec3(.56,.64,.70),vec3(.84,.88,.90),smoothstep(4.,18.,vHigh)),smoothstep(.05,.2,uSun.y)),1.);}`,
@@ -28,7 +29,7 @@ export function createStage(world){
     chart:{at:(X,Z,q={})=>{const g=world.at(X,Z);q.sd=g.sd;q.depth=g.depth;q.calm=calm(g);return q},need:async()=>{}},
     m:{sky:{wind:(X,Y,Z,v)=>{const w=windAt(X,Z);return v.set(-sin(w.from)*w.ms,0,cos(w.from)*w.ms)}},
       sea:{height:(X,Z)=>world.height(X,Z),
-        wake:({X,Z,hdg,spd,id})=>{const k=id.split('_')[0];let m=movers.get(k);if(!m)movers.set(k,m={len:2.2,wid:.85,push:.2});Object.assign(m,{X,Z,hdg,vx:sin(hdg)*spd,vz:-cos(hdg)*spd,turn});world.movers.add(m)}},
+        wake:({X,Z,hdg,spd,id,push=.8})=>{const k=id.split('_')[0];let m=movers.get(k);if(!m)movers.set(k,m={len:2.2,wid:.85,push:.2});Object.assign(m,{X,Z,push:.25*push,wid:.8+.2*push,hdg,vx:sin(hdg)*spd,vz:-cos(hdg)*spd,turn});world.movers.add(m)}},
       isles:{hit:(X,Y,Z)=>Y<4&&world.boats.some(([x,z,a,k,size])=>{const dx=X-x,dz=Z-z;if(abs(dx)>18||abs(dz)>18)return false;const c=cos(a),s=sin(a);return abs(c*dx+s*dz)<WIDE[k]*size/2+.5&&abs(c*dz-s*dx)<LONG[k]*size/2+.4})}}};
   // Inside the ring of the atoll, or well behind the reef, one can ride; out where the ocean breaks one cannot
   function calm(g){return g.open<.5||g.e>150}
