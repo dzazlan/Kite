@@ -108,7 +108,7 @@ const LOOK=/*glsl*/`{vec3 o=vO,c;float k=floor(vM+.5),px=length(fwidth(o)),fine=
   s.alb=c;if(!gl_FrontFacing)s.alb*=.4;}`;
 
 /** what kitesurfers.js needs: draw(ski, dt, inside) every picture, hide() */
-export function createJet(ctx,{hero,uB,sheet,drop,bead,burst}){const G=buildJet(),o3=ctx.org,j=hero.userData.H.joints,BD=bind(j);
+export function createJet(ctx,{hero,uB,sheet,drop,bead,burst}){const G=buildJet(),o3=ctx.org,j=hero.joints,BD=bind(j);
   const mesh=(q,name)=>{const g=new THREE.BufferGeometry(),A=(k,a,n)=>g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(a),n));A('position',q.P,3);A('normal',q.N,3);A('aM',q.M,1);g.setIndex(q.I);
     const m=new THREE.Mesh(g,ctx.std({double:true,uniforms:{tPrint:{value:PR}},vhead:'attribute float aM;varying float vM;varying vec3 vR;',vobj:'vM=aM;vR=n;',fhead:'uniform sampler2D tPrint;varying float vM;varying vec3 vR;float wide_(float z){return z>.35?.60*(1.-pow(clamp((z-.35)/1.32,0.,1.),2.3)*.93):.60;}',srf:LOOK}));m.name=name;m.frustumCulled=false;m.matrixAutoUpdate=false;m.visible=false;ctx.scene.add(m);ctx.flag(m,{cast:true});return m},PR=print(),body=mesh(G.body,'Kite_jet'),bar=mesh(G.bar,'Kite_jetbar');
   // the screen: speed as large figures, and how much gas
@@ -122,8 +122,8 @@ export function createJet(ctx,{hero,uB,sheet,drop,bead,burst}){const G=buildJet(
     // he stands up a little in the air and when it lands hard, bends down at speed, leans into the turn and looks where it goes
     near('steer',clamp(s.steer,-1,1)*.36,14,dt);near('lean',clamp(s.turn*v*.060,-.75,.75)*(inside?.3:1),6,dt);near('fore',.25+.35*plane+.25*s.gas*(1-plane),3,dt);near('rise',s.air>.08?.75:s.slam>.3?.05:.16*plane*(.6+.4*sin(ctx.time*7.3)),s.air>.08?7:10,dt);near('look',clamp(s.turn*.75,-.8,.8),4,dt);
     const pose=sit(j,st,BD);for(const[k,R,a,b]of pose.bones){const p=mul(R,a);for(let i=0;i<3;i++)uB[k*3+i].set(R[0][i],R[1][i],R[2][i],b[i]-p[i])}
-    for(const m of parts){m.visible=true;m.material.uniforms.uSea.value=sea}hero.visible=true;const U=hero.material.uniforms;U.uSea.value=sea;U.uIn.value=inside?1:0;U.uJet.value=1;
-    to(body,F,at);to(hero,F,at);const B=barOf(st.steer);to(bar,wrapX(F,B),add(at,mul(F,PLACE.column)));const T=[[-1,0,0],[0,cos(.62),sin(.62)],[0,sin(.62),-cos(.62)]];to(dash,wrapX(F,T),add(at,mul(F,[0,1.018,.512])));if((late-=dt)<0){late=.12;paint(s.speed,s.gas)}
+    for(const m of parts){m.visible=true;m.material.uniforms.uSea.value=sea}hero.visible=true;hero.look({ground:sea,inside,harness:false});
+    to(body,F,at);to(hero.mesh,F,at);const B=barOf(st.steer);to(bar,wrapX(F,B),add(at,mul(F,PLACE.column)));const T=[[-1,0,0],[0,cos(.62),sin(.62)],[0,sin(.62),-cos(.62)]];to(dash,wrapX(F,T),add(at,mul(F,[0,1.018,.512])));if((late-=dt)<0){late=.12;paint(s.speed,s.gas)}
     const u=uB,e=k=>u[k].y*1.70+u[k].z*.10+u[k].w,eye=mul(F,[e(12),e(13),e(14)]);s.eye=[s.X+eye[0],s.y+eye[1],s.Z+eye[2]];s.gap=pose.gap;
     if(!dt)return;
     // ---------- water
