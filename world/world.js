@@ -97,10 +97,13 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   // the whole atoll as a small picture, for the map one flies by
   const chart=()=>map.chart();
   // ---------- size of the picture follows how fast the device is
-  let scale=1,slow=0,fast=0;const size=()=>{const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,d=Math.min(devicePixelRatio||1,2,Math.sqrt(maxPixels*share/(w*h)))*scale;R.setPixelRatio(d);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};size();
-  // 60 pictures a second is the aim. every two seconds: too slow, so a coarser picture; if that does not help, the device is held back by something else (battery saving) and gets its sharpness back
-  let sum=0,num=0,before=0,tries=0,fixed=false,good=0;const pace=dt=>{if(dt>.2)return;sum+=dt;if(++num<90)return;const ms=sum/num*1000;sum=num=0;if(fixed)return;
-    if(ms>18.2){good=0;if(before&&ms>before*.95&&++tries>=2){scale=Math.min(1,scale/.72);fixed=true;size();return}before=ms;if(scale>.5){scale=Math.max(.5,scale*.85);size()}}else{before=0;tries=0;if(++good>8&&scale<1&&ms<16.9){scale=Math.min(1,scale*1.06);good=0;size()}}};
+  let scale=1;const size=()=>{const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,d=Math.min(devicePixelRatio||1,2,Math.sqrt(maxPixels*share/(w*h)))*scale;R.setPixelRatio(d);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};size();
+  // 60 pictures a second is the aim. Too slow: a coarser picture, step by step. If that does not help or is not enough, every second one is left out: 30 a second at even steps look calm, 40 at uneven ones
+  // stutter. Then the picture may be sharper again. half: draw only every second time
+  let sum=0,num=0,before=0,tries=0,good=0,most=1,half=false,rate=60;const sized=k=>{scale=k;size()};const pace=dt=>{if(dt>.2)return;sum+=dt;if(++num<60)return;const ms=sum/num*1000;sum=num=0;rate=1000/ms;
+    if(half){if(ms>38&&scale>.5)sized(Math.max(.5,scale*.88));return}
+    if(ms>18.4){good=0;if(before&&ms>before*.95&&++tries>=2||scale<=.62){half=true;sized(Math.min(1,scale*1.3));return}before=ms;most=scale=Math.max(.62,scale*.86);size()}
+    else{before=tries=0;if(++good>12&&scale<most&&ms<16.9){good=0;sized(Math.min(most,scale*1.05))}}};
   const advance=dt=>wake.step(dt,[...movers].map(m=>({...m,x:m.X-CX,z:m.Z-CZ})),cam.position);
   const inv=new THREE.Matrix4(),rot=new THREE.Matrix4();
   const render=dt=>{follow();U.uTime.value=(U.uTime.value+dt)%7200;U.uDrift.value.addScaledVector(U.uWdir.value,U.uWind.value*dt);cam.position.set(view.X-CX,view.Y,view.Z-CZ);cam.rotation.set(view.pitch,-view.yaw,view.roll||0);const near=view.near||clamp(view.Y*.12,.12,20);if(cam.fov!==view.fov||cam.near!==near){cam.fov=view.fov;cam.near=near;cam.updateProjectionMatrix()}
@@ -111,4 +114,4 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   setClouds(.3);setWind({from:Math.PI/3,ms:7});
   return{look,at,height,
     /** how many dots the picture may have, against the usual 1 */
-    sharpness(k){share=k;scale=1;fixed=false;size()},get boats(){return boats},cam,advance,scene,movers,trees,origin:{X:CX,Z:CZ},setWind,setSun,setBasin:m=>{U.uBasin.value=m},setSwell,setTide:m=>{U.uTide.value=m},get tide(){return U.uTide.value},setClouds,render,size,pace,view,U,renderer:R,arrive,chart,bounds:{X0:O.X0,Z0:O.Z0,X1:O.X0+O.nx*O.mpp,Z1:O.Z0+O.nz*O.mpp},lite,stats:()=>({lite,tris,scale,calls:R.info.render.calls,trees:trees.count,rocks:rocks.count,todo:todo.length,win:U.uWin.value.map(w=>Math.round(w.z)),...map.stats(),geo:R.info.memory.geometries})}}
+    sharpness(k){share=k;most=scale=1;half=false;before=tries=good=sum=num=0;size()},get half(){return half},speed:()=>({rate,scale,half,dots:[canvas.width,canvas.height]}),get boats(){return boats},cam,advance,scene,movers,trees,origin:{X:CX,Z:CZ},setWind,setSun,setBasin:m=>{U.uBasin.value=m},setSwell,setTide:m=>{U.uTide.value=m},get tide(){return U.uTide.value},setClouds,render,size,pace,view,U,renderer:R,arrive,chart,bounds:{X0:O.X0,Z0:O.Z0,X1:O.X0+O.nx*O.mpp,Z1:O.Z0+O.nz*O.mpp},lite,stats:()=>({lite,tris,scale,calls:R.info.render.calls,trees:trees.count,rocks:rocks.count,todo:todo.length,win:U.uWin.value.map(w=>Math.round(w.z)),...map.stats(),geo:R.info.memory.geometries})}}

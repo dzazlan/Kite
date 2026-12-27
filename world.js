@@ -23,10 +23,11 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{}}
     /** how high the water stands at a place just now */
     height:land.height,
     /** the whole atoll from above as a small picture */
-    chart:land.chart,size:land.size,pace:land.pace,stats:land.stats,renderer:land.renderer,get time(){return stage.ctx.time},
+    chart:land.chart,size:land.size,pace:land.pace,speed:land.speed,get half(){return land.half},stats:land.stats,renderer:land.renderer,get time(){return stage.ctx.time},
     /** the wind of a day: from in radians, ms in m/s as it is over the water. Sea, clouds and kitesurfers follow it */
     setWind({from,ms,gust=.24}){Object.assign(stage.wind,{from,ms,gust});land.setWind({from,ms});
       const west=clamp(.5-Math.sin(from)*.7,0,1);land.setClouds(.42+.2*west);land.setSwell({from:(110+30*west)/57.29578,m:1.6+.4*west});kites.reset()},   // the south-west monsoon brings more clouds; the swell comes from the south-east all year
     /** after a jump to another place: waits for the islands there */
     arrive:land.arrive,
-    render(dt){dt=clamp(dt,0,.05);stage.before(dt);kites(dt);stage.after(kites);land.render(dt)}}}
+    /** moves the kitesurfers on; then the camera can be put where they are now, and render draws it */
+    step(dt){stage.before(dt=clamp(dt,0,.05));kites(dt);stage.after(kites)},render(dt){land.render(clamp(dt,0,.05))}}}

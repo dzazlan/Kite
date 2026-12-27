@@ -135,7 +135,7 @@ gl_FragColor=vec4(finish(haze(c,vP)),vL.x*.62);}`,blending:THREE.CustomBlending,
   }else if(r.mode==='sit'){ut=0;acc=2;Kth=.12*sin(r.ph*.4);Kph=1.33;lean=1.02;hp=.60;edge=.75;face=0;look=sin(r.ph*.23)*.9;if(!storm&&r.t>3){r.side=rnd()<.5?-1:1;plan(r);r.mode='off';r.t=0}}
   // speed along the board, and the board's turning
   const a=acc*(abs(ut)>abs(r.u)?1:1);r.u+=clamp((ut-r.u)*a,-6.5,3.4+0*a>0?6.5:6.5)*min(1,dt)*(r.air?1:1);
-  const ot=clamp((r.mode==='turn'&&!r.me?r.offT+r.side*-.30*sst(0,1,r.t):r.offT)+(r.offN||0),r.me?-1.35:-.85,.85),od=clamp((ot-r.off)*1.5,r.me?-1.1:-.62,r.me?1.1:.62);r.od=(r.od||0)+(od-(r.od||0))*min(1,dt*3);if(!r.air)r.off+=r.od*dt;
+  const ot=clamp((r.mode==='turn'&&!r.me?r.offT+r.side*-.30*sst(0,1,r.t):r.offT)+(r.offN||0),r.me?-1.35:-.85,.85),od=clamp((ot-r.off)*(r.me?3.4:1.5),r.me?-1.9:-.62,r.me?1.9:.62);r.od=(r.od||0)+(od-(r.od||0))*min(1,dt*(r.me?9:3));if(!r.air)r.off+=r.od*dt;
   const ax=axis(r),rt=dirOf(ax);r.X+=rt[0]*r.u*dt;r.Z+=rt[2]*r.u*dt;r.vx=rt[0]*r.u;r.vz=rt[2]*r.u;
   // carving: the board banks into the turn, the body with it
   const cv=r.od*r.u*.055;edge+=clamp(-cv*sign(1),-.25,.25);lean+=clamp(abs(cv)*.6,0,.14);
@@ -145,14 +145,14 @@ gl_FragColor=vec4(finish(haze(c,vP)),vL.x*.62);}`,blending:THREE.CustomBlending,
   else{const chop=(sin(r.ph*7.3+r.i)*.5+sin(r.ph*11.9)*.3+sin(r.ph*4.1)*.6)*.016*clamp(vh/6),yt=r.mode==='wipe'?sea-.85+.5*sst(.7,1.6,r.t):r.mode==='sit'?sea-.40-.36*(r.swim||0):sea+mix(-.36,pl,sst(.3,3.4,vh))+chop;r.y+=(yt-r.y)*min(1,dt*(r.mode==='sit'?2.5:vh<3.4?5:9));r.pt=.06+.10*(1-clamp(vh/6))+chop*1.6}
   // knees take up the landing and the chop
   r.sq+=(-r.squat*70-r.sq*9)*dt;r.squat+=r.sq*dt;
-  const e=(k,v,s)=>{r[k]+=(v-r[k])*min(1,dt*s)};e('lean',lean,3.2);e('hp',hp+.018*sin(r.ph*6.1)*clamp(vh/6),5);e('edge',edge,4);e('face',face,2.2);e('look',look,3.2);if(r.me){const tug=.035*sin(r.ph*9.1)*sin(r.ph*2.3)*clamp(r.E??1,0,1.5);r.steer+=(steer+tug-r.steer)*min(1,dt*20);if(r.in.off)r.offS=r.in.off;else if(r.free<.05)r.offS=null}else e('steer',steer+.10*s1,4);e('free',free,r.me?6:3);e('grab',grab,7);e('pitch',r.air?.20*r.side*sin(min(PI,r.t*1.9)):r.side*(r.pt||0),6);e('roll',r.air?r.tw*sin(min(PI,r.t*1.6)):0,4);
+  const e=(k,v,s)=>{r[k]+=(v-r[k])*min(1,dt*s)};e('lean',lean,r.me?7:3.2);e('hp',hp+.018*sin(r.ph*6.1)*clamp(vh/6),5);e('edge',edge,r.me?8:4);e('face',face,2.2);e('look',look,3.2);if(r.me){const tug=.035*sin(r.ph*9.1)*sin(r.ph*2.3)*clamp(r.E??1,0,1.5);r.steer+=(steer+tug-r.steer)*min(1,dt*20);if(r.in.off)r.offS=r.in.off;else if(r.free<.05)r.offS=null}else e('steer',steer+.10*s1,4);e('free',free,r.me?6:3);e('grab',grab,7);e('pitch',r.air?.20*r.side*sin(min(PI,r.t*1.9)):r.side*(r.pt||0),6);e('roll',r.air?r.tw*sin(min(PI,r.t*1.6)):0,4);
   // the kite: moves over a ball round the bar, pulled to where it should be, no faster than kites fly
   const kh=wdir+Kth,T=[sin(kh)*cos(Kph),sin(Kph),-cos(kh)*cos(Kph)];if(!r.D){r.D=T;r.kf=[0,1,0]}
   if(r.me&&r.KD){const q=min(1,dt*14),D=unit(lerp3(r.D,r.KD,q));for(let i=0;i<3;i++)r.Dv[i]+=((D[i]-r.D[i])/max(dt,1e-3)-r.Dv[i])*min(1,dt*10);r.D=D;r.kf=unit(lerp3(r.kf,r.KF,q));r.kf=unit(add(r.kf,D,-dot(r.kf,D)))}
   else{const d=sub(T,r.D),want=d.map(v=>v*(r.kv>2?7:2.1)),l=len(want),m=r.kv||1.05;if(l>m)for(let i=0;i<3;i++)want[i]*=m/l;for(let i=0;i<3;i++){r.Dv[i]+=(want[i]-r.Dv[i])*min(1,dt*(r.kv>2?10:3.2));r.D[i]+=r.Dv[i]*dt}r.D=unit(r.D);if(r.D[1]<(r.low??.16)){r.D[1]=r.low??.16;r.D=unit(r.D)}
    const sd=dot(r.D,dirOf(wdir+PI/2)),up=add([0,1,0],r.D,-r.D[1]),out=dirOf(wdir+PI/2),o=add(out,r.D,-dot(out,r.D)),rest=unit(add(unit(add(up,[0,1e-3,0])),unit(o),clamp(sd*1.5,-1,1)*.75)),sp=len(r.Dv),f=r.me&&r.KF||unit(lerp3(rest,sp>1e-3?unit(r.Dv):rest,sst(.12,.75,sp)*.85));r.kf=unit(lerp3(r.kf,f,min(1,dt*3.4)));r.kf=unit(add(r.kf,r.D,-dot(r.kf,r.D)))}
   // spray off the edge that is dug in, more when it bites
-  if(!r.air&&vh>2.6){r.em+=dt*(16+vh*5.5)*(r.mode==='turn'?1.7:1)*(r.me?.35+1.5*(r.edg??.45):1);const up=dirOf(wdir+PI);while(r.em>1){r.em-=1;const q=rnd()*.8-.15,b=sign(r.u);drop([r.X+rt[0]*q*b*-.6+up[0]*.16,.03+r.y*.5,r.Z+rt[2]*q*b*-.6+up[2]*.16],[r.vx*(.30+rnd()*.25)+up[0]*(.5+rnd()*1.7),.7+rnd()*1.5+edge*1.2,r.vz*(.30+rnd()*.25)+up[2]*(.5+rnd()*1.7)],.10+rnd()*.22)}}
+  if(!r.air&&vh>2.6){r.em+=dt*(16+vh*5.5)*(r.mode==='turn'?1.7:1)*(r.me?.35+1.5*(r.edg??.45)+2.4*max(0,r.lb||0)+1.2*min(1.5,abs(r.od||0)):1);const lb=r.me?max(0,r.lb||0):0;const up=dirOf(wdir+PI);while(r.em>1){r.em-=1;const q=rnd()*.8-.15,b=sign(r.u);drop([r.X+rt[0]*q*b*-.6+up[0]*.16,.03+r.y*.5,r.Z+rt[2]*q*b*-.6+up[2]*.16],[r.vx*(.30+rnd()*.25)-up[0]*lb*(.6+rnd()*2.6)+up[0]*(.5+rnd()*1.7),.7+rnd()*1.5+edge*1.2+lb*rnd()*1.6,r.vz*(.30+rnd()*.25)-up[2]*lb*(.6+rnd()*2.6)+up[2]*(.5+rnd()*1.7)],.10+rnd()*(.22+.12*lb))}}
   if(!r.air&&vh>.8)ctx.m.sea?.wake?.({X:r.X-rt[0]*sign(r.u)*.5,Z:r.Z-rt[2]*sign(r.u)*.5,hdg:vel,spd:vh*.9,width:.62,id:'kite'+r.i+'_'+r.n%2+(r.hops||0)%2});if(r.mode==='air'&&!r.was)r.hops=(r.hops||0)+1;r.was=r.mode==='air'};
 
  // ---------- the body: from the numbers above to nineteen bones

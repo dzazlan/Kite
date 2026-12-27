@@ -39,15 +39,20 @@
 @keyframes ring{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.35);opacity:.25}}
 @media (prefers-reduced-motion:reduce){#boardMark i{animation:none}}
 #stage.real #toast{left:50%;right:auto;top:calc(var(--st,0px) + 132px);bottom:auto;transform:translateX(-50%);text-align:center;width:max-content;max-width:88%}
-/* the pad for the feet, and the wind window to learn by */
-#footPad{display:none;position:absolute;right:max(0px,var(--sr));bottom:0;width:66px;height:178px;border-radius:33px;background:#0a2536a6;border:1px solid #ffffff40;touch-action:none;pointer-events:auto;overflow:hidden;cursor:ns-resize}
-.real #footPad{display:block}#footPad span{position:absolute;left:0;right:0;text-align:center;font-size:9px;font-weight:800;letter-spacing:.6px;color:#fff;pointer-events:none}#footPad span:first-of-type{top:12px}#footPad span:last-of-type{bottom:12px}
-#footPad b{position:absolute;left:9px;right:9px;height:46px;top:calc(50% - 23px);border-radius:23px;background:#fff;opacity:.88;transform:translateY(calc(var(--y,0)*-44px));transition:transform .09s;pointer-events:none}#footPad.on b{opacity:1}
-#footPad .load{position:absolute;left:0;right:0;bottom:0;height:calc(var(--ten,0)*100%);background:var(--go);opacity:.75;pointer-events:none}#footPad.full .load{background:#0f9d58;opacity:.95}
-#dome{position:absolute;left:max(12px,var(--sl));top:calc(max(14px,var(--st)) + 84px);width:176px;height:88px;pointer-events:none}#dome[hidden]{display:none}#stage[data-hud=none] #dome{display:none}
+/* the stick for the board: a thin ring one sees through, small, in the corner of one's choice */
+#stick{display:none;position:absolute;left:max(2px,var(--sl));bottom:2px;width:92px;height:92px;border-radius:50%;border:1px solid #ffffff8c;background:#0a253626;touch-action:none;pointer-events:auto;cursor:grab}
+.real #stick{display:block}#stick::before{content:"";position:absolute;inset:-20px}#stage[data-corner=right] #stick{left:auto;right:max(2px,var(--sr))}
+#stick svg{position:absolute;inset:0;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8;pointer-events:none}
+#stick b{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px;border-radius:50%;background:#e8eef1;border:1px solid #fff;opacity:.78;transform:translate(calc(var(--x,0)*30px),calc(var(--y,0)*30px));pointer-events:none}#stick.on b{opacity:1}
+#stick i{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(from 180deg,var(--go) calc(var(--ten,0)*360deg),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px));pointer-events:none}#stick.full i{background:#25d07d}#stick.full b{background:#8ff0c0}
+#stage.real[data-corner=left] .left-control{margin-left:auto}#stage.real[data-corner=left] .ride-controls{direction:ltr}
+#stage.real .right-control{display:none}#stage.real[data-corner=left] .left-control{position:static}#stage.real[data-corner=right] .left-control{margin-right:auto}
+/* the drone is for the scenery: only what one needs to ride stays, faintly */
+.drone .map-wrap,.drone .telemetry,.drone #status,.drone .vignette{display:none!important}.drone .ride-controls,.drone .top-actions{opacity:.5}.drone #barControl{opacity:.6}
 .real #barControl{height:170px}
-@container stage (max-width:700px){#hud .status{white-space:nowrap}.ride .map-wrap{width:80px;height:80px}#dome{width:172px;height:86px;top:calc(max(14px,var(--st)) + 108px)}#stage.real #toast{top:calc(var(--st,0px) + 208px)}}
-@container stage (max-height:570px) and (orientation:landscape){#footPad{height:150px;width:60px}}
+/* the dial: map, kite and pull in one, drawn by map.js */
+#hud .map-wrap{width:148px;height:148px;background:none;box-shadow:none;backdrop-filter:none;border:0;border-radius:50%}
+@container stage (max-width:700px){#hud .status{white-space:nowrap;left:max(16px,var(--sl));top:calc(max(14px,var(--st)) + 86px);transform:none}#hud .map-wrap{width:128px;height:128px;right:6px;top:calc(max(14px,var(--st)) + 48px)}#stage.real #toast{top:calc(max(14px,var(--st)) + 190px)}}
+@container stage (max-height:570px) and (orientation:landscape){#hud .map-wrap{width:112px;height:112px}#stick{width:84px;height:84px}}
 /* only the bar itself on the screen, and a map one sees the water through */
 .real .bar-lines,.real .bar-guide{display:none}.real .bar-joystick{opacity:.86;box-shadow:0 3px 9px #0012194d}
-.real .map-wrap{background:none;box-shadow:none;backdrop-filter:none;border-color:#ffffff80}.real .map-wrap canvas{opacity:.74}
