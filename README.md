@@ -6,7 +6,8 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 
 ## What is where
 
-- `index.html`, `style.css`, `main.js`: the menu, the controls, camera and points, and a free flight over the atoll. The look is that of Lyzal Air 10.22.0.
+- `loading.js`: the loading screen, which starts before the world's files have arrived.
+- `index.html`, `style.css`, `main.js`: the main menu, the controls, camera and points, and a free flight over the atoll. The look is that of Lyzal Air 10.22.0.
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind. Test: `node --test tests/wind.test.mjs`.
 - `rider.js`: the rules of the player's riding: what the wind and the kite do to him, jumps, tricks, crashes, and the kite in the water. No drawing in it. Test: `node --test tests/rider.test.mjs`.
 - `sound.js`: wind and water, made from noise.

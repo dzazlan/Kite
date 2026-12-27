@@ -29,9 +29,19 @@
 <div id="chart" hidden><canvas role="img" aria-label="Map of Shaviyani Atoll with your place on it"></canvas><button type="button">CLOSE</button></div>
 <button id="back" type="button" hidden>MENU</button>
 
-<section id="menu" hidden aria-labelledby="name">
-  <div>
-    <h1 id="name">Shaviyani Atoll</h1>
+<section id="menu" hidden aria-label="Main menu">
+  <div class="page" id="home">
+    <h1>KITE</h1>
+    <p class="sub">Shaviyani Atoll, Maldives</p>
+    <p id="records" hidden></p>
+    <button id="resume" class="main" type="button" hidden>Keep riding</button>
+    <button id="go" class="main" type="button">Ride</button>
+    <button data-page="day" type="button">Wind and kite<small id="today"></small></button>
+    <div class="two"><button data-page="how" type="button">How to ride</button><button data-page="set" type="button">Settings</button></div>
+    <button id="look" type="button">Fly around the atoll</button>
+  </div>
+  <div class="page" id="day" hidden>
+    <h2>Wind and kite</h2>
     <label>Month <select id="month"></select></label>
     <fieldset><legend>Wind</legend>
       <label><input type="radio" name="strength" value="light"> Light</label>
@@ -39,18 +49,37 @@
       <label><input type="radio" name="strength" value="strong"> Strong</label></fieldset>
     <label>Kite <select id="size"><option value="auto">Right one for the wind</option></select></label>
     <p id="forecast"></p>
-    <button id="go" type="button">Ride</button>
-    <div class="two"><button id="resume" type="button" hidden>Keep riding</button><button id="look" type="button">Fly around the atoll</button></div>
+    <button id="go2" class="main" type="button">Ride in this wind</button>
+    <button data-page="home" type="button">Back</button>
+  </div>
+  <div class="page" id="how" hidden>
+    <h2>How to ride</h2>
+    <p>Push the stick left or right to ride. Hold JUMP while the kite climbs and let go when the button says so. Speed, wind and good timing make height.</p>
+    <p>In the air every trick takes its time: a flip about 1.3 seconds, a kite loop and board off longer. Come down too early and you crash. Before landing, push the stick the way you ride to dive the kite and land softly.</p>
+    <p>After a hard crash the kite lies in the water. Hold the stick to one side and it climbs again.</p>
+    <p>To go against the wind, zigzag: right and back, then left and back. Behind an island the wind is weaker.</p>
+    <p class="keys">Keys: arrows or A, D, W, S to ride, Space to jump, 1 to 7 for tricks, Q and E for the kite's power, Esc for the menu.</p>
+    <button data-page="home" type="button">Back</button>
+  </div>
+  <div class="page" id="set" hidden>
+    <h2>Settings</h2>
     <label class="tick"><input type="checkbox" id="easy" checked> <span>Kite assist<small>Turns back before the beach, lets the bar out in gusts, dives the kite for landings and gets it out of the water</small></span></label>
-    <details><summary>How to ride</summary>
-      <p>Push the stick left or right to ride. Hold JUMP while the kite climbs and let go when the button says so. Speed, wind and good timing make height.</p>
-      <p>In the air every trick takes its time: a flip about 1.3 seconds, a kite loop and board off longer. Come down too early and you crash. Before landing, push the stick the way you ride to dive the kite and land softly.</p>
-      <p>After a hard crash the kite lies in the water. Hold the stick to one side and it climbs again.</p>
-      <p>To go against the wind, zigzag: right and back, then left and back. Behind an island the wind is weaker.</p>
-      <p>Keys: arrows or A, D, W, S to ride, Space to jump, 1 to 7 for tricks, Q and E for the kite's power, Esc for the menu.</p></details>
+    <label class="tick"><input type="checkbox" id="snd" checked> <span>Sound<small>Wind and water</small></span></label>
+    <button data-page="home" type="button">Back</button>
   </div>
 </section>
-<div id="load" role="status">Loading Shaviyani Atoll</div>
+
+<!-- the kite climbs from the water to straight overhead as the world loads; data-bytes: the size of all that is loaded, unpacked, as measured in a browser; about right is enough -->
+<div id="load" data-bytes="6900000">
+  <p class="name">KITE</p>
+  <svg viewBox="0 0 400 210" aria-hidden="true">
+    <path class="way" d="M20 210A180 180 0 0 1 380 210"/><path class="done" pathLength="180" d="M20 210A180 180 0 0 1 380 210"/>
+    <g class="kite"><path class="line" d="M174 45L198 188M226 45L202 188"/><path class="wing" d="M170 48Q176 18 200 16Q224 18 230 48Q216 32 200 32Q184 32 170 48Z"/><path class="stripe" d="M190 17Q200 15 210 17L208 32Q200 31 192 32Z"/></g>
+    <g class="man"><circle cx="200" cy="180" r="5"/><path d="M200 186L197 198L190 206M197 198L206 206M200 188L201 179"/><path class="board" d="M182 209L214 206"/></g>
+  </svg>
+  <div class="under"><p id="stage" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><span>Loading</span> <b>0%</b></p><p id="tip"></p><button id="again" type="button" hidden>Try again</button></div>
+</div>
+<script src="loading.js"></script>
 <script type="module" src="main.js"></script>
 </body>
 </html>
