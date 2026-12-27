@@ -26,7 +26,8 @@ export function createRules(t){
   function pilot(r,dt,gust,vh,vel,o){fresh(r);
     const I=r.in,easy=r.easy,[to,wind]=t.wind(),want=abs(I.x)>.22?sign(I.x):0;r.speed=vh;
     // ---------- the kite's pull. With help the bar goes out by itself in a gust
-    let E=pullOf(wind,r.size,clamp(I.pow));if(easy)E=min(E,max(1.3,.4*pullOf(wind,r.size,.6)));if(r.kd)E=0;r.E=E;
+    let E=pullOf(wind,r.size,clamp(I.pow));if(easy)E=min(E,max(1.3,.4*pullOf(wind,r.size,.6)));if(r.kd||r.released)E=0;r.E=E;
+    if(r.released&&!r.kd&&r.mode!=='air'&&r.mode!=='wipe')kiteDown(r,'release');
     const plane=E>.3?1:.25,top=clamp(wind*1.2*sqrt(clamp(E,0,1.5)),0,13.5)*plane;
     const high=mix(.06,.44,sst(1.5,6.2,vh))*sst(.25,.8,E),up=I.y>0?min(1,I.y)*high:max(-1,I.y)*.75;
     if(I.y>.6&&!want&&r.mode!=='air'){if((r.push=(r.push||0)+dt)>.7){r.push=-9;say(r,'wind')}}else if(r.push>0||want)r.push=min(0,r.push||0);
@@ -73,7 +74,7 @@ export function createRules(t){
     return o}
 
   // The kite in the water: pull one end of the bar, it drifts to the edge of the wind and climbs. With help it does so by itself. Without wind it stays down
-  function relaunch(r,dt,o,want,wind){r.kd+=dt;const s=want||(r.easy&&r.kd>1.6?r.side:0);if(s&&wind>3){r.kds=s;r.kdp+=dt/2.4}else r.kdp=max(0,r.kdp-dt*.4);const q=clamp(r.kdp);
+  function relaunch(r,dt,o,want,wind){if(r.released){r.kd=.001;r.kdp=0;o.Kth=.25*r.side;o.Kph=.03;o.steer=0;o.lean=.9;return}r.kd+=dt;const s=want||(r.easy&&r.kd>1.6?r.side:0);if(s&&wind>3){r.kds=s;r.kdp+=dt/2.4}else r.kdp=max(0,r.kdp-dt*.4);const q=clamp(r.kdp);
     o.Kth=(r.kds||r.side)*mix(.25,1.4,sst(0,.8,q));o.Kph=.03;o.steer=s*.8;o.lean=.9;r.kv=.9;
     if(r.kdp>=1){r.kd=0;r.kdp=0;r.low=undefined;r.kv=0;r.t=-1.2;r.calm=-2;r.stuck=0;say(r,'relaunch');return}
     if(!want&&r.kd>4&&!r.asked){r.asked=true;say(r,'pull')}if(want)r.asked=false;
@@ -109,4 +110,6 @@ export function createRules(t){
     else if(k==='loop'){if(r.lp)return false;r.lp={t:0}}
     else{if(r.grabT>0||r.oneT>0||r.boT>0)return no('hands');if(k==='board')r.boT=BOARD;else if(k==='grab')r.grabT=min(1.1,T_-.3);else r.oneT=min(1.1,T_-.3)}
     r.done.push(k);say(r,'trick',{t:k,name:T.name});return true}
-  return{pilot,touch,trick,left}}
+  /** the safety release: flags the kite, which then falls. Connected again it lies in the water until the bar is held to one side */
+  function release(r,on){fresh(r);r.released=on;if(!on&&r.kd)r.kd=.001;return on}
+  return{pilot,touch,trick,left,release}}

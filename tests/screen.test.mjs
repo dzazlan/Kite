@@ -1,0 +1,4 @@
+// node --test tests/screen.test.mjs
+import test from 'node:test';import assert from 'node:assert/strict';import {kindOf,usual,turnFor} from '../ui/screen.js';
+test('iPhone upright, iPad lying, computer as its window is',()=>{assert.equal(usual(kindOf(5,393,852)),'upright');assert.equal(usual(kindOf(5,820,1180)),'lying');assert.equal(usual(kindOf(0,1440,900)),'follow')});
+test('held the wanted way nothing turns, held the other way it does, back to the side of the device it belongs to',()=>{assert.equal(turnFor('upright',393,852,0),0);assert.equal(turnFor('upright',852,393,90),-1);assert.equal(turnFor('upright',852,393,270),1);assert.equal(turnFor('upright',852,393,-90),1);assert.equal(turnFor('lying',1180,820,90),0);assert.equal(turnFor('lying',820,1180,0),1);assert.equal(turnFor('follow',820,1180,0),0)});

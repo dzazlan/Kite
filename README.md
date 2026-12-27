@@ -1,26 +1,34 @@
 # Kite
 
-A watersports game on Shaviyani Atoll in the Maldives, part of the Lyzal Air project. You ride a kite in the lagoons round Funadhoo, with jumps, tricks and points, on a phone held either way, a tablet or a computer. Three more kitesurfers ride by themselves.
+A watersports game on Shaviyani Atoll in the Maldives, part of the Lyzal Air project. You ride a kite in the lagoons with jumps, tricks, points and a buoy course, on a phone, a tablet or a computer. Up to three more kitesurfers ride by themselves.
 
 To play it, serve this folder and open the page, for example `python3 -m http.server` and then http://localhost:8000. It needs WebGL 2.
 
 ## What is where
 
+- `index.html`, `main.js`: the start screen, panels, points and camera.
+- `ui/`: the controls and their look, from Jazlan's KanduKite UI kit. `bar.js` is the kite bar, `kit.css` the kit's style, `game.css` what Kite adds, `screen.js` how the game stands on the screen.
 - `loading.js`: the loading screen, which starts before the world's files have arrived.
-- `index.html`, `style.css`, `main.js`: the main menu, the controls, camera and points, and a free flight over the atoll. The look is that of Lyzal Air 10.22.0.
-- `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind. Test: `node --test tests/wind.test.mjs`.
-- `rider.js`: the rules of the player's riding: what the wind and the kite do to him, jumps, tricks, crashes, and the kite in the water. No drawing in it. Test: `node --test tests/rider.test.mjs`.
-- `sound.js`: wind and water, made from noise.
-- `world.js`: starts the world. `createWorld(canvas)` gives `render(dt)`, `look(...)`, `at(X, Z)` (ground height, distance to the shore, water depth), `setWind(...)` and `kites`.
-- `world/`: the map, the kitesurfers and the engine that draws them, copied from [Lyzal Air](https://github.com/dzazlan/lyzalAir). **Made by `tools/cut-map.py`: change the tool, not these files.**
-- `world/kitesurfers.js`, `world/assets/life/kitesurfer.*`: the riders, their boards and kites. Lyzal Air's own rules for the player are here too (`pilot`, `touch`), but `rider.js` takes their place.
+- `rider.js`: the rules of riding: wind, kite, jumps, tricks, crashes, the kite in the water and the safety release. No drawing in it.
+- `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind.
+- `course.js`: the buoy course. `map.js`: the round map and the map of the atoll. `sound.js`: wind and water, made from noise.
+- `world.js`: puts the riders and the wind into the world. `world/stage.js` gives the riders this world's light, shadows, gusts and wakes.
+- `world/`: our own Shaviyani Atoll and what draws it. `world/kitesurfers.js` is the riders, their boards and kites, from Lyzal Air.
+
+Tests: `node --test tests/*.test.mjs`.
+
+## Controls
+
+Drag the kite bar sideways to steer and ride that way, down for more power, up for less. Hold UPWIND to climb against the wind. Hold JUMP and let go when it turns green. Trick buttons appear in the air. RELEASE drops the kite and ends its pull. Keys: A D W S, Q E, Space, 1 to 7, R, C, Esc.
+
+A phone plays upright and a tablet lying down, also when the device is held the other way. Settings, Screen changes that.
 
 ## How riding works
 
 - **Pull** grows with the square of the wind, and with the size of the kite and how far the bar is in. A 9 m² kite is right for about 24 knots, a 15 m² for about 14. Too little and he cannot ride; too much for too long and he is thrown.
 - **Jumps** need speed, the kite over his head and the right moment: JUMP turns green. Too early is low, too late loses the tension.
 - **Tricks** need time in the air. A flip takes 1.3 seconds and has to be finished; one hand stays on the bar; the board has to be back on the feet; a kite loop pulls down and sideways, so it needs height.
-- **Landings** are soft when the kite is dived in the direction of travel. Hard ones halve the points or are crashes. After a slam the kite lies in the water, and holding the stick to one side brings it up.
+- **Landings** are soft when the kite is dived in the direction of travel. Hard ones halve the points or are crashes. After a slam the kite lies in the water, and holding the bar to one side brings it up.
 - **Kite assist** turns before the beach, lets the bar out in gusts, dives the kite and brings it up from the water. It does not save a trick begun too late.
 
 The numbers are choices for the game. What they follow: [jumping](https://www.iksurfmag.com/technique/beginner/jumping/), [landings and kite sizes](https://elitewatersports.com/blogs/tips-and-tricks/kiteboarding-jump-landing-transition-tips), [kite loops](https://www.iksurfmag.com/technique/advanced/back-roll-kite-loop-grab).
@@ -31,17 +39,14 @@ Each ride has the wind of the month chosen in the menu. Its direction is the one
 
 The strength is a choice for the game. The measured means are 4 to 9 knots, with nights and calms in them, too little to ride in. A good day is put 10.5 knots above the mean of its month.
 
-## The map
+## The world
 
-Shaviyani Atoll from 5°58′ to 6°30′ north, cut through open water on every side. Beyond it is open sea. Coordinates are metres, X east and Z south, with the same zero as Lyzal Air, so a place has the same numbers in both.
+Coordinates are metres, X east and Z south, with the same zero as Lyzal Air. The files hold only the shape of the islands, depth, where plants grow and where reefs end (`world/data/tiles.json`, `atoll.webp`). `world/cells.js` makes sand, coral, plants and rocks from that near the player. Funadhoo and Farukolhu have finer drawings of their own (`world/data/home`).
 
-To make it again from a newer Lyzal Air (which is only read):
+The reef stops the ocean's waves, so one rides inside the atoll and behind the reefs. The rider turns back where the ocean breaks.
 
-    pip install pillow numpy
-    python3 tools/cut-map.py path/to/lyzalAir
-
-Left behind: aircraft, airports' terminals, Velana and Malé, sounds, menus, and the shark model, whose licence forbids commercial use.
+`tools/trace.py` and `tools/enc.py` show how the shapes were traced. They are kept as a record: their paths are those of the machine they ran on.
 
 ## Credits
 
-The map, islands, sea, sky and graphics are from **Kandu by apo**, used in Lyzal Air with apo's permission. They stay apo's work: please ask apo before reusing them. The kitesurfers are from Lyzal Air; their body is by the MakeHuman team (CC0). Satellite pictures contain modified Copernicus Sentinel data. Buildings, piers and streets are from OpenStreetMap contributors (ODbL) and others. The full list is in `world/data/credits.json`.
+Island shapes were traced with the map of **Kandu by apo** as a guide, with apo's permission; none of its engine, graphics or map files are in here. The kitesurfers are from Lyzal Air; their body is by the MakeHuman team (CC0). Shoreline and buildings of Funadhoo © OpenStreetMap contributors (ODbL). Contains modified Copernicus Sentinel data 2023-2026. three.js is under the MIT licence (`world/lib/three-LICENSE`).

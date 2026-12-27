@@ -7,77 +7,100 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Kite: Shaviyani Atoll</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ui/kit.css">
+<link rel="stylesheet" href="ui/game.css">
 </head>
 <body>
-<canvas id="view"></canvas>
-
-<div id="hud" hidden>
-  <div id="top"><button id="bMenu" type="button">MENU</button><button id="bMap" type="button">MAP</button></div>
-  <button id="bSound" type="button" aria-pressed="true">SOUND</button>
-  <div id="stats"><div><small>Speed km/h</small><b id="kSpd">0</b></div><div><small>Highest jump</small><b id="kHigh">0.0 m</b></div><div><small>Points</small><b id="kPts">0</b></div><div><small>Best trick</small><b id="kBest">0</b></div><div><small id="kFrom">Wind</small><b id="kWind"><i></i><span></span></b></div></div>
-  <canvas id="mini" aria-hidden="true"></canvas>
+<!-- everything stands on #stage, which can be turned against the way the device is held (ui/screen.js) -->
+<div id="stage">
+<canvas id="view" aria-label="The lagoon, seen from behind the rider"></canvas>
+<div id="hud" class="menu">
+  <div class="vignette"></div>
+  <header class="topbar">
+    <div class="brand"><div class="brand-icon"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M4 19C11 5 25 5 32 19L26 23C22 17 14 17 10 23L4 19Z" fill="currentColor"/><path d="M6 27c4-3 7-3 11 0s7 3 13-1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M18 13v8" stroke="#073c48" stroke-width="1.4"/></svg></div><div><b>KITE</b><div>THE MALDIVES</div></div></div>
+    <button id="place" class="location" type="button" aria-label="Choose where to ride on the map"><span class="pin">◆</span><span id="spotLabel">Funadhoo</span><span class="location-sub">SHAVIYANI ATOLL</span></button>
+    <div class="top-actions"><button id="cameraBtn" class="icon-button" type="button" aria-label="Change camera" title="Camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="14" r="4"/></svg></button><button id="settingsBtn" class="icon-button" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button><button id="pauseBtn" class="icon-button" type="button" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.2"/></svg></button></div>
+  </header>
+  <section class="telemetry riding" aria-label="Your ride">
+    <div class="metric speed"><div class="metric-label">SPEED</div><div><strong id="speed">0</strong><span>km/h</span></div><div class="metric-track"><div id="speedFill"></div></div></div>
+    <div class="secondary-metrics"><div><div class="metric-label">WIND <span id="windArrow" class="wind-glyph">↑</span></div><b id="wind">0</b><small> kn</small></div><div><div class="metric-label">JUMP</div><b id="high">0.0</b><small> m</small></div></div>
+    <div class="session-progress"><div class="metric-label" id="modeLabel">POINTS</div><div id="points">0</div><div id="time">00:00</div></div>
+  </section>
+  <button class="map-wrap riding" id="mapWrap" type="button" aria-label="Open the map"><canvas id="mini" width="230" height="230"></canvas><div class="compass-label">N</div></button>
+  <div id="status" role="status" class="status riding"><span></span><b>Ready to ride</b></div>
+  <div id="toast" role="status"></div>
   <div id="pop" role="status" hidden><b></b><span></span></div>
-  <p id="toast" role="status" hidden></p>
-  <div id="stick"><i></i><span>Ride left or right</span></div>
-  <div id="right">
-    <div id="btns"><button id="bOff" type="button">GET OFF</button><button class="kt" data-trick="loop" type="button">KITE LOOP</button><button class="kt" data-trick="front" type="button">FRONT FLIP</button><button class="kt" data-trick="back" type="button">BACK FLIP</button><button class="kt" data-trick="spin" type="button">SPIN</button><button class="kt" data-trick="grab" type="button">GRAB</button><button class="kt" data-trick="one" type="button">ONE HAND</button><button class="kt" data-trick="board" type="button">BOARD OFF</button><button id="bJump" type="button">JUMP</button></div>
-    <div id="pow" role="slider" tabindex="0" aria-label="Kite power" aria-valuemin="0" aria-valuemax="100"><i></i><b></b><span>Kite power</span></div>
+
+  <section id="welcome" class="welcome">
+    <div class="eyebrow"><span></span> <i id="today"></i></div><h1>Chase the<br><em>island wind.</em></h1>
+    <p>Take your kite across the lagoons of Shaviyani Atoll.</p>
+    <div class="welcome-actions"><button class="primary" id="startBtn" type="button">Start riding</button><button class="secondary" id="courseBtn" type="button">Buoy course</button></div>
+    <button class="text-btn" id="guideBtn" type="button">Learn the controls</button><button class="text-btn" id="flyBtn" type="button">Fly around</button>
+    <p id="records" hidden></p>
+  </section>
+
+  <div class="ride-controls riding">
+    <div class="left-control"><button id="releaseBtn" title="Safety release (R)" class="round-button release" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l3 6-7 10L5 10zM8 10h8"/></svg><span>RELEASE</span></button><button id="resetBtn" title="Back to the start" class="round-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 3 9M3 10V4m0 6h6"/></svg><span>RESET</span></button></div>
+    <div id="barControl" aria-label="Kite bar: drag left or right to steer, down for more power, up for less" role="slider" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+      <div class="bar-label"><span>DEPOWER</span><span id="powerValue">60%</span><span>POWER</span></div>
+      <div class="bar-guide"><span></span><span></span><span></span></div><div class="bar-lines"><i></i><i></i><i></i><i></i></div>
+      <div class="bar-joystick" id="barJoystick"><div class="grip left"></div><div class="bar-center"><i></i></div><div class="grip right"></div></div>
+      <div class="bar-hint">SIDEWAYS: STEER · DOWN: POWER</div>
+    </div>
+    <div class="right-control"><button id="edgeBtn" title="Hold to ride up the wind (Q, E)" class="round-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 20 8M14 7l6 1-2 6M4 12c2-2 4-2 6 0"/></svg><span>UPWIND</span></button><button id="jumpBtn" title="Hold, then let go (Space)" class="round-button jump" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg><span>JUMP</span></button></div>
+    <div id="tricks" hidden><button class="trick" type="button" data-trick="front">FRONT FLIP</button><button class="trick" type="button" data-trick="back">BACK FLIP</button><button class="trick" type="button" data-trick="spin">SPIN</button><button class="trick" type="button" data-trick="grab">GRAB</button><button class="trick" type="button" data-trick="one">ONE HAND</button><button class="trick" type="button" data-trick="board">BOARD OFF</button><button class="trick" type="button" data-trick="loop">KITE LOOP</button></div>
+  </div>
+  <button id="backBtn" class="secondary" type="button" hidden>Main menu</button>
+
+  <div id="panelShade" class="panel-shade" hidden>
+    <section class="panel" id="pausePanel" aria-modal="true" role="dialog" aria-labelledby="pauseTitle" hidden>
+      <div class="panel-heading"><h2 id="pauseTitle">Ride paused</h2><button class="close" data-close type="button" aria-label="Close">×</button></div>
+      <dl id="session"></dl>
+      <div class="panel-buttons"><button class="primary" data-close type="button">Resume</button><button class="secondary" id="homeBtn" type="button">Main menu</button></div>
+      <div class="panel-buttons"><button class="secondary" id="freeBtn" type="button">New free ride</button><button class="secondary" id="course2Btn" type="button">Buoy course</button></div>
+      <div class="panel-buttons"><button class="secondary" data-panel="guide" type="button">Controls</button><button class="secondary" data-panel="settings" type="button">Settings</button></div>
+    </section>
+    <section class="panel" id="settingsPanel" aria-modal="true" role="dialog" aria-labelledby="setTitle" hidden>
+      <div class="panel-heading"><h2 id="setTitle">Settings</h2><button class="close" data-close type="button" aria-label="Close">×</button></div>
+      <div class="setting"><div class="name">Screen</div><div class="choices" data-set="screen"><button class="choice" type="button" data-value="auto">Auto</button><button class="choice" type="button" data-value="upright">Vertical</button><button class="choice" type="button" data-value="lying">Horizontal</button><button class="choice" type="button" data-value="follow">As held</button></div><small id="screenNote"></small></div>
+      <div class="setting"><label for="spot">Riding place</label><select id="spot"></select><button class="secondary wide" id="mapPick" type="button">Choose on the map</button></div>
+      <div class="setting"><label for="month">Month</label><select id="month"></select></div>
+      <div class="setting"><div class="name">Wind strength</div><div class="choices" data-set="strength"><button class="choice" type="button" data-value="light">Light</button><button class="choice" type="button" data-value="good">Good</button><button class="choice" type="button" data-value="strong">Strong</button></div></div>
+      <div class="setting"><div class="name">Wind</div><div class="choices" data-set="gusts"><button class="choice" type="button" data-value="0">Steady</button><button class="choice" type="button" data-value="1">Gusty</button></div></div>
+      <div class="setting"><label for="size">Kite</label><select id="size"><option value="auto">Right one for the wind</option></select><small id="forecast"></small></div>
+      <div class="setting"><div class="name">Rider assistance</div><div class="choices" data-set="easy"><button class="choice" type="button" data-value="1">Assisted</button><button class="choice" type="button" data-value="0">Simulation</button></div><small>Assisted turns back before the beach, lets the bar out in gusts, dives the kite for landings and gets it out of the water.</small></div>
+      <div class="setting"><div class="name">Graphics</div><div class="choices" data-set="quality"><button class="choice" type="button" data-value="low">Eco</button><button class="choice" type="button" data-value="balanced">Balanced</button><button class="choice" type="button" data-value="high">High</button></div></div>
+      <div class="setting"><div class="name">Wind and water sound</div><div class="choices" data-set="sound"><button class="choice" type="button" data-value="1">On</button><button class="choice" type="button" data-value="0">Off</button></div></div>
+      <div class="panel-buttons"><button class="primary" data-close type="button">Done</button></div>
+    </section>
+    <section class="panel" id="guidePanel" aria-modal="true" role="dialog" aria-labelledby="guideTitle" hidden>
+      <div class="panel-heading"><h2 id="guideTitle">Learn the controls</h2><button class="close" data-close type="button" aria-label="Close">×</button></div>
+      <div class="guide-row"><kbd>BAR</kbd><p>Drag sideways to steer the kite and ride that way. Drag down for power, up to let the kite out. Keys: A, D, W, S.</p></div>
+      <div class="guide-row"><kbd>UPWIND</kbd><p>Hold it while you ride to climb against the wind. You cannot go straight into it: zigzag. Keys: Q and E lean the board left and right.</p></div>
+      <div class="guide-row"><kbd>JUMP</kbd><p>Hold it while the kite climbs, let go when it turns green. Key: Space.</p></div>
+      <div class="guide-row"><kbd>TRICKS</kbd><p>They appear in the air. A flip takes 1.3 seconds, a kite loop and board off longer. Keys: 1 to 7.</p></div>
+      <div class="guide-row"><kbd>LANDING</kbd><p>Steer the way you ride just before you land. The kite dives and you come down softly.</p></div>
+      <div class="guide-row"><kbd>RELEASE</kbd><p>Lets the kite fall and ends the pull. Press again to connect it, then hold the bar to one side to get it out of the water. Key: R.</p></div>
+      <div class="guide-row"><kbd>CAMERA</kbd><p>From behind, from the side, or from above. Drag on the picture to look about. Key: C.</p></div>
+      <div class="panel-buttons"><button class="primary" data-close type="button">Got it</button></div>
+    </section>
+    <section class="panel" id="mapPanel" aria-modal="true" role="dialog" aria-labelledby="mapTitle" hidden>
+      <div class="panel-heading"><h2 id="mapTitle">Tap a lagoon</h2><button class="close" data-close type="button" aria-label="Close">×</button></div>
+      <canvas id="chart" role="img" aria-label="Map of Shaviyani Atoll with your place on it"></canvas>
+      <div class="panel-buttons"><button class="secondary" id="bestBtn" type="button">Best lagoon for the wind</button></div>
+    </section>
   </div>
 </div>
-
-<div id="chart" hidden><canvas role="img" aria-label="Map of Shaviyani Atoll with your place on it"></canvas><button type="button">CLOSE</button></div>
-<button id="back" type="button" hidden>MENU</button>
-
-<section id="menu" hidden aria-label="Main menu">
-  <div class="page" id="home">
-    <h1>KITE</h1>
-    <p class="sub">Shaviyani Atoll, Maldives</p>
-    <p id="records" hidden></p>
-    <button id="resume" class="main" type="button" hidden>Keep riding</button>
-    <button id="go" class="main" type="button">Ride</button>
-    <button data-page="day" type="button">Wind and kite<small id="today"></small></button>
-    <div class="two"><button data-page="how" type="button">How to ride</button><button data-page="set" type="button">Settings</button></div>
-    <button id="look" type="button">Fly around the atoll</button>
-  </div>
-  <div class="page" id="day" hidden>
-    <h2>Wind and kite</h2>
-    <label>Month <select id="month"></select></label>
-    <fieldset><legend>Wind</legend>
-      <label><input type="radio" name="strength" value="light"> Light</label>
-      <label><input type="radio" name="strength" value="good" checked> Good</label>
-      <label><input type="radio" name="strength" value="strong"> Strong</label></fieldset>
-    <label>Kite <select id="size"><option value="auto">Right one for the wind</option></select></label>
-    <p id="forecast"></p>
-    <button id="go2" class="main" type="button">Ride in this wind</button>
-    <button data-page="home" type="button">Back</button>
-  </div>
-  <div class="page" id="how" hidden>
-    <h2>How to ride</h2>
-    <p>Push the stick left or right to ride. Hold JUMP while the kite climbs and let go when the button says so. Speed, wind and good timing make height.</p>
-    <p>In the air every trick takes its time: a flip about 1.3 seconds, a kite loop and board off longer. Come down too early and you crash. Before landing, push the stick the way you ride to dive the kite and land softly.</p>
-    <p>After a hard crash the kite lies in the water. Hold the stick to one side and it climbs again.</p>
-    <p>To go against the wind, zigzag: right and back, then left and back. Behind an island the wind is weaker.</p>
-    <p class="keys">Keys: arrows or A, D, W, S to ride, Space to jump, 1 to 7 for tricks, Q and E for the kite's power, Esc for the menu.</p>
-    <button data-page="home" type="button">Back</button>
-  </div>
-  <div class="page" id="set" hidden>
-    <h2>Settings</h2>
-    <label class="tick"><input type="checkbox" id="easy" checked> <span>Kite assist<small>Turns back before the beach, lets the bar out in gusts, dives the kite for landings and gets it out of the water</small></span></label>
-    <label class="tick"><input type="checkbox" id="snd" checked> <span>Sound<small>Wind and water</small></span></label>
-    <button data-page="home" type="button">Back</button>
-  </div>
-</section>
-
 <!-- the kite climbs from the water to straight overhead as the world loads; data-bytes: the size of all that is loaded, unpacked, as measured in a browser; about right is enough -->
-<div id="load" data-bytes="6900000">
+<div id="load" data-bytes="5720000">
   <p class="name">KITE</p>
   <svg viewBox="0 0 400 210" aria-hidden="true">
     <path class="way" d="M20 210A180 180 0 0 1 380 210"/><path class="done" pathLength="180" d="M20 210A180 180 0 0 1 380 210"/>
     <g class="kite"><path class="line" d="M174 45L198 188M226 45L202 188"/><path class="wing" d="M170 48Q176 18 200 16Q224 18 230 48Q216 32 200 32Q184 32 170 48Z"/><path class="stripe" d="M190 17Q200 15 210 17L208 32Q200 31 192 32Z"/></g>
     <g class="man"><circle cx="200" cy="180" r="5"/><path d="M200 186L197 198L190 206M197 198L206 206M200 188L201 179"/><path class="board" d="M182 209L214 206"/></g>
   </svg>
-  <div class="under"><p id="stage" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><span>Loading</span> <b>0%</b></p><p id="tip"></p><button id="again" type="button" hidden>Try again</button></div>
+  <div class="under"><p id="loadText" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><span>Loading</span> <b>0%</b></p><p id="tip"></p><button id="again" type="button" hidden>Try again</button></div>
+</div>
 </div>
 <script src="loading.js"></script>
 <script type="module" src="main.js"></script>

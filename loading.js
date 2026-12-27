@@ -1,5 +1,5 @@
 // The loading screen. A plain script, so that it runs before the world's modules have arrived. globalThis.LOADING is what main.js tells how far it is.
-{const box=document.getElementById('load'),stage=document.getElementById('stage'),tip=document.getElementById('tip'),again=document.getElementById('again'),BYTES=+box.dataset.bytes;
+{const box=document.getElementById('load'),stage=document.getElementById('loadText'),tip=document.getElementById('tip'),again=document.getElementById('again'),BYTES=+box.dataset.bytes;
   const TIPS=['Let go of JUMP when it turns green.','A flip takes 1.3 seconds. Jump high enough first.','Dive the kite before landing and you come down softly.','Behind an island the wind is weaker.','Kite loops pull you down before they lift you. Start them high.','You cannot ride straight into the wind. Zigzag.','Strong wind wants a small kite, light wind a big one.'];
   let shown=0,timer=0,hide=0,n=Math.floor(Math.random()*TIPS.length),since=0;
   const set=f=>{shown=Math.max(shown,Math.min(1,f));box.style.setProperty('--f',shown);const p=Math.round(shown*100);stage.lastElementChild.textContent=p+'%';stage.setAttribute('aria-valuenow',p)};
