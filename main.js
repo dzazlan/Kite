@@ -21,7 +21,7 @@ const eye={...START},clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+Strin
 const dev=new URLSearchParams(location.search).has('dev')?await import('./dev.js'):null;let DEV=null;   // for work on the figure: see dev.js
 let mode='menu';   // menu, ride, pause (a ride that waits behind a panel), fly (looking around), wait (loading)
 try{
-  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,size:'auto',easy:1,tips:1,controls:'bar',travel:130,hud:'few',lose:1,line:22,park:1,dome:1,corner:'left',quality:'balanced',sound:1,look:'stay',helmet:0,...store.get('settings',{})};
+  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,size:'auto',easy:1,tips:1,controls:'bar',travel:130,hud:'few',lose:1,line:22,park:1,dome:1,corner:'left',quality:'balanced',sound:1,look:'stay',...store.get('settings',{})};
   let world=null;const scr=createScreen({changed:()=>world?.size()});scr.set(S.screen);
   world=await createWorld(view,{on:s=>LOADING.say(WORDS[s]),progress:p=>LOADING.set(.6+p*.3)});
   const sound=createSound(),kites=world.kites,rules=createRules(kites.tools),maps=createMaps(world);kites.rules=rules;
@@ -55,13 +55,13 @@ try{
   // ---------- settings
   const paceNote=()=>{const v=world.speed();$('paceNote').textContent=`Just now ${Math.round(v.rate)} pictures a second, ${v.dots.join(' × ')} dots.${v.half?' Held at an even 30.':''}`};
   const NOTE={upright:'The game stands upright, also when you turn the device.',lying:'The game lies down, also when you turn the device.',follow:'The game turns with the device.'};
-  const used={screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(G.me)G.fresh=true},spot(){tell();if(G.me)G.dirty=true},month:pick,strength:pick,gusts:pick,size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},travel(v){grips.travel=+v},hud(v){$('stage').dataset.hud=v},corner(v){$('stage').dataset.corner=v},park(v){if(G.me)G.me.park=!!+v},dome(){},line(v){if(G.me)G.me.line=+v},helmet(v){kites.helmet=!!+v},lose(v){if(G.me)G.me.lose=!!+v},quality(v){world.sharpness({low:.5,balanced:1,high:1.7}[v]);paceNote()},sound(v){sound.set(!!+v)}};
+  const used={screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(G.me)G.fresh=true},spot(){tell();if(G.me)G.dirty=true},month:pick,strength:pick,gusts:pick,size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},travel(v){grips.travel=+v},hud(v){$('stage').dataset.hud=v},corner(v){$('stage').dataset.corner=v},park(v){if(G.me)G.me.park=!!+v},dome(){},line(v){if(G.me)G.me.line=+v},lose(v){if(G.me)G.me.lose=!!+v},quality(v){world.sharpness({low:.5,balanced:1,high:1.7}[v]);paceNote()},sound(v){sound.set(!!+v)}};
   const show=k=>{for(const b of document.querySelectorAll(`[data-set=${k}] button`)){const on=b.dataset.value===String(S[k]);b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)}if($(k)?.tagName==='SELECT')$(k).value=S[k]};
   const set=(k,v)=>{S[k]=v;store.set('settings',S);show(k);used[k]?.(v)};
   for(const p of PLACES)$('spot').add(new Option(p.name,p.id));MONTHS.forEach((n,i)=>$('month').add(new Option(n,i)));for(const s of SIZES)$('size').add(new Option(`${s} m²`,s));
   for(const k of['spot','month','size'])$(k).onchange=()=>{if(k==='spot'&&$(k).value==='own'&&!S.own){show(k);return panel('mapPanel')}set(k,k==='month'?+$(k).value:$(k).value)};
   for(const d of document.querySelectorAll('[data-set]'))for(const b of d.children)b.onclick=()=>set(d.dataset.set,b.dataset.value);
-  if(!PLACES.some(p=>p.id===S.spot)||S.spot==='own'&&!S.own)S.spot='auto';for(const k in S)show(k);pick();used.screen(S.screen);used.quality(S.quality);$('stage').classList.toggle('drone',G.cam===4);for(const k of['easy','controls','travel','hud','corner','helmet'])used[k](S[k]);used.sound(S.sound);
+  if(!PLACES.some(p=>p.id===S.spot)||S.spot==='own'&&!S.own)S.spot='auto';for(const k in S)show(k);pick();used.screen(S.screen);used.quality(S.quality);$('stage').classList.toggle('drone',G.cam===4);for(const k of['easy','controls','travel','hud','corner'])used[k](S[k]);used.sound(S.sound);
   kites.lee=(X,Z)=>{if(world.time-G.leeAt>.25||world.time<G.leeAt){G.leeAt=world.time;G.lee=shelter(world.at,X,Z,G.day.from)}return G.lee};
   // ---------- on to the board, and off. The first lesson has its own wind: good and steady
   const today=()=>day,school=()=>{const d={...windDay(+S.month,'good')};d.gust=.03;return d};

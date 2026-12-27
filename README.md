@@ -13,7 +13,7 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `world/gear.js`: the bar as one sees it in the rider's view.
 - `ui/film.css`: the look while riding, over the kit.
 - `ui/grips.js`: the two thumbs on the bar. No drawing in it.
-- `world/hero.js`, `world/data/hero.*`, `skin.webp`, `hair.webp`: the player's own rider with suit, harness, watch, hair and helmet, made by `tools/build-hero.py`. `world/board.js` is his board, `world/kiteart.js` prints his kite.
+- `world/hero.js`, `world/data/hero.*`, `skin.webp`, `hair.webp`: the player's own rider with T-shirt, board shorts, harness, watch and hair, made by `tools/build-hero.py`. `world/board.js` is his board, `world/kiteart.js` prints his kite.
 - `kite()` and `warp()` in `world/kitesurfers.js`: the wing, and the one rule by which cloth, tubes and the knots of the lines give way together (its twin is in the shader). `tests/figure.test.mjs` holds them together.
 - `dev.js`: for work on the figure, only with `?dev&seed=7` in the address: P stops, `.` is one step, O a free eye, Alt and 1 to 9 fixed places, M marks on every joint. To compare with an older state, serve that commit beside this one (`git worktree add`) and open both with the same address.
 - `coach.js`: the one tip after a jump. `lesson.js`: the first lesson, step by step, and the hints for the kite in the water and the lost board. No drawing in it.

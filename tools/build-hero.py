@@ -100,27 +100,37 @@ for s in'LR':
 LA=np.linalg.norm(out['faL']-out['uaL'])+np.linalg.norm(out['haL']-out['faL'])
 isarm=wa>.5
 nk=out['neck'];nd=unit(out['head']-nk)
-ank=out['foL'][1]+.045;low_=np.where(wl>.5,P[:,1]-ank,.5)
-eR=np.minimum(low_,np.where(isarm,LA-.040-along,.5));eR=np.where(isarm,eR,np.minimum(eR,.016-((P-nk)@nd)+.022*np.clip(np.abs(P[:,0])/.07,0,1)-.020*np.clip((P[:,2]-nk[2])/.06,0,1)));eR=np.where((G[:,4]>.4),-1,eR)
+LU=np.linalg.norm(out['faL']-out['uaL']);HEM=.945;SL=LU*.74   # a T-shirt: to the hips, sleeves to a hand above the elbow
+eR=np.where(isarm,SL-along,P[:,1]-HEM);eR=np.where(isarm,eR,np.minimum(eR,.016-((P-nk)@nd)+.022*np.clip(np.abs(P[:,0])/.07,0,1)-.020*np.clip((P[:,2]-nk[2])/.06,0,1)));eR=np.where(isarm,eR,np.minimum(eR,(.4-G[:,4])*.15))
+hem=out['shL'][1]+.050;eS=np.where(isarm|(P[:,1]>1.2),-1,np.minimum(P[:,1]-hem,1.045-P[:,1]))   # board shorts: from under the shirt to above the knee
 parts=[]   # p,n,uv,G,kind,e,quads,along
 def corner(faces,uvf,p,n,e,kind,g=G):
     key=np.stack([faces.ravel(),uvf.ravel()],1);uq,inv=np.unique(key,axis=0,return_inverse=True);inv=inv.ravel();v=uq[:,0]
     parts.append((p[v],n[v],uv[uq[:,1]],g[v],np.full(len(v),kind),e[v],inv.reshape(-1,4),np.where(isarm[v],np.clip(along[v]/LA,.004,1),0)))
-cover=eR>.02
+cover=(eR>.035)|(eS>.045)
 skin=~cover[F].all(1)
 # nothing inside the mouth or behind the eyes is ever seen
 corner(F[skin],U[skin],P,N,np.full(nV,.05),0)
 f=(eR[F]>0).any(1)&(eR[F]>-.06).all(1)
-# the suit: one skin of neoprene from the neck to the ankles. It is drawn tight over every hollow: smoothed again and again, and only then pushed out of the body where it went in
+# the shirt: drawn tight over every hollow, smoothed again and again and pushed out of the body where it went in, then hung loose with folds
 ed=np.unique(np.sort(np.concatenate([F[f][:,[i,(i+1)%4]] for i in range(4)]),1),axis=0);deg=np.bincount(ed.ravel(),minlength=nV).clip(1)
-sm=np.where(isarm,0,np.clip((P[:,1]-.62)/.2,0,1))*np.clip(eR/.08,0,1);R0=P+N*.0035
+ar_=np.clip((wa-.15)/.5,0,1);used_=np.zeros(nV,bool);used_[used]=True;sm=(1-.75*ar_)*np.where((P[:,1]>1.35)&~isarm,np.clip(eR/.05,0,1),1);R0=P+N*.0045
 for it in range(60):
     q=np.zeros_like(R0);np.add.at(q,ed[:,0],R0[ed[:,1]]);np.add.at(q,ed[:,1],R0[ed[:,0]]);q/=deg[:,None];R0+=(q-R0)*(sm*.55)[:,None]
     if it%6==5:
         # soft parts give way a little under neoprene
-        d=((R0-P)*N).sum(1);lim=np.where(sm>0,-.004*sm*(it<59),.0030);R0+=N*np.maximum(lim-d,0)[:,None]
-R0+=N*(.0030*sm)[:,None]
+        d=((R0-P)*N).sum(1);lim=np.where(it<59,.002,.0045);R0+=N*np.maximum(lim-d,0)[:,None]
+lo=np.clip((1.10-P[:,1])/.10,0,1)*(1-ar_);R0[:,1]+=(P[:,1]-R0[:,1])*lo   # the hem hangs where it was cut, straight round the hips and over every hollow
+ho=np.where((P[:,1]>.93)&(P[:,1]<1.12)&~isarm&(np.abs(P[:,0])<.24)&used_)[0];zc=P[ho,2].mean();ha=np.arctan2(P[ho,0],P[ho,2]-zc);hr=np.hypot(P[ho,0],P[ho,2]-zc)
+for v in np.where(lo>0)[0]:
+    a_=np.arctan2(P[v,0],P[v,2]-zc);w=np.exp(-(np.angle(np.exp(1j*(ha-a_)))/.16)**2-((P[ho,1]-max(P[v,1],.94))/.025)**2);w/=w.sum();r_=(w*hr**12).sum()**(1/12)+.006;R0[v]+=(V([np.sin(a_)*r_,P[v,1],zc+np.cos(a_)*r_])-R0[v])*lo[v]
+N1=normals(R0,F);dn=np.clip((1.36-P[:,1])/.12,0,1)*(1-ar_);bl=np.exp(-((P[:,1]-1.245)/.055)**2)*(1-ar_);hm=np.clip((1.03-P[:,1])/.09,0,1)*(1-ar_);slv=np.clip(along/SL,0,1.1)*ar_
+th_a=np.arctan2(P[:,0],P[:,2]);fold=np.sin(th_a*7+3*np.sin(P[:,1]*9))*.0022*np.clip(dn+hm,0,1)+np.sin(P[:,1]*70+2.5*np.sin(th_a*3))*.0028*bl+np.sin(along*75+th_a*4)*.0016*slv
+R0+=N1*(.003+.006*dn+.012*bl+.016*hm+.013*slv**1.5+fold)[:,None];R0[:,1]-=.007*slv**2
 corner(F[f],U[f],R0,normals(R0,F),eR,1);SUIT=parts[-1]
+# the shorts: wide at the hem, a few long folds
+f=(eS[F]>0).any(1)&(eS[F]>-.09).all(1);k_=np.clip((1.0-P[:,1])/(1.0-hem),0,1);wr2=np.sin(P[:,1]*30+2.2*np.sin(P[:,0]*17+P[:,2]*13))*np.sin(np.arctan2(P[:,2],P[:,0]-np.sign(P[:,0])*.1)*5+P[:,1]*9)
+S_=P+N*(.0055+.021*k_**1.1+.0042*wr2*np.clip(k_*2,.0,1))[:,None];corner(F[f],U[f],S_,normals(S_,F),eS,2)
 # ---- things he wears, made of rings: a grid of points, i round and j up
 tree=cKDTree(P[used])
 def grid(p,e,kind,uvs=None,weights=None,closed=True,flip=False):
@@ -130,6 +140,8 @@ def grid(p,e,kind,uvs=None,weights=None,closed=True,flip=False):
             c=[i*b+j,((i+1)%a)*b+j,((i+1)%a)*b+j+1,i*b+j+1];q.append(c[::-1] if flip else c)
     p=p.reshape(-1,3);q=V(q);g=G[used[tree.query(p)[1]]] if weights is None else np.tile(np.eye(17,dtype=np.float32)[weights],(len(p),1))
     parts.append((p,normals(p,q),np.zeros((len(p),2)) if uvs is None else uvs.reshape(-1,2),g,np.full(len(p),kind),e.reshape(-1),q,np.zeros(len(p))))
+# the shade inside the collar: seen only from his own eyes, where his head is not drawn
+ca=np.linspace(0,2*np.pi,28,endpoint=False);cq=V([[[np.sin(t)*r,nk[1]-.075-.02*np.cos(t)*r/.1,nk[2]+.012+np.cos(t)*r] for r in(.112,.06,.001)] for t in ca]);grid(cq,np.full((28,3),.05),12,weights=2)
 # harness: a belt round the hips, high at the back
 torso=SUIT[0];torso=torso[(np.abs(torso[:,0])<.22)&(torso[:,1]>.95)&(torso[:,1]<1.3)];tc=V([0,0,torso[:,2].mean()])
 th=np.linspace(0,2*np.pi,56,endpoint=False);ys=np.linspace(0,1,11);H=np.zeros((56,11,3));E=np.zeros((56,11));UVh=np.zeros((56,11,2))
@@ -169,14 +181,7 @@ for g in(1,-1):
 hb=[out3(ring(1.115,np.pi+t),d) for t,d in((-.42,.003),(-.36,.020),(-.18,.028),(0,.029),(.18,.028),(.36,.020),(.42,.003))];strap(hb,.022,11,.004)
 tube([[0,hy-.012,z0+.028],[0,hy-.010,z0+.050],[0,hy+.004,z0+.070],[0,hy+.026,z0+.074],[0,hy+.044,z0+.064]],[.0085,.0085,.008,.007,.0055],4,9,0)
 out['hook']=V([0,hy+.014,z0+.062])
-# helmet: round the skull, open at the face, down over the ears and to the neck
-hd=P[used][(G[used,4]>.9)&(P[used][:,1]>out['head'][1]+.05)];lo_,hi_=hd.min(0),hd.max(0);brow=out['head'][1]
-eyeL=P[M['joints']['eye.L____head']].mean(0);c=V([0,eyeL[1]+.012,(lo_[2]+hi_[2])/2-.004]);rr=V([(hi_[0]-lo_[0])/2+.017,hi_[1]-c[1]+.024,(hi_[2]-lo_[2])/2+.028])
-nu,nv=40,18;hp=np.zeros((nu,nv,3));he=np.zeros((nu,nv))
-for i,t in enumerate(np.linspace(0,2*np.pi,nu,endpoint=False)):
-    for j,v in enumerate(np.linspace(-.62,np.pi/2-.001,nv)):
-        d=V([np.sin(t)*np.cos(v),np.sin(v),np.cos(t)*np.cos(v)]);q=np.sign(d)*np.abs(d)**.94;hp[i,j]=c+rr*q;f_=np.cos(t);rim=c[1]+(.045 if f_>.45 else .045-.115*np.clip((.45-f_)/.55,0,1)**.8);he[i,j]=hp[i,j,1]-rim
-grid(hp,he,5,weights=4)
+eyeL=P[M['joints']['eye.L____head']].mean(0)
 # sunglasses: two lenses on a bend round the face, and their arms
 fz=P[used][(np.abs(P[used][:,0])<.05)&(np.abs(P[used][:,1]-eyeL[1])<.012)][:,2].max();nu,nv=33,9;gp=np.zeros((nu,nv,3));ge=np.zeros((nu,nv))
 for i,x in enumerate(np.linspace(-1,1,nu)):
@@ -191,7 +196,7 @@ hm,ha_=load('proxies/hair_short02.pack');rf=ha_['refs'].reshape(-1,3).astype(int
 hf=ha_['faceVerts'].reshape(-1,4).astype(int);hu=ha_['faceUVs'].reshape(-1,4).astype(int);huv=ha_['uvs'].reshape(-1,2);key=np.stack([hf.ravel(),hu.ravel()],1);uq,inv=np.unique(key,axis=0,return_inverse=True);hn=normals(hq,hf)
 if ((hq-V([0,eyeL[1]+.03,out['head'][2]]))*hn).sum()<0:hn=-hn
 parts.append((hq[uq[:,0]],hn[uq[:,0]],huv[uq[:,1]],np.tile(np.eye(17,dtype=np.float32)[4],(len(uq),1)),np.full(len(uq),8),np.full(len(uq),.05),inv.ravel().reshape(-1,4),np.zeros(len(uq))))
-# a watch on the left wrist, over the cuff: band, case, glass
+# a watch on the left wrist, band, case, glass
 fa_,wr_=out['faL'],out['haL'];wd=unit(wr_-fa_);wn=-PALM['L'][0];wn=unit(wn-wd*(wn@wd));ws=np.cross(wd,wn);wc=wr_-wd*.030;q=np.concatenate([P[used],SUIT[0]]);q=q[np.abs((q-wc)@wd)<.012];q=q[np.linalg.norm(q-wc,axis=1)<.07];wa_=np.arctan2((q-wc)@ws,(q-wc)@wn);wr0=np.hypot((q-wc)@ws,(q-wc)@wn);bp=np.zeros((36,6,3));bu=np.zeros((36,6,2))
 for i,t in enumerate(np.linspace(0,2*np.pi,36,endpoint=False)):
     c_=np.exp(-(np.angle(np.exp(1j*(wa_-t)))/.35)**2);R_=(c_*wr0).sum()/c_.sum();R_=max(R_,wr0[np.abs(np.angle(np.exp(1j*(wa_-t))))<.3].max())+.0008
@@ -229,6 +234,6 @@ print('points',len(p),'triangles',len(tri),'bytes',len(blob),'gz',len(gzip.compr
 # ---- pictures: skin between two of the source's own, the scalp left dark under the hair; and the strands
 def pic(n,z):return np.asarray(Image.open(A+'/textures/'+n).convert('RGB').resize((z,z),Image.LANCZOS)).astype(np.float32)
 Z=1536;a1=pic('skin_young_asian_male_bare.jpg',Z);b1=pic('skin_young_african_male_bare.jpg',Z);b2=pic('skin_young_african_male.jpg',Z);t_=a1*.52+b1*.48;dk=np.clip((b1.mean(2)-b2.mean(2)-6)/26,0,1)[:,:,None];yy,xx=np.mgrid[0:Z,0:Z]/Z;dk=np.asarray(Image.fromarray((dk[:,:,0]*255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(5))).astype(np.float32)[:,:,None]/255;dk=dk*((xx>.62)&(yy<.87))[:,:,None]
-t_=t_*(1-dk)+np.minimum(b2*.6+4,26)*dk;body=((xx<.60)&(yy<.60)&(xx>.06)&(yy>.20))[:,:,None];t_=np.where(body,t_[int(Z*.4),int(Z*.35)],t_)
+t_=t_*(1-dk)+np.minimum(b2*.6+4,26)*dk;body=((xx<.60)&(yy<.60)&(xx>.06)&(yy>.30))[:,:,None];t_=np.where(body,t_[int(Z*.4),int(Z*.35)],t_)
 Image.fromarray(t_.clip(0,255).astype(np.uint8)).save(OUT+'/skin.webp',quality=82,method=6)
 h=Image.open(A+'/textures/hair_short02.png').convert('RGBA').resize((768,768),Image.LANCZOS);h=np.asarray(h).astype(np.float32);l_=h[:,:,:3].mean(2);l_=l_/max(l_[h[:,:,3]>200].mean(),1)*.42;Image.fromarray(np.stack([(l_*255).clip(0,255),h[:,:,3],l_*0],2).astype(np.uint8)).save(OUT+'/hair.webp',quality=80,method=6)
