@@ -5,7 +5,7 @@ import {within} from './screen.js';
  * edge: -1 left, +1 right. The host physics remains authoritative. */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-const controlKeys = new Set(['a','d','w','s','q','e','arrowleft','arrowright','arrowup','arrowdown',' ','r','c','escape']);
+const controlKeys = new Set(['a','d','w','s','q','e','arrowleft','arrowright','arrowup','arrowdown',' ','r','c','escape','shift']);
 
 export class KiteBarInput {
   constructor({initialSheet = .65, onAction = () => {}, onChange = () => {}} = {}) {

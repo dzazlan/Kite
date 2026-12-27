@@ -28,6 +28,10 @@ Two thumbs, anywhere on the lower part of the picture, hold the two ends of the 
 
 To jump, send the kite up quickly and pull both ends in when it is overhead. In the air a swipe on the upper part of the picture is a trick (up: back flip, down: front flip, sideways: spin, tap: grab); on the water the same part sets the board's edge. RELEASE, held for half a second, drops the kite.
 
+The pad at the right is the board. Up digs the heels in: slower, upwind, and the edge loads; letting go of it pops him off the water, or makes the jump when the kite has just been sent up. Down lets the board run flat: fast and downwind. While that thumb is on the pad, the other hand holds the bar in the middle. On a keyboard Shift is the heels.
+
+On the screen while riding are the speed, the wind, a round map with the wind moving over it, the kite's place in the wind window (12 is overhead, red is where it pulls most) and how hard it pulls. In the rider's view the bar is the one in his hands; from outside a picture of the bar shows how it is held. Settings can hide all this, and switch Auto-Park off: then a kite off the middle sinks, and the upper line has to hold it.
+
 Settings, Controls brings back the classic buttons: JUMP, UPWIND, DIVE and one for each trick. Keys, in both: A D W S, Q E, Space, 1 to 7, R, C, Esc.
 
 A phone plays upright and a tablet lying down, also when the device is held the other way. Settings, Screen changes that.

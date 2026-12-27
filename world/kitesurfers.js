@@ -152,7 +152,7 @@ gl_FragColor=vec4(finish(haze(c,vP)),vL.x*.62);}`,blending:THREE.CustomBlending,
   else{const d=sub(T,r.D),want=d.map(v=>v*(r.kv>2?7:2.1)),l=len(want),m=r.kv||1.05;if(l>m)for(let i=0;i<3;i++)want[i]*=m/l;for(let i=0;i<3;i++){r.Dv[i]+=(want[i]-r.Dv[i])*min(1,dt*(r.kv>2?10:3.2));r.D[i]+=r.Dv[i]*dt}r.D=unit(r.D);if(r.D[1]<(r.low??.16)){r.D[1]=r.low??.16;r.D=unit(r.D)}
    const sd=dot(r.D,dirOf(wdir+PI/2)),up=add([0,1,0],r.D,-r.D[1]),out=dirOf(wdir+PI/2),o=add(out,r.D,-dot(out,r.D)),rest=unit(add(unit(add(up,[0,1e-3,0])),unit(o),clamp(sd*1.5,-1,1)*.75)),sp=len(r.Dv),f=r.me&&r.KF||unit(lerp3(rest,sp>1e-3?unit(r.Dv):rest,sst(.12,.75,sp)*.85));r.kf=unit(lerp3(r.kf,f,min(1,dt*3.4)));r.kf=unit(add(r.kf,r.D,-dot(r.kf,r.D)))}
   // spray off the edge that is dug in, more when it bites
-  if(!r.air&&vh>2.6){r.em+=dt*(16+vh*5.5)*(r.mode==='turn'?1.7:1);const up=dirOf(wdir+PI);while(r.em>1){r.em-=1;const q=rnd()*.8-.15,b=sign(r.u);drop([r.X+rt[0]*q*b*-.6+up[0]*.16,.03+r.y*.5,r.Z+rt[2]*q*b*-.6+up[2]*.16],[r.vx*(.30+rnd()*.25)+up[0]*(.5+rnd()*1.7),.7+rnd()*1.5+edge*1.2,r.vz*(.30+rnd()*.25)+up[2]*(.5+rnd()*1.7)],.10+rnd()*.22)}}
+  if(!r.air&&vh>2.6){r.em+=dt*(16+vh*5.5)*(r.mode==='turn'?1.7:1)*(r.me?.35+1.5*(r.edg??.45):1);const up=dirOf(wdir+PI);while(r.em>1){r.em-=1;const q=rnd()*.8-.15,b=sign(r.u);drop([r.X+rt[0]*q*b*-.6+up[0]*.16,.03+r.y*.5,r.Z+rt[2]*q*b*-.6+up[2]*.16],[r.vx*(.30+rnd()*.25)+up[0]*(.5+rnd()*1.7),.7+rnd()*1.5+edge*1.2,r.vz*(.30+rnd()*.25)+up[2]*(.5+rnd()*1.7)],.10+rnd()*.22)}}
   if(!r.air&&vh>.8)ctx.m.sea?.wake?.({X:r.X-rt[0]*sign(r.u)*.5,Z:r.Z-rt[2]*sign(r.u)*.5,hdg:vel,spd:vh*.9,width:.62,id:'kite'+r.i+'_'+r.n%2+(r.hops||0)%2});if(r.mode==='air'&&!r.was)r.hops=(r.hops||0)+1;r.was=r.mode==='air'};
 
  // ---------- the body: from the numbers above to nineteen bones
@@ -165,7 +165,7 @@ gl_FragColor=vec4(finish(haze(c,vP)),vL.x*.62);}`,blending:THREE.CustomBlending,
   // the board: banked on its heel edge, its nose up
   const ce=cos(r.edge),se=sin(r.edge),N0=[UP[0]*ce-Fb[0]*se,ce,UP[2]*ce-Fb[2]*se],gs=(r.side>0?1:-1)*sst(0,1,r.grab),bp=r.pitch-gs*.60,cp=cos(bp),sp=sin(bp);let lx=[L_[0]*cp,-sp,L_[2]*cp];lx=unit(add(lx,N0,0));const by=unit(add(N0,lx,-dot(N0,lx))),bz=cross(lx,by),BR=[lx,by,bz];
   const lean=r.lean+r.roll*.3,back=unit(add(Kh,dirOf(wdir),.6)),A=unit([-back[0]*sin(lean)+R_[0]*sign(r.u)*.05,cos(lean),-back[2]*sin(lean)+R_[2]*sign(r.u)*.05]),hp=clamp(r.hp+r.squat*.55,.40,.80);
-  const f0=wdir+r.face+r.roll,trail=-sign(r.u||1)*.055;
+  const f0=wdir+r.face+r.roll,trail=-sign(r.u||r.side||1)*(own?.05+.11*(r.edg??.4)*(r.mode==='sit'?0:1):.055);   // his weight: over the back foot when the edge is dug in, nearer the front one on a flat board
   const pel=add(add(mul(BR,[0,.11,-.02]),A,hp),R_,trail),sitb=.16*(1-sst(.5,.78,hp));for(let i=0;i<3;i++)pel[i]-=dirOf(f0)[i]*sitb;
   const up1=unit(add(add(A,UP,.22),L_,gs*.40)),up2=unit(add(add(add(A,UP,.42),dirOf(f0),.10+sitb*1.2),L_,gs*1.35)),up3=unit(add(add(add(A,UP,.8),dirOf(f0),.12),L_,gs*.8));
   // the player turns his chest to where the bar is, or his arms would be too short for it
@@ -177,7 +177,7 @@ gl_FragColor=vec4(finish(haze(c,vP)),vL.x*.62);}`,blending:THREE.CustomBlending,
    // where a hand is when it holds the bar, seen from the bar's middle; and no further out than both arms reach
    HA=s=>rel(fd(x2.map(v=>s==='L'?v:-v),hd),BD['ha'+s]),off=s=>add(mul(HA(s),sub(j['ha'+s],j['grip'+s])),x2,(s==='L'?1:-1)*.165),
    reach=(o,t)=>{for(const s of'LR'){if(s===loose&&r.free>.5||s===rear&&r.grab>.5)continue;const p=sub(add(o,off(s)),go(C,'chest','ua'+s,c0)),h=dot(p,D),q=(BD.l[0]+BD.l[1])*.985,e=h*h-dot(p,p)+q*q;t=min(t,e>0?-h+sqrt(e):-h)}return t},
-   bar0=add(hook,dirOf(f0),.24*low),out=mix(.46-.11*sst(.80,.97,D[1])+.05*sin(r.ph*2.2)-.05*r.squat,.21,low),bar=add(bar0,D,own?mix(clamp(reach(bar0,9),.24,.56),.205,r.slide)*(1-low)+low*out:out);set(17,BB,[0,0,0],bar);const Bo=r.bo>.01?mul(BR,[(r.side>0?1:-1)*.34*r.bo,.42*r.bo,-.34*r.bo]):[0,0,0];set(18,BR,[0,0,0],Bo);
+   bar0=add(hook,dirOf(f0),.24*low),out=mix(.46-.11*sst(.80,.97,D[1])+.05*sin(r.ph*2.2)-.05*r.squat,.21,low),bar=add(add(bar0,xb,own&&!turned?-.17*(r.aside=mix(r.aside||0,r.in.aside||0,.35)):0),D,own?mix(clamp(reach(bar0,9),.24,.56),.205,r.slide)*(1-low)+low*out:out);set(17,BB,[0,0,0],bar);const Bo=r.bo>.01?mul(BR,[(r.side>0?1:-1)*.34*r.bo,.42*r.bo,-.34*r.bo]):[0,0,0];set(18,BR,[0,0,0],Bo);
   const tf=dirOf(f0);
   for(const s of'LR'){const g=s==='L'?1:-1,q=5+(s==='L'?0:3),fr=s===loose?r.free:0,sh=go(C,'chest','ua'+s,c0);
    const ax=x2.map(v=>v*g),HR=rel(fd(ax,hd),BD['ha'+s]);let wr=add(add(bar,x2,g*(fr>0?.17:.165)),mul(HR,sub(j['ha'+s],j['grip'+s])));let H2=HR;
@@ -190,7 +190,7 @@ gl_FragColor=vec4(finish(haze(c,vP)),vL.x*.62);}`,blending:THREE.CustomBlending,
    set(b,rel(fd(sub(kn,hip),kp),BD['th'+s]),j['th'+s],hip);set(b+1,rel(fd(sub(an,kn),kp),BD['sh'+s]),j['sh'+s],kn);set(b+2,FR,j['fo'+s],an)}
   // a board that is lost lies where it lies
   if(r.lost){const b=r.lost,h=ctx.m.sea?.height?.(b.X,b.Z)||0,c=cos(b.a),s=sin(b.a),f=b.flip+.05*sin(r.ph*1.7),cf=cos(f),sf=sin(f),R=[[c,0,s],[s*sf,cf,-c*sf],[-s*cf,sf,c*cf]],t=[b.X-r.X,h+b.y+.02+.02*sin(r.ph*2.1)-r.y,b.Z-r.Z];for(let i=0;i<3;i++)U[54+i].set(R[0][i],R[1][i],R[2][i],t[i])}
-  const MF=[xb,D,cross(xb,D)];if(!turned)return{bar:bar.map(v=>v*S),BB,hook:bar0.map(v=>v*S),MF};return{bar:add(pivot,rot(sub(bar,pivot))).map(v=>v*S),BB:BB.map(rot),hook:add(pivot,rot(sub(bar0,pivot))).map(v=>v*S),MF:MF.map(rot)}};
+  const MD=own?unit(sub(bar,bar0)):D,mx=unit(add(xb,MD,-dot(xb,MD))),MF=[mx,MD,cross(mx,MD)];if(!turned)return{bar:bar.map(v=>v*S),BB,hook:bar0.map(v=>v*S),MF};return{bar:add(pivot,rot(sub(bar,pivot))).map(v=>v*S),BB:BB.map(rot),hook:add(pivot,rot(sub(bar0,pivot))).map(v=>v*S),MF:MF.map(rot)}};
  const stand=(m,F,o)=>{m.matrix.set(F[0][0],F[1][0],F[2][0],o[0],F[0][1],F[1][1],F[2][1],o[1],F[0][2],F[1][2],F[2][2],o[2],0,0,0,1);m.matrixWorldNeedsUpdate=true};
  const seg=(a,b,c)=>{const L=lines,i=L.n++;L.A.array.set([a[0],a[1],a[2],c],i*4);L.B.array.set([b[0],b[1],b[2],0],i*4)};
  const draw=(r,K)=>{const x=r.X-o3.X,z=r.Z-o3.Z,{bar,BB,hook,MF}=pose(r,K.uB),m=K.m.matrix;m.makeTranslation(x,r.y,z);K.sea=ctx.m.sea?.height?.(r.X,r.Z)||0;K.m.matrixWorldNeedsUpdate=true;if(r.me){K.m.material.uniforms.uMe.value=hero?1:0;if(hero){hero.matrix.copy(m);hero.matrixWorldNeedsUpdate=true;hero.material.uniforms.uIn.value=api.inside?1:0;hero.material.uniforms.uSea.value=K.sea}const u=K.uB;stand(gear.bar,BB,[x+bar[0],r.y+bar[1],z+bar[2]]);stand(gear.mid,MF,[x+hook[0],r.y+hook[1],z+hook[2]]);
