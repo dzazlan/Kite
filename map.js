@@ -1,5 +1,8 @@
 // The round map of the near waters while riding, on a 2D canvas. The large one to choose on is ui/chart.js.
+import {shelter} from './wind.js';
 const N=128,DOT=20,mix=(a,b,t)=>a+(b-a)*t;
+// the wind shadow of an island: how dark the map gets where only a part (lee, 0 to 1) of the wind is left. A hint, no more
+const SHADOW=[38,28,84],FAINT=.34;export const shadeOf=lee=>FAINT*Math.min(1,Math.max(0,(.93-lee)/.36));
 // colours by what is there: sand, plants, and water that gets bluer with its depth
 const DEEP=[[0,[214,232,206]],[1.2,[120,212,204]],[4,[54,170,184]],[12,[24,112,146]],[40,[12,62,92]]];
 const colour=g=>{if(g.sd>0||g.y>.15)return g.veg>.3?[74,122,66]:[238,226,190];for(let i=1;i<DEEP.length;i++)if(g.depth<DEEP[i][0]){const[a,p]=DEEP[i-1],[b,q]=DEEP[i],t=(g.depth-a)/(b-a);return p.map((v,k)=>mix(v,q[k],t))}return DEEP[4][1]};
@@ -8,9 +11,13 @@ export function createMaps(world){
   const picture=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),SEA='rgb(12,62,92)';
   // the near map is drawn a few lines a picture, and again when one has gone some way
   const near=picture(N,N),pen=near.getContext('2d'),im=new ImageData(N,N);let shown=null,next=null,row=0;
-  const survey=(X,Z)=>{if(!next&&(!shown||Math.hypot(X-shown.X,Z-shown.Z)>220)){next={X,Z};row=0}if(!next)return;
-    const far=!shown||Math.hypot(X-shown.X,Z-shown.Z)>900;for(let n=far?N:3;n--&&row<N;row++)for(let i=0;i<N;i++){const q=(row*N+i)*4,p=colour(world.at(next.X+(i-N/2+.5)*DOT,next.Z+(row-N/2+.5)*DOT));im.data[q]=p[0];im.data[q+1]=p[1];im.data[q+2]=p[2];im.data[q+3]=255}
-    if(row>=N){pen.putImageData(im,0,0);shown=next;next=null}};
+  // over it lies the shade of the calm water, made from the land that the map has just read, some lines a picture, and again when the wind has turned
+  const lee=picture(N,N),leePen=lee.getContext('2d'),li=new ImageData(N,N),sd=new Float32Array(N*N),veg=new Float32Array(N*N),land={sd:-99,veg:0};let line=N,from=null,shade=null;
+  const read=(x,z)=>{const i=Math.floor(x),j=Math.floor(z);if(i<0||j<0||i>N-2||j>N-2){land.sd=-99;return land}const a=x-i,b=z-j,o=j*N+i;land.sd=mix(mix(sd[o],sd[o+1],a),mix(sd[o+N],sd[o+N+1],a),b);land.veg=veg[Math.round(z)*N+Math.round(x)];return land},step=(X,Z)=>read(X/DOT,Z/DOT);
+  const calm=()=>{for(let n=8;n--&&line<N;line++)for(let i=0;i<N;i++){const o=line*N+i,q=o*4;li.data[q]=SHADOW[0];li.data[q+1]=SHADOW[1];li.data[q+2]=SHADOW[2];li.data[q+3]=sd[o]>0?0:shadeOf(shelter(step,i*DOT,line*DOT,from))*255}if(line>=N){leePen.putImageData(li,0,0);shade=shown}};
+  const survey=(X,Z,wind=null)=>{if(wind!==from){from=wind;shade=null;if(shown&&!next)line=0}if(line<N&&!next&&from!==null)calm();if(!next&&(!shown||Math.hypot(X-shown.X,Z-shown.Z)>220)){next={X,Z};row=0}if(!next)return;
+    const far=!shown||Math.hypot(X-shown.X,Z-shown.Z)>900;for(let n=far?N:3;n--&&row<N;row++)for(let i=0;i<N;i++){const q=(row*N+i)*4,at=world.at(next.X+(i-N/2+.5)*DOT,next.Z+(row-N/2+.5)*DOT),p=colour(at);sd[q/4]=at.sd;veg[q/4]=at.veg;im.data[q]=p[0];im.data[q+1]=p[1];im.data[q+2]=p[2];im.data[q+3]=255}
+    if(row>=N){pen.putImageData(im,0,0);shown=next;next=null;line=0}};
   const sizes=new WeakMap(),watch=globalThis.ResizeObserver&&new ResizeObserver(q=>{for(const e of q)sizes.set(e.target,[e.contentRect.width,e.contentRect.height])});
   // often: asked again and again, so the size is remembered, which spares the page a new layout each time
   const fit=(el,often)=>{if(often&&watch&&!sizes.has(el)){watch.observe(el);sizes.set(el,[el.clientWidth,el.clientHeight])}const[w,h]=often&&sizes.get(el)||[el.clientWidth,el.clientHeight];if(!w)return null;const k=Math.min(devicePixelRatio||1,2);if(el.width!==Math.round(w*k)||el.height!==Math.round(h*k)){el.width=Math.round(w*k);el.height=Math.round(h*k)}const g=el.getContext('2d');g.setTransform(k,0,0,k,0,0);if(!often){g.fillStyle=SEA;g.fillRect(0,0,w,h)}g.imageSmoothingQuality='high';return{g,w,h}};
@@ -22,9 +29,9 @@ export function createMaps(world){
   const HEAT=['#3ee6a6','#ffd06b','#ff6150'],FONT='Figtree,system-ui,sans-serif',P=Math.PI;
   return{survey,
     /** The dial: the near waters with the wind blowing up it, so that up is downwind, and around them the kite. On the upper half of the ring stands the kite as on a clock, 12 is overhead; the lower
-        half fills with its pull. wind: [where to, m/s]. kite: {ka: angle from overhead, low: 0 at the edge of the wind to 1 deep in it, pull: 0 to 1, down} or nothing for the map alone */
-    mini(el,{X,Z,turn},buoys=[],at=0,wind=[0,0],kite,trail=[]){survey(X,Z);const f=fit(el,true);if(!f)return;const{g,w}=f,c=w/2,R=w*(kite?.315:.47),s=R*2/1700,up=wind[0];g.clearRect(0,0,w,w);g.save();g.translate(c,c);
-      g.save();g.beginPath();g.arc(0,0,R,0,7);g.clip();g.globalAlpha=.78;g.fillStyle=SEA;g.fillRect(-R,-R,R*2,R*2);g.rotate(-up);if(shown){const S=N*DOT*s;g.drawImage(near,(shown.X-X)*s-S/2,(shown.Z-Z)*s-S/2,S,S)}g.globalAlpha=1;
+        half fills with its pull. wind: [where to, m/s]. kite: {ka: angle from overhead, low: 0 at the edge of the wind to 1 deep in it, pull: 0 to 1, down} or nothing for the map alone. from: where the day's wind comes from, for the shade behind the islands */
+    mini(el,{X,Z,turn},buoys=[],at=0,wind=[0,0],kite,trail=[],from=null){survey(X,Z,from);const f=fit(el,true);if(!f)return;const{g,w}=f,c=w/2,R=w*(kite?.315:.47),s=R*2/1700,up=wind[0];g.clearRect(0,0,w,w);g.save();g.translate(c,c);
+      g.save();g.beginPath();g.arc(0,0,R,0,7);g.clip();g.globalAlpha=.78;g.fillStyle=SEA;g.fillRect(-R,-R,R*2,R*2);g.rotate(-up);if(shown){const S=N*DOT*s;g.drawImage(near,(shown.X-X)*s-S/2,(shown.Z-Z)*s-S/2,S,S);if(shade){g.globalAlpha=1;g.drawImage(lee,(shade.X-X)*s-S/2,(shade.Z-Z)*s-S/2,S,S)}}g.globalAlpha=1;
       // where he has been: a dotted track from the oldest place to here
       if(trail.length>1){g.beginPath();for(const[x,z,jump]of trail)g[jump?'moveTo':'lineTo']((x-X)*s,(z-Z)*s);g.lineTo(0,0);g.setLineDash([.1,3.4]);g.lineCap='round';g.lineWidth=1.9;g.strokeStyle='#fff';g.stroke();g.setLineDash([])}
       // the next buoy, at the rim when it is further off
