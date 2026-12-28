@@ -55,17 +55,7 @@ button:focus-visible,#barControl:focus-visible{outline:2px solid #9dffef;outline
 #barControl:active{cursor:grabbing}
 .bar-label{font-size:9px;font-weight:800;letter-spacing:1px;color:#d1e7e8;display:flex;justify-content:space-between;align-items:center}
 .bar-label #powerValue{font-size:15px;color:#d7fff1;font-variant-numeric:tabular-nums}
-.bar-guide{position:absolute;left:15%;right:15%;top:41px;height:53px;border-left:1px dashed #d5fffb45;border-right:1px dashed #d5fffb45;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:15px}
-.bar-guide span{width:100%;border-top:1px dashed #dafffa35}
-.bar-lines{position:absolute;inset:28px 15% 38px;display:flex;justify-content:space-around}
-.bar-lines i{width:1px;height:100%;background:#d5ffffa0;transform:rotate(9deg);box-shadow:0 0 2px #000}
-.bar-lines i:nth-child(2),.bar-lines i:nth-child(3){transform:rotate(0)}
-.bar-lines i:nth-child(4){transform:rotate(-9deg)}
-.bar-joystick{position:absolute;left:50%;top:75px;transform:translate(-50%,-50%);display:flex;gap:0;width:81%;height:22px;box-shadow:0 6px 15px #00121999;border-radius:20px;transform-origin:center;transition:box-shadow .1s}
-.grip{width:43%;height:100%;background:repeating-linear-gradient(90deg,#de6a4c,#de6a4c 5px,#ec8e65 5px,#ec8e65 8px);border-radius:12px 3px 3px 12px;border:1px solid #ffe7d660}
-.grip.right{background:repeating-linear-gradient(90deg,#263d46,#263d46 5px,#526d78 5px,#526d78 8px);border-radius:3px 12px 12px 3px}
-.bar-center{width:14%;background:#d7ede6;border-radius:4px;display:grid;place-items:center}
-.bar-center i{height:16px;width:7px;background:#203743;border-radius:5px}
+
 .bar-hint{position:absolute;bottom:8px;left:5px;right:5px;text-align:center;font-size:9px;letter-spacing:.75px;font-weight:750;color:#d0eeeecc}
 .panel-shade{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#001b2994;backdrop-filter:blur(8px);z-index:10;padding:22px}
 .panel{width:min(100%,520px);background:linear-gradient(135deg,#0e3f49f5,#082c3df5);border:1px solid #b3eee740;border-radius:26px;padding:25px;box-shadow:0 24px 100px #001e36a0;max-height:90%;overflow:auto;touch-action:pan-y}
@@ -119,8 +109,7 @@ button:focus-visible,#barControl:focus-visible{outline:2px solid #9dffef;outline
 
 #barControl{width:61cqw;max-width:290px;height:115px}
 .bar-label{font-size:8px}
-.bar-guide{top:34px}
-.bar-joystick{height:19px;top:64px}
+
 .bar-hint{font-size:7px;letter-spacing:.2px}
 .panel{padding:20px}
 .guide-row{grid-template-columns:86px 1fr}
@@ -138,8 +127,7 @@ button:focus-visible,#barControl:focus-visible{outline:2px solid #9dffef;outline
 .ride-controls{bottom:24px}
 #barControl{height:104px}
 .bar-hint{font-size:8px}
-.bar-joystick{top:58px;height:18px}
-.bar-guide{top:30px;height:47px}
+
 .round-button{width:50px;height:50px}
 .round-button svg{width:18px}
 .round-button span{font-size:7px}
@@ -148,14 +136,12 @@ button:focus-visible,#barControl:focus-visible{outline:2px solid #9dffef;outline
 
 @container stage (min-width:701px) and (min-height:571px){#barControl{height:116px}
 .ride-controls{bottom:max(18px,calc(var(--sb) + 12px))}
-.bar-guide{top:37px;height:48px}
-.bar-joystick{height:21px}
+
 }
 
 #hud button,#hud input,#hud select,.panel-shade {pointer-events:auto}
 .panel{touch-action:pan-y}
 .ride-controls{pointer-events:none}
-.bar-joystick{pointer-events:none}
 
 .panel button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 

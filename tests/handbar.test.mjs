@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {Swing} from '../ui/handbar.js';
+const run=(b,s,to)=>{const o=[];for(let i=0;i<s*60;i++){b.step(1/60,to);o.push({...b})}return o};
+test('it follows the hands quickly, goes a little past and settles',()=>{const b=new Swing(),o=run(b,1.5,{sheet:1,held:2}),top=Math.max(...o.map(q=>q.s));assert.ok(o[9].s>.85,`${o[9].s}`);assert.ok(top>1.015&&top<1.15,`${top}`);assert.ok(Math.abs(b.s-1)<.01)});
+test('let go it swings longer than in the hands',()=>{const f=held=>{const b=new Swing();run(b,1,{sheet:.5,steer:1,held:2});const o=run(b,2,{sheet:.5,steer:0,held});let n=0;for(let i=1;i<o.length;i++)if(o[i].r*o[i-1].r<0&&Math.abs(o[i].vr)>.05)n++;return n};assert.ok(f(0)>=2&&f(2)<=f(0),`${f(0)} ${f(2)}`)});
+test('never quite still while he rides, still when nothing pulls',()=>{const go=to=>{const b=new Swing();run(b,3,to);const o=run(b,2,to).map(q=>q.r);return Math.max(...o)-Math.min(...o)};assert.ok(go({sheet:.5,held:2,rough:1,pull:1})>.02);assert.ok(go({sheet:.5,held:2})<.001)});
+test('a long picture does not throw it about',()=>{const b=new Swing();for(let i=0;i<40;i++)b.step(.4,{sheet:i%2,steer:i%2?1:-1});assert.ok(Math.abs(b.s)<2&&Math.abs(b.r)<3)});

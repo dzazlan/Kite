@@ -8,6 +8,7 @@ import {boardOf} from './gear.js';
 import {createRules,kiteFor,pullOf,SIZES} from './rider.js';
 import {layCourse,createCourse} from './course.js';
 import {tip} from './coach.js';
+import {handBar} from './ui/handbar.js';
 import {Lesson,STEPS,relaunchHint,dragHint} from './lesson.js';
 import {createSki} from './ski.js';
 import {findIslands,createFinds} from './islands.js';
@@ -28,7 +29,7 @@ const eye={...START},clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+Strin
 const dev=new URLSearchParams(location.search).has('dev')?await import('./dev.js'):null;let DEV=null;   // for work on the figure: see dev.js
 let mode='menu';   // menu, ride, pause (a ride that waits behind a panel), fly (looking around), wait (loading)
 try{
-  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,from:null,knots:null,size:'auto',board:'funadhoo',easy:1,tips:1,controls:'bar',sense:50,hud:'few',lose:1,line:LINE_LENGTH,park:1,dome:1,corner:'left',quality:'balanced',volume:80,look:'stay',...store.get('settings',{})};
+  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,from:null,knots:null,size:'auto',board:'funadhoo',easy:1,tips:1,controls:'bar',sense:50,hud:'few',lose:1,line:LINE_LENGTH,park:1,dome:1,puffs:0,corner:'left',quality:'balanced',volume:80,look:'stay',...store.get('settings',{})};
   // settings kept before there were sliders
   if('sound' in S){if(!+S.sound)S.volume=0;delete S.sound}if('travel' in S){S.sense=senseOf(+S.travel);delete S.travel}
   let world=null;const scr=createScreen({changed:()=>world?.size()});scr.set(S.screen);
@@ -38,7 +39,8 @@ try{
   const lenses=(store.get('zoom',null)||[]).concat(Array(12).fill(1)).slice(0,12).map(z=>new Lens(z)),lens=()=>lenses[G.cam+(G.ski?6:0)];   // zoom and look, for every camera its own
   const grips=new Grips({rest:.5}),real=()=>S.controls==='bar';
   const bar=new KiteBarInput({initialSheet:.6,onAction:a=>act(a),onChange:s=>drawBar(s)}).attach($('barControl'));bar.setEnabled(false);
-  function drawBar(s){if(real())s=grips;const b=$('barControl'),h=b.clientHeight||116,j=$('barJoystick'),p=Math.round(s.sheet*100);j.style.top=h*(.35+.36*s.sheet)+'px';j.style.transform=`translate(calc(-50% + ${(s.aside||0)*46}px),-50%) rotate(${s.steer*30}deg) translateX(${s.steer*13}px)`;$('powerValue').textContent=p+'%';b.setAttribute('aria-valuenow',p)}
+  const hand=handBar($('barControl')),middle=()=>$('barControl').offsetLeft+$('barControl').offsetParent.offsetLeft;
+  function drawBar(s){if(real())s=grips;const b=$('barControl'),p=Math.round(s.sheet*100);if(real()&&p===b.shown)return;b.shown=p;$('powerValue').textContent=p+'%';b.setAttribute('aria-valuenow',p)}
   // ---------- messages
   const pop=(big,small='',secs=1.6)=>{const p=$('pop');p.children[0].textContent=big;p.children[1].textContent=small;p.hidden=false;p.style.animation='none';p.offsetWidth;p.style.animation='';G.pop=secs};
   const toast=(text,secs=1.2)=>{$('toast').textContent=text;$('toast').classList.add('visible');G.toast=secs},note=(text,level='',secs=1.6)=>{G.note=text;G.level=level;G.noteFor=secs};
@@ -54,7 +56,7 @@ try{
   const go=m=>{mode=m;G.edge=false;bar.jump=false;$('hud').className=m==='pause'?'ride':m;$('backBtn').hidden=m!=='fly';bar.setEnabled(m==='ride');if(m==='menu'){G.fresh=true;G.film=0;$('records').hidden=!G.best&&!G.top;$('records').textContent=`Best trick ${G.best} points, highest jump ${G.top.toFixed(1)} m`}if(m==='ride'){G.fresh=G.fresh||false;hud()}document.activeElement?.blur?.()};
   const panel=(id,keep=[])=>{const open=!!id;under=keep;if(open&&mode==='ride')go('pause');for(const p of document.querySelectorAll('.panel'))p.hidden=p.id!==id;$('panelShade').hidden=!open;if(id==='pausePanel')session();if(id==='settingsPanel')paceNote();if(id==='mapPanel')charts.ride.start();else charts?.ride.close();if(open)document.querySelector('.panel:not([hidden]) [data-close]').focus({preventScroll:true})};
   const close=()=>{if(under.length)return panel(under[under.length-1],under.slice(0,-1));panel(null);if(mode==='pause'){if(G.dirty&&G.ski)explore({keep:true});else if(G.dirty)ride({course:!!G.course,lesson:!!G.lesson,keep:true});else go('ride')}G.dirty=false};
-  const session=()=>{const rows=G.ski?[['Time',clock(G.time)],['Way',(G.way/1000).toFixed(1)+' km'],['Top speed',Math.round(G.fast*3.6)+' km/h'],['Islands found',finds.count+' of '+finds.list.length]]:[['Time',clock(G.time)],['Points',G.pts],['Highest jump',G.high.toFixed(1)+' m'],['Top speed',Math.round(G.fast*3.6)+' km/h'],['Best trick ever',G.best+' points'],['Highest jump ever',G.top.toFixed(1)+' m']];const c=store.get('course',0);if(c&&!G.ski)rows.push(['Best buoy course',clock(c)]);$('session').innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')};
+  const session=()=>{const rows=G.ski?[['Time',clock(G.time)],['Way',(G.way/1000).toFixed(1)+' km'],['Top speed',Math.round(G.fast*3.6)+' km/h'],['Islands found',finds.count+' of '+finds.list.length]]:[['Time',clock(G.time)],['Points',G.pts],['Highest jump',G.high.toFixed(1)+' m'],['Top speed',Math.round(G.fast*3.6)+' km/h'],['Distance',(G.dist/1000).toFixed(1)+' km'],['Best trick ever',G.best+' points'],['Highest jump ever',G.top.toFixed(1)+' m']];const c=store.get('course',0);if(c&&!G.ski)rows.push(['Best buoy course',clock(c)]);$('session').innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')};
   for(const b of document.querySelectorAll('[data-close]'))b.onclick=close;for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{const from=b.closest('.panel')?.id;panel(b.dataset.panel+'Panel',from?[...under,from]:[])};
   for(const b of document.querySelectorAll('[data-open-tab]'))b.addEventListener('click',()=>tabs.show(b.dataset.openTab));
   $('panelShade').addEventListener('pointerdown',e=>{if(e.target===$('panelShade'))close()});
@@ -72,7 +74,7 @@ try{
   // ---------- settings
   const paceNote=()=>{const v=world.speed();$('paceNote').textContent=`Just now ${Math.round(v.rate)} pictures a second, ${v.dots.join(' × ')} dots.${v.half?' Held at an even 30.':''}`};
   const NOTE={upright:'The game stands upright, also when you turn the device.',lying:'The game lies down, also when you turn the device.',follow:'The game turns with the device.'};
-  const used={screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(G.me||G.ski)G.fresh=true},spot(){tell();if(G.me||G.ski)G.dirty=true},month:pick,strength(){S.knots=null;store.set('settings',S);pick()},gusts:pick,from:()=>tell(),knots:()=>tell(),board(v){const b=boardOf(v);kites.paint(b.look);if(G.me&&!G.lesson)G.me.board=b;tell()},size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},sense(v){const k=travelOf(+v);grips.travel=k;grips.side=90*k/130;bar.gain=130/k},hud(v){$('stage').dataset.hud=v},corner(v){$('stage').dataset.corner=v},park(v){if(G.me)G.me.park=!!+v},dome(){},line(v){if(G.me)G.me.line=+v},lose(v){if(G.me)G.me.lose=!!+v},quality(v){world.sharpness({low:.5,balanced:1,high:1.7}[v]);paceNote()},volume(v){sound.set(v/100)}};
+  const used={screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(G.me||G.ski)G.fresh=true},spot(){tell();if(G.me||G.ski)G.dirty=true},month:pick,strength(){S.knots=null;store.set('settings',S);pick()},gusts:pick,from:()=>tell(),knots:()=>tell(),board(v){const b=boardOf(v);kites.paint(b.look);if(G.me&&!G.lesson)G.me.board=b;tell()},size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},sense(v){const k=travelOf(+v);grips.travel=k;grips.side=90*k/130;bar.gain=130/k},hud(v){$('stage').dataset.hud=v},corner(v){$('stage').dataset.corner=v},park(v){if(G.me)G.me.park=!!+v},dome(){},puffs(v){world.showGusts(!!+v)},line(v){if(G.me)G.me.line=+v},lose(v){if(G.me)G.me.lose=!!+v},quality(v){world.sharpness({low:.5,balanced:1,high:1.7}[v]);paceNote()},volume(v){sound.set(v/100)}};
   const show=k=>{for(const b of document.querySelectorAll(`[data-set=${k}] button`)){const on=b.dataset.value===String(S[k])&&!(k==='strength'&&S.knots!==null);b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)}if($(k)?.tagName==='SELECT')$(k).value=S[k]};
   const set=(k,v)=>{S[k]=v;store.set('settings',S);show(k);used[k]?.(v)};
   for(const p of SPOTS)$('spot').add(new Option(p.name,p.id));MONTHS.forEach((n,i)=>$('month').add(new Option(n,i)));for(const s of SIZES)$('size').add(new Option(`${s} m²`,s));
@@ -89,7 +91,7 @@ try{
     try{const day=lesson?school():today();G.day=day;world.setWind(day);const p=lesson?{at:lagoonFor(day.from)}:placeFor(day);let at=p.at,own=null;Object.assign(eye,{X:at.X,Y:4,Z:at.Z,yaw:day.from+Math.PI,pitch:0});world.look(eye);await world.arrive(p=>LOADING.set(p*.8));
       if(!Object.values(LAGOONS).includes(at)){at=world.water(at.X,at.Z);if(!at){LOADING.done();S.spot='auto';show('spot');tell();go('menu');spotsAgain();return toast('No lagoon to ride in there. Tap another place',3)}own={X:at.X,Z:at.Z,h:day.from+Math.PI/2};world.look(Object.assign(eye,at));await world.arrive()}
       G.me=await kites.ride(at.X,at.Z,{easy:lesson||!!+S.easy,...own&&{spot:own}});G.me.size=lesson?kiteFor(day.knots*.92):sizeNow();G.me.lose=lesson||!!+S.lose;G.me.line=+S.line;G.me.park=lesson||!!+S.park;G.me.board=boardOf(lesson?'':S.board);G.lesson=lesson?new Lesson(store.get('lesson',0)):null;G.lesson?.begin(G.me);if(lesson&&G.cam>2){G.cam=2;drone()}const buoys=course?layCourse(G.me.X,G.me.Z,day.from,world.rideable):null;G.course=buoys&&createCourse(buoys);world.buoys.set(buoys);
-      Object.assign(G,keep?{}:{pts:0,high:0,fast:0,time:0},{side:1,up:0,lee:1,mean:day.ms,gust:0,note:'',noteFor:0,fresh:true});for(const l of lenses)l.yaw=l.pitch=0;bar.reset({sheet:.6});grips.cancel();Object.assign(grips,{sheet:.5,held:false});G.hint=0;release(false);go('ride');LOADING.done();
+      Object.assign(G,keep?{}:{pts:0,high:0,fast:0,time:0,dist:0,trail:[]},{side:1,up:0,lee:1,mean:day.ms,gust:0,note:'',noteFor:0,fresh:true});for(const l of lenses)l.yaw=l.pitch=0;bar.reset({sheet:.6});grips.cancel();Object.assign(grips,{sheet:.5,held:false});G.hint=0;release(false);go('ride');LOADING.done();
       if(!lesson)toast(said||(course&&!buoys?'This lagoon is too small for buoys. Free ride instead':course?'Pass the red buoy, then the next':real()?'Hold the bar: two thumbs, lower half\nPull the right one down to fly right':'Drag the bar to one side: the kite flies there\nLet go: it stays there and pulls you along'),4)}
     catch(e){console.warn('Kite',e);LOADING.fail('The kite could not be loaded. Check your connection.')}};
   // ---------- the jet ski: the whole atoll to explore (ski.js, islands.js). It takes the place of the kite until one goes home
@@ -158,20 +160,19 @@ try{
   const looks=f=>!!G.ski||!(real()||kites.inside)||f<(scr.upright?.42:.36),gap=()=>{const[a,b]=[...sky.values()];return Math.hypot(a.x1-b.x1,a.y1-b.y1)};let first=null;
   view.addEventListener('pointerdown',e=>{if(mode!=='ride'||e.pointerType==='mouse'&&e.button)return;const[x,y,f]=spot(e),now=performance.now(),mate=first&&now-first.t<140&&first.id!==e.pointerId?first:null,up=looks(f)||mate?.up&&sky.size===1;first={id:e.pointerId,t:now,up,x,y};
     if(up&&mate&&!mate.up&&grips.on.has(mate.id)){grips.cancel();sky.set(mate.id,{x:mate.x,y:mate.y,x1:mate.x,y1:mate.y,t:now})}
-    if(up){sky.set(e.pointerId,{x,y,x1:x,y1:y,t:now,air:real()&&G.me?.mode==='air'});if(sky.size===2)for(const s of sky.values())s.done=s.two=true}else if(real()&&G.me&&!G.me.released)grips.down(e.pointerId,x,y,view.clientWidth)});
+    if(up){sky.set(e.pointerId,{x,y,x1:x,y1:y,t:now,air:real()&&G.me?.mode==='air'});if(sky.size===2)for(const s of sky.values())s.done=s.two=true}else if(real()&&G.me&&!G.me.released)grips.down(e.pointerId,x,y,middle()*2)});
   view.addEventListener('pointermove',e=>{if(mode!=='ride')return;const[x,y]=spot(e);if(real())grips.move(e.pointerId,x,y);const s=sky.get(e.pointerId);if(!s)return;const was=sky.size===2?gap():0,dx=x-s.x1,dy=y-s.y1;s.x1=x;s.y1=y;
     if(sky.size===2){const now=gap();if(was>20&&now>20)lens().pinch(was,now);lens().turn(dx/2,dy/2);glass()}
     else if(!s.air||G.cam===4){if(Math.hypot(x-s.x,y-s.y)>6||s.two||s.on){s.on=true;lens().turn(dx,dy);glass()}}
-    else if(!s.done&&Math.hypot(x-s.x,y-s.y)>38){s.done=true;const a=x-s.x,b=y-s.y;trick(Math.abs(a)>Math.abs(b)?'spin':b<0?'back':'front')}});
-  view.addEventListener('pointerup',e=>{grips.up(e.pointerId);const s=sky.get(e.pointerId);sky.delete(e.pointerId);if(s?.two)store.set('zoom',lenses.map(l=>l.zoom));if(s?.air&&!s.done&&holds()&&performance.now()-s.t<350)trick('grab')});
+    else if(!s.done&&!s.holds&&Math.hypot(x-s.x,y-s.y)>38){s.done=true;const a=x-s.x,b=y-s.y;trick(Math.abs(a)>Math.abs(b)?'spin':b<0?'back':'front')}});
+  view.addEventListener('pointerup',e=>{grips.up(e.pointerId);const s=sky.get(e.pointerId);sky.delete(e.pointerId);if(s?.two)store.set('zoom',lenses.map(l=>l.zoom));if(s?.air&&!s.done&&!s.holds&&holds()&&performance.now()-s.t<350)trick('grab')});
   // the board's stick: down leans back over the heels, up stands on a flat board, sideways turns the board. It counts from where the thumb came down, so one need not look. The other hand has the bar in
-  // the middle meanwhile. In the air a push to one side is a trick, once for every push
+  // the middle meanwhile. In the air it turns his body for as long as it is pushed
   {const p=$('stick'),FULL=34,soft=v=>Math.sign(v)*Math.max(0,Math.abs(v)-.1)/.9;let at=null;
     const show=()=>{p.style.setProperty('--x',G.stick.x);p.style.setProperty('--y',G.stick.y)},off=()=>{at=null;G.stick.x=G.stick.y=0;p.classList.remove('on');show()};
     const to=e=>{let[x,y]=turned(e.clientX-at.x,e.clientY-at.y);x/=FULL;y/=FULL;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
-      if(G.me?.mode==='air'){const k=Math.max(Math.abs(x),Math.abs(y));if(k<.45)at.free=true;else if(k>.85&&at.free){at.free=false;trick(Math.abs(x)>Math.abs(y)?'spin':y<0?'front':'back')}}else at.free=false;
       G.stick.x=soft(x);G.stick.y=soft(y);show()};
-    p.addEventListener('pointerdown',e=>{if(!holds()||at)return;e.preventDefault();p.setPointerCapture(e.pointerId);at={id:e.pointerId,x:e.clientX,y:e.clientY,free:true};p.classList.add('on');if(G.me)grips.middle()});
+    p.addEventListener('pointerdown',e=>{if(!holds()||at)return;e.preventDefault();p.setPointerCapture(e.pointerId);at={id:e.pointerId,x:e.clientX,y:e.clientY};p.classList.add('on');if(G.me)grips.middle()});
     p.addEventListener('pointermove',e=>{if(at?.id===e.pointerId)to(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])p.addEventListener(n,e=>{if(at?.id===e.pointerId)off()})}
   const taken=()=>{grips.cancel();sky.clear()};view.addEventListener('pointercancel',taken);addEventListener('blur',taken);screen.orientation?.addEventListener?.('change',taken);
   view.addEventListener('pointerdown',e=>{fingers.set(e.pointerId,[e.clientX,e.clientY,e.clientX,e.clientY]);view.setPointerCapture(e.pointerId);if(mode==='ride'&&G.me&&kites.inside&&!real()&&!sky.has(e.pointerId))bar.grab(e.pointerId)});
@@ -185,9 +186,10 @@ try{
   // ---------- what a new player hears, once and only when it fits. Kept in the browser
   const seen=store.get('seen',{}),once=(k,text,secs)=>{if(seen[k]||G.toast>0||!+S.tips)return;seen[k]=1;store.set('seen',seen);toast(text,secs);G.hint=G.time+7};
   $('coachSkip').onclick=()=>{const L=G.lesson;if(!L)return;L.skip();store.set('lesson',L.over?0:L.at);if(L.over){G.me.school=null;card(null)}};
-  const teach=m=>{if(G.lesson||G.time<G.hint||G.cam===4)return;if(m.mode==='ride'&&m.speed>6&&G.time>9)once('stay','Let go: the kite stays there and keeps pulling\nBoth thumbs down: more power',4);if(m.mode==='ride'&&m.speed>6.5&&G.time>14)once('stick','The small stick is your board. Down: lean back for power\nSideways: turn it. Up: flat board, downwind',5);if(m.mode==='ride'&&m.speed>7&&G.time>24&&!G.high)once('jump','To jump: fly the kite up fast,\nthen pull both thumbs down when it is overhead',5);if(m.mode==='air'&&m.y>1.5)once('trick','Swipe up here for a back flip',2.4)};
+  const teach=m=>{if(G.lesson||G.time<G.hint||G.cam===4)return;if(m.mode==='ride'&&m.speed>6&&G.time>9)once('stay','Let go: the kite stays there and keeps pulling\nBoth thumbs down: more power',4);if(m.mode==='ride'&&m.speed>6.5&&G.time>14)once('stick','The small stick is your board. Down: lean back for power\nSideways: turn it. Up: flat board, downwind',5);if(m.mode==='ride'&&m.speed>7&&G.time>24&&!G.high)once('jump','To jump: fly the kite up fast,\nthen pull both thumbs down when it is overhead',5);if(m.mode==='air'&&m.y>1.5)once('trick','Hold the board stick down: back flip\nLet go before you are round',2.4)};
   // ---------- one picture's worth of riding
-  const step=dt=>{if(G.ski)return drive(dt);const m=G.me;bar.dig=G.edge?m.side:0;const b=bar.step(dt);G.time+=dt;G.fast=Math.max(G.fast,m.speed||0);
+  const step=dt=>{if(G.ski)return drive(dt);const m=G.me;bar.dig=G.edge?m.side:0;const b=bar.step(dt);G.time+=dt;G.fast=Math.max(G.fast,m.speed||0);G.dist+=(m.speed||0)*dt;
+    {const t=G.trail,l=t[t.length-1],d=l?Math.hypot(m.X-l[0],m.Z-l[1]):99;if(d>12){t.push([m.X,m.Z,d>60]);if(t.length>900)t.splice(0,300)}}   // where he has been, for the dial
     // the bar steers him along the wind's side; the board's edge, turned to where the wind comes from, takes him up
     let x=b.steer,y=b.edge*m.side,pow=b.sheet;
     if(real()){const has=(...c)=>c.some(q=>bar.keys.has(q))?1:0,more=has('s','arrowdown')-has('w','arrowup');if(m.released)grips.cancel();grips.step(dt);if(more){grips.sheet=clamp(grips.sheet+more*dt*1.3,0,1);grips.held=true}
@@ -195,6 +197,10 @@ try{
       // help keeps the edge in, so that he does not lose ground; in the water it leans towards the board
       const push=G.stick,lean=bar.keys.has('shift')?1:bar.keys.has('f')?-1:push.y;m.in.lean=lean;if(Math.abs(y)<.05)y=push.x*m.side||(lean?0:m.easy&&!m.school?m.lost?clamp(-((m.lost.X-m.X)*Math.sin(kites.wind[0])-(m.lost.Z-m.Z)*Math.cos(kites.wind[0]))/6,-.6,1):m.speed>4&&grips.steer*m.side<.3?.15:0:0);drawBar();teach(m)}
     Object.assign(m.in,{x,y,pow,jump:b.jump,real:real(),off:real()?grips.off:null,aside:real()?grips.aside+grips.steer*.4:b.steer*.4});
+    // in the air the push of the board's stick turns the body, once the stick has been in the middle (rider.js, turning). A finger held on the upper part holds the board
+    if(real()&&m.mode==='air')for(const s of sky.values())if(s.air&&!s.done&&!s.two&&!s.on&&performance.now()-s.t>260){s.done=s.holds=true;trick('grab')}
+    {const p=G.stick,push=Math.hypot(p.x,p.y);if(m.mode!=='air')G.armed=false;else if(push<.35)G.armed=true;const k=real()&&G.armed?1:0;m.in.roll=-p.y*k;m.in.spin=p.x*k;if(m.mode==='air'&&m.grabT>0&&[...sky.values()].some(s=>s.air&&s.holds))m.grabT=Math.max(m.grabT,.12)}
+    if(!kites.inside){const lies=m.kd||m.released,r=real();hand.step(dt,{sheet:r?grips.sheet:b.sheet,steer:m.released?0:x,aside:r?grips.aside:0,held:r?grips.count:b.steer?1:0,kite:lies?0:Math.sin(m.ka||0),pull:lies?0:m.E||0,rough:clamp((m.speed||0)/10)},r?{top:22,slack:lies?1:0}:{top:44,travel:30,slack:lies?1:0})}
     for(const e of m.ev.splice(0)){
       if(e.k==='kitehit')sound.splash(1.6);else if(e.k==='plop')sound.splash(e.sink*.9);else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
       else if(e.k==='off'){if(!seen.jump){seen.jump=1;store.set('seen',seen)}if(e.perfect)note('Perfect take-off','good',1)}
@@ -251,7 +257,7 @@ try{
   // for the dial (map.js): where the kite stands on its clock, how deep in the wind, and how hard it pulls
   const kiteNow=m=>!m||!+S.dome?null:{ka:m.kd?(m.kds||m.side)*1.5*clamp((m.kdp||0)/.84,.05,1):m.ka||0,low:m.kd?0:m.dash||0,down:!!m.kd||m.released,pull:(m.E||0)*(.5+.75*(m.dash||0)+.2*(m.ten||0))/1.15};
   function hud(){const m=G.me;if(!m)return;const[to,spd]=kites.wind,air=m.mode==='air',C=G.course,put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
-    put('speed',String(Math.round((m.speed||0)*3.6)));$('speedFill').style.width=clamp((m.speed||0)/14*100,0,100)+'%';put('wind',String(Math.round(spd/KNOT)));$('windArrow').style.transform=`rotate(${(to-eye.yaw)*57.3}deg)`;put('high',G.high.toFixed(1));
+    put('speed',String(Math.round((m.speed||0)*3.6)));$('speedFill').style.width=clamp((m.speed||0)/16*100,0,100)+'%';$('speedTop').style.left=clamp(G.fast/16*100,0,100)+'%';put('soFar',clock(C?C.time:G.time));put('distance',G.dist<1000?Math.round(G.dist/10)*10+' m':(G.dist/1000).toFixed(1)+' km');put('wind',String(Math.round(spd/KNOT)));$('windArrow').style.transform=`rotate(${(to-eye.yaw)*57.3}deg)`;put('high',G.high.toFixed(1));
     put('modeLabel',C?'BUOYS':'POINTS');put('points',C?`${C.next} / ${C.buoys.length}`:String(G.pts));put('time',clock(C?C.time:G.time));
     const[text,level]=G.noteFor>0?[G.note,G.level]:m.released?['Kite released','danger']:m.kd?['Kite in the water','warning']:m.mode==='wipe'?['Crashed','warning']:air?m.cue?[real()?'Fly it forward now':'Dive now','good']:['In the air','']:m.ten>.8&&!m.sent?['Full power','good']:m.sent&&m.mode==='ride'?m.ready?['Pull both ends now','good']:['Kite climbing','']:m.lost&&m.mode==='sit'?['Get your board','warning']:m.mode==='load'?m.ready?['Let go now','good']:['Kite climbing','']:G.lee<.8?['Island shadow: less wind','warning']:m.mode==='sit'?['Floating: steer the kite','']:m.mode==='off'&&m.stage==='stand'?['Stand up over your heels','']:m.stage==='flat'&&m.speed<8&&m.mode!=='turn'?['Flat board: gain speed','']:C&&!C.done?[`Buoy ${C.next+1}: ${Math.round(Math.hypot(C.buoys[C.next].X-m.X,C.buoys[C.next].Z-m.Z))} m`,'']:b_(m)?['Riding upwind','']:['',''];put_status(text,level);
     {const q=$('boardMark'),l=m.lost;q.hidden=!l;$('boardBtn').hidden=!l||m.mode==='wipe'||G.lesson?.now?.id==='drag';if(l){const W=view.clientWidth,H=view.clientHeight,a=Math.atan2(l.X-eye.X,-(l.Z-eye.Z))-eye.yaw,rel=Math.atan2(Math.sin(a),Math.cos(a)),f=H/2/Math.tan(eye.fov/114.6),d=Math.hypot(l.X-eye.X,l.Z-eye.Z),off=Math.abs(rel)>1.2,x=off?(rel<0?0:W):W/2+Math.tan(rel)*f,y=off?H*.5:H/2+Math.tan(eye.pitch+Math.atan2(eye.Y-l.y,d))*f;
@@ -280,7 +286,7 @@ try{
     if(G.pop>0&&(G.pop-=dt)<=0)$('pop').hidden=true;if(G.toast>0&&(G.toast-=dt)<=0)$('toast').classList.remove('visible');
     // first everybody moves, then the camera goes to where they are now. The other way round it hangs a step behind, and with uneven steps the bar shakes before his eyes
     const go=mode==='pause'||mode==='wait'?0:dt;eyes();world.step(go);if(mode==='menu')watch(dt);else{dark(0);if(mode==='ride')camera(dt)}
-    world.buoys.step(world.time,G.course?.next??0);world.look(DEV?DEV.eye(eye):eye);world.render(go);DEV?.after();if(mode==='ride'&&!(n++%(world.half?1:2)))G.ski?maps.mini(mini,where(),G.next?[G.next]:[],0,[G.back||0,0]):maps.mini(mini,where(),G.course?.buoys,G.course?.next,kites.wind,kiteNow(G.me));
+    world.buoys.step(world.time,G.course?.next??0);world.look(DEV?DEV.eye(eye):eye);world.render(go);DEV?.after();if(mode==='ride'&&!(n++%(world.half?1:2)))G.ski?maps.mini(mini,where(),G.next?[G.next]:[],0,[G.back||0,0]):maps.mini(mini,where(),G.course?.buoys,G.course?.next,kites.wind,kiteNow(G.me),G.trail);
     hear(mode!=='ride',dt);if(G.ski&&mode!=='ride')sound.engine(0,false)};
   globalThis.KITE={explore,finds,world,eye,G,go,bar,grips,ride,panel,frame,menu,charts,settings:S};DEV=dev?.start(globalThis.KITE);
   go('menu');requestAnimationFrame(frame);

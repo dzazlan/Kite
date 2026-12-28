@@ -33,9 +33,9 @@
 #stick{background:color-mix(in srgb,var(--m-glass) 26%,#0000);border-color:#ffffffa6}#stick::after{content:"";position:absolute;inset:5px;border-radius:50%;background:repeating-conic-gradient(from -.6deg,#fff 0 1.2deg,#0000 0 15deg);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));opacity:.42;pointer-events:none}
 #stick b{background:linear-gradient(135deg,#fff 50%,#d3e9ea 50%);border:0;box-shadow:0 2px 9px #03253466;opacity:.92}#stick.full i{background:var(--m-teal)}#stick.full b{background:var(--m-teal)}#stick svg{stroke-width:2.4}
 
-/* ---- the bar on the screen: left end orange, right end dark, as the one in his hands */
-.bar-joystick{box-shadow:0 5px 16px #03253459}.grip,.grip.right{border-color:#ffffff9c}.grip{background:repeating-linear-gradient(90deg,#0000 0 9px,#ffffff30 9px 10px),linear-gradient(#ff8a5c,#f4611a)}.grip.right{background:repeating-linear-gradient(90deg,#0000 0 9px,#ffffff24 9px 10px),linear-gradient(#1d5a70,var(--m-navy))}
-.bar-center{background:#fff}.bar-center i{background:var(--m-teal);box-shadow:0 0 0 1px #04303a40}.bar-label,.bar-hint{font-weight:700;color:var(--m-ink)}.bar-label #powerValue{color:var(--m-teal)}#barControl.much #powerValue{color:#ffd79a}
+/* ---- the bar on the screen: its words; the bar itself is drawn by ui/handbar.js */
+
+.bar-label,.bar-hint{font-weight:700;color:var(--m-ink)}.bar-label #powerValue{color:var(--m-teal)}#barControl.much #powerValue{color:#ffd79a}
 
 /* ---- the pause menu */
 #pausePanel .panel-heading h2{text-transform:uppercase;letter-spacing:.01em;font-weight:800}#session dt{color:var(--m-soft)}#session dd{font-variant-numeric:tabular-nums}
@@ -43,4 +43,10 @@
 /* lying phone: the card stands under the wind, not over it */
 @container stage (max-height:570px) and (orientation:landscape){#coach{top:calc(max(14px,var(--st)) + 98px)}}
 /* phone upright: with points or islands on the screen the state goes below them */
-@container stage (max-width:700px){#stage:not([data-hud=few],[data-hud=none]) #hud .status,#stage.jet #hud .status{top:calc(max(14px,var(--st)) + 134px)}}
+@container stage (max-width:700px){#hud .status{top:calc(max(14px,var(--st)) + 158px)}#stage:not([data-hud=few],[data-hud=none]) #hud .status{top:calc(max(14px,var(--st)) + 188px)}#stage.jet #hud .status{top:calc(max(14px,var(--st)) + 148px)}}
+
+/* ---- speed as a thin line with a mark at the ride's best, and under the wind how long and how far. Bare text, no box */
+#hud .metric-track{display:block;position:relative;width:112px;height:4px;margin:3px 0 7px;overflow:visible;background:#ffffff4d;box-shadow:0 1px 5px #03202e66}#speedFill{background:linear-gradient(90deg,var(--m-sea),var(--m-teal))}
+#hud .metric-track #speedTop{position:absolute;top:-4px;width:3px;height:12px;margin-left:-1px;border-radius:2px;background:#ffb547;transition:left .2s}
+.ride-so-far{display:grid;gap:1px;margin:3px 0 4px;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums;color:#fff}.ride-so-far b{font-weight:700}
+.jet .ride-so-far,.jet #speedTop,#stage[data-hud=none] .ride-so-far{display:none}

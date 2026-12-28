@@ -8,7 +8,7 @@ uniform vec4 uWin[3];uniform vec2 uOff[3];   // the three rings of the map round
 uniform vec2 uSwellD,uDrift;uniform float uSwellH;
 uniform vec3 uWakeBox;uniform vec4 uNear;
 uniform vec3 uCam,uSun,uSunC,uZen,uHor,uAmb;
-uniform vec2 uWdir;uniform float uTime,uWind,uBasin,uExpo,uTide;uniform vec4 uCloud;   // clouds: where the field has drifted to, how many, how heavy
+uniform vec2 uWdir;uniform vec4 uGust;uniform float uTime,uWind,uBasin,uExpo,uTide;uniform vec4 uCloud;   // clouds: where the field has drifted to, how many, how heavy
 const float FIELD=16000.,BASE=1150.;
 const float PI=3.14159265;
 float sat(float x){return clamp(x,0.,1.);}
@@ -196,6 +196,8 @@ void main(){
   // ---- the surface
   float wa=atan(uWdir.y,uWdir.x),cat=texture(tClouds,p/900.-uDrift*.0009).g,gust=texture(tClouds,turn(p,-wa)*vec2(1.,2.1)/330.-vec2(uTime*.017,0.)).g;
   float w=uWind*mix(.50,1.,o)*(1.-.93*still)*(.50+.42*cat+.52*gust)*mix(1.,.55,smoothstep(1.2,.2,-S.x)*(1.-o));
+  // gusts, when they are to be seen (Settings): the same three waves that pull at the kite (stage.js, windAt), frayed at their edges. There the water is rougher and darker
+  float puffs=0.;if(uGust.w>0.){float ga=dot(p,uWdir)/90.,gb=dot(p,vec2(uWdir.y,-uWdir.x))/140.;puffs=.50*sin(uGust.x-ga+gb*.7)+.32*sin(uGust.y-ga*1.7-gb)+.18*sin(uGust.z-ga*2.9+gb*1.9);puffs=uGust.w*(1.-still)*smoothstep(.20,.78,puffs+(cat-.5)*.8+(gust-.5)*.9);w*=1.+.6*puffs;}
   float amp=.011+.021*w;vec2 s=vec2(0.);float var=.0012+.0004*w;
 #ifdef LITE
   sheet(p,wa+.42,5.9,amp*1.08,px,s,var);sheet(p,wa-.55,17.,amp*1.02,px,s,var);if(px>.35)sheet(p,wa+.2,71.,amp*.75*smoothstep(.35,1.,px),px,s,var);
@@ -239,6 +241,7 @@ void main(){
   float F=.02+.98*pow(1.-nv,5.)/(1.+ (var+.02)*9.);vec3 R=reflect(-V,N);R.y=abs(R.y)+.015+sqrt(var)*.35;R=normalize(R);vec3 up=.88*mix(airSea(R),mirror(P,normalize(vec3(R.x,R.y*1.15+.03,R.z))),.36);
   vec3 HH=normalize(V+uSun);float nh=max(dot(N,HH),.001),t2=(1.-nh*nh)/(nh*nh),a2=var*1.7+.0012,D=exp(-t2/a2)/(PI*a2*nh*nh*nh*nh),fh=.02+.98*pow(1.-max(dot(V,HH),0.),5.);
   vec3 col=body*(1.-F)+up*F+sunC*min(D*fh/(4.*max(nv,.12)),26.)*.9;
+  col*=1.-puffs*vec3(.34,.25,.18);
   // light through the thin top of a wave: strongest against the sun
   float back=.35+.9*pow(max(dot(-V,normalize(vec3(uSun.x,.12,uSun.z))),0.),3.),thin=smoothstep(.90,.995,u)*H*(1.-far)*sh*smoothstep(-34.,2.,e)*step(e,150.);
   col+=vec3(.015,.19,.155)*light*thin*.50*back+vec3(.006,.050,.052)*light*smoothstep(.5,2.0,sw.x)*o*back*.8;

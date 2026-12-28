@@ -38,6 +38,8 @@ export function createStage(world){
   function calm(g){return g.open<.5||g.e>150}
   // gusts drift down the wind and pass over one after the other, some 10 to 25 seconds apart
   function windAt(X,Z){const t=time.now,a=(X*-sin(wind.from)+Z*cos(wind.from))/90,b=(X*cos(wind.from)+Z*sin(wind.from))/140,n=.50*sin(t*.27-a+b*.7)+.32*sin(t*.61-a*1.7-b+2)+.18*sin(t*1.37-a*2.9+b*1.9+4);return{from:wind.from+.07*sin(t*.11+b)+.04*sin(t*.43-a),ms:wind.ms*(1+wind.gust*n)}}
-  return{ctx,wind,calm,windAt,
+  /** the same gusts for the sea's shader: the phases of the three waves at (X,Z), and how strong they are */
+  const gusts=(X,Z)=>{const t=time.now,T=2*Math.PI,a=(X*-sin(wind.from)+Z*cos(wind.from))/90,b=(X*cos(wind.from)+Z*sin(wind.from))/140;return[(t*.27-a+b*.7)%T,(t*.61-a*1.7-b+2)%T,(t*1.37-a*2.9+b*1.9+4)%T,Math.min(1,wind.gust*7)]};
+  return{ctx,wind,calm,windAt,gusts,
     before(dt){time.now+=dt;turn++;world.renderer.getDrawingBufferSize(deck)},
     after(kites){for(const[k,m]of movers)if(m.turn<turn-1){world.movers.delete(m);movers.delete(k)}for(const m of world.movers)wash.leave(m,m.X,m.Z,hypot(m.vx,m.vz),m.push??1,time.now);kites.meshes?.forEach(q=>{for(const o of[q.m,q.k])o.material.uniforms.uSea.value=q.sea??0})}}}

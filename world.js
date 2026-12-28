@@ -15,6 +15,7 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{}}
   // water to start in near a place: wide enough on every side, not too shallow. null if there is none within 1.6 km
   const water=(X,Z)=>{const ok=(x,z,sd)=>{const g=land.at(x,z);return g.sd<sd&&g.depth>.5&&stage.calm(g)};
     for(let r=0;r<=1600;r+=40)for(let i=0,n=Math.max(1,Math.round(r/14));i<n;i++){const x=X+Math.sin(i/n*TAU)*r,z=Z-Math.cos(i/n*TAU)*r;if(!ok(x,z,-60))continue;let free=true;for(let k=0;k<8&&free;k++)for(const d of[50,110])if(!ok(x+Math.sin(k*TAU/8)*d,z-Math.cos(k*TAU/8)*d,-14)){free=false;break}if(free)return{X:x,Z:z}}return null};
+  let gusts=false;
   return{kites,water,buoys,look:land.look,cam:land.cam,origin:land.origin,sharpness:land.sharpness,
     /** can one ride here: deep enough, and not where the ocean breaks */
     rideable:(X,Z)=>{const g=land.at(X,Z);return g.sd<-14&&g.depth>.35&&stage.calm(g)},
@@ -30,4 +31,6 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{}}
     /** after a jump to another place: waits for the islands there */
     arrive:land.arrive,
     /** moves the kitesurfers on; then the camera can be put where they are now, and render draws it */
-    step(dt){stage.before(dt=clamp(dt,0,.05));kites(dt);stage.after(kites)},render(dt){land.render(clamp(dt,0,.05))}}}
+    /** the gusts of the wind to be seen on the water, or not */
+    showGusts(on){gusts=on;if(!on)land.setGust([0,0,0,0])},
+    step(dt){if(gusts)land.setGust(stage.gusts(land.middle.X,land.middle.Z));stage.before(dt=clamp(dt,0,.05));kites(dt);stage.after(kites)},render(dt){land.render(clamp(dt,0,.05))}}}

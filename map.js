@@ -23,8 +23,10 @@ export function createMaps(world){
   return{survey,
     /** The dial: the near waters with the wind blowing up it, so that up is downwind, and around them the kite. On the upper half of the ring stands the kite as on a clock, 12 is overhead; the lower
         half fills with its pull. wind: [where to, m/s]. kite: {ka: angle from overhead, low: 0 at the edge of the wind to 1 deep in it, pull: 0 to 1, down} or nothing for the map alone */
-    mini(el,{X,Z,turn},buoys=[],at=0,wind=[0,0],kite){survey(X,Z);const f=fit(el,true);if(!f)return;const{g,w}=f,c=w/2,R=w*(kite?.315:.47),s=R*2/1700,up=wind[0];g.clearRect(0,0,w,w);g.save();g.translate(c,c);
+    mini(el,{X,Z,turn},buoys=[],at=0,wind=[0,0],kite,trail=[]){survey(X,Z);const f=fit(el,true);if(!f)return;const{g,w}=f,c=w/2,R=w*(kite?.315:.47),s=R*2/1700,up=wind[0];g.clearRect(0,0,w,w);g.save();g.translate(c,c);
       g.save();g.beginPath();g.arc(0,0,R,0,7);g.clip();g.globalAlpha=.78;g.fillStyle=SEA;g.fillRect(-R,-R,R*2,R*2);g.rotate(-up);if(shown){const S=N*DOT*s;g.drawImage(near,(shown.X-X)*s-S/2,(shown.Z-Z)*s-S/2,S,S)}g.globalAlpha=1;
+      // where he has been: a dotted track from the oldest place to here
+      if(trail.length>1){g.beginPath();for(const[x,z,jump]of trail)g[jump?'moveTo':'lineTo']((x-X)*s,(z-Z)*s);g.lineTo(0,0);g.setLineDash([.1,3.4]);g.lineCap='round';g.lineWidth=1.9;g.strokeStyle='#fff';g.stroke();g.setLineDash([])}
       // the next buoy, at the rim when it is further off
       buoys.forEach((b,i)=>{if(i<at)return;let x=(b.X-X)*s,y=(b.Z-Z)*s;const l=Math.hypot(x,y),E=R-6;if(l>E){if(i>at)return;x*=E/l;y*=E/l}g.beginPath();g.arc(x,y,i===at?4.5:2.5,0,7);g.fillStyle=i===at?'#ff5a36':'#ffd98a';g.fill()});
       g.rotate(up);blow(g,R,wind[1]);g.restore();
