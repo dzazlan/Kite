@@ -252,14 +252,14 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
  const draw=(r,K)=>{const x=r.X-o3.X,z=r.Z-o3.Z,{bar,BB,hook,MF}=pose(r,K.uB),m=K.m.matrix,mine=r.me&&hero,at=v=>[x+v[0],r.y+v[1],z+v[2]],w=dirOf(wdir),sea=ctx.m.sea?.height?.(r.X,r.Z)||0;m.makeTranslation(x,r.y,z);K.sea=sea;K.m.matrixWorldNeedsUpdate=true;
   const see=hypot(r.X-V.X,r.Z-V.Z,V.Y)<2200,o=at(bar);K.m.visible=see&&!mine;
   if(r.me){const e=k=>K.uB[k].y*1.70+K.uB[k].z*.10+K.uB[k].w;r.eye=[r.X+e(12),r.y+e(13),r.Z+e(14)]}
-  if(mine){hero.mesh.matrix.copy(m);hero.mesh.matrixWorldNeedsUpdate=true;hero.look({ground:sea,inside:!!api.inside,wind:[w[0]*wspd-(r.vx||0),r.air?-(r.vy||0):0,w[2]*wspd-(r.vz||0)],time:ctx.time});const[a,b,c]=[K.uB[54],K.uB[55],K.uB[56]];place(plank.mesh,[[a.x,b.x,c.x],[a.y,b.y,c.y],[a.z,b.z,c.z]],at([a.w,b.w,c.w]));plank.ground=sea}
+  if(mine){hero.mesh.matrix.copy(m);hero.mesh.matrixWorldNeedsUpdate=true;hero.look({ground:sea,inside:!!api.inside,wind:[w[0]*wspd-(r.vx||0),r.air?-(r.vy||0):0,w[2]*wspd-(r.vz||0)],time:ctx.time});const[a,b,c]=[K.uB[54],K.uB[55],K.uB[56]];place(plank.mesh,[[a.x,b.x,c.x],[a.y,b.y,c.y],[a.z,b.z,c.z]],at([a.w,b.w,c.w]));plank.ground=sea;r.deck=plank.mesh.matrix.elements}
   // the kite sits square to its lines, with its front edge a little towards the rider
   const kp=add(o,r.D,r.me&&r.line||LINE),f=unit(add(r.kf,r.D,-.10)),y=unit(add(r.D,f,-dot(r.D,f))),X=cross(y,f);
   // The back lines go from the bar's ends to the wing's tips, each always to its own: when the kite is looped they wind round each other and come free again. Only after a kite has lain on the water may they change over, and that slowly
   const c=dot(X,BB[0])/(len(X)||1);if(r.me&&r.kd&&r.lineTo){r.lx=r.lineTo;r.lt=0}else if(!r.lx){r.lx=c>0?1:-1;r.lt=0}else if(c*r.lx<-.45){if((r.lt=(r.lt||0)+1)>200){r.lx*=-1;r.lt=0}}else r.lt=0;r.ls=mix(r.ls??r.lx,r.lx,.10);
   const sl=r.sl=mix(r.sl??0,r.me?(r.kd||r.released?1:mine?0:clamp(1-(r.E??1)*1.4)):.1,.06);
   // the player's: createKiteRig in player/kite.js does the rest
-  if(mine){K.k.visible=false;wing.visible=true;const H=at(hook),sun=ctx.day.uSun.value,down=!!(r.kd||r.released&&r.mode!=='air'||r.mode==='wipe'&&r.drop),x_=r.in?.x||0;
+  if(mine){K.k.visible=false;wing.visible=true;const H=r.loopAt=at(hook),sun=ctx.day.uSun.value,down=!!(r.kd||r.released&&r.mode!=='air'||r.mode==='wipe'&&r.drop),x_=r.in?.x||0;
    Object.assign(wire.now,{D:r.D,nose:r.kf,wind:w,hook:H,bar:o,line:(r.line||LINE)+1,area:r.size,steer:r.steer,cross:r.ls,swap:r.ls<0?-1:1,pull:r.kd||r.released?0:r.E??1,sheet:clamp(r.in?.pow??.6),down,free:!!r.released,side:r.kds||r.side,pulled:abs(x_)>.22?sign(x_):r.easy&&r.kdp>.02?(r.tip?(r.wait>.7?-r.kds:0):r.kds):0,tip:!!r.tip,part:r.kd?r.kdp||0:0,
     hand:{F:BB,p:o},grip:{F:MF,p:H},blow:w,force:wspd,water:(X,Z)=>ctx.m.sea?.height?.(X+o3.X,Z+o3.Z)||0,ground:p=>{const up=max(0,p[1])/max(.2,sun.y);return ctx.ground(p[0]+o3.X-sun.x*up,p[2]+o3.Z-sun.z*up)}});
    const S=wire.updateKiteAndLines(tick),kiteEnds=wire.ends;if(S.hit){burst([S.p[0]+o3.X,.1,S.p[2]+o3.Z],46,.95,[w[0]*2,0,w[2]*2]);r.ev?.push({k:'kitehit'})}

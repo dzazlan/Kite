@@ -54,12 +54,12 @@
 #stage.real .right-control{display:none}#stage.real[data-corner=left] .left-control{position:static}#stage.real[data-corner=right] .left-control{margin-right:auto}
 /* the drone is for the scenery: only what one needs to ride stays, faintly */
 .drone .map-wrap,.drone .telemetry,.drone #status,.drone .vignette{display:none!important}.drone .ride-controls,.drone .top-actions{opacity:.5}.drone #barControl{opacity:.6}
-/* the bar as the one in his hands (ui/handbar.js), a little away from the board's stick */
-.real #barControl{height:170px;--away:24px;left:calc(50% + var(--away))}#stage.real[data-corner=right] #barControl{left:calc(50% - var(--away))}
-.hand-bar{transform:scale(var(--big,1));transform-origin:0 0;position:absolute;left:50%;top:0;width:1px;height:1px;overflow:visible;opacity:.9;pointer-events:none;filter:drop-shadow(0 3px 5px #00121966)}
-@container stage (max-height:570px) and (orientation:landscape){.real #barControl{transform:translateX(-50%);--big:.74;height:128px}#stage.real[data-corner=right] .left-control{position:static}}
-@container stage (max-width:700px){.real #barControl{--away:28px;--big:.93;height:160px}}
-@container stage (min-width:701px) and (min-height:571px){.real #barControl{--big:1.15;height:198px}}
+/* the bar as the one in his hands (ui/handbar.js), well away from the board's stick. --big: its size, --away: how far from the middle of the picture */
+.real .ride-controls{--away:62px;--big:1}.real #barControl{height:170px;left:calc(50% + var(--away))}#stage.real[data-corner=right] .ride-controls{--away:-62px}
+.hand-bar{transform:scale(var(--big,1));transform-origin:0 0;position:absolute;left:50%;top:0;width:1px;height:1px;overflow:visible;opacity:var(--see,.8);pointer-events:none;filter:drop-shadow(0 3px 5px #00121966)}
+@container stage (max-width:700px){.real .ride-controls{--away:50px;--big:.93}#stage.real[data-corner=right] .ride-controls{--away:-50px}.real #barControl{height:160px}}
+@container stage (max-height:570px) and (orientation:landscape){.real .ride-controls{--big:.74}.real #barControl{transform:translateX(-50%);height:128px}}
+@container stage (min-width:701px) and (min-height:571px){.real .ride-controls{--big:1.15}.real #barControl{height:198px}}
 /* the dial: map, kite and pull in one, drawn by map.js */
 #hud .map-wrap{width:166px;height:166px;background:none;box-shadow:none;backdrop-filter:none;border:0;border-radius:50%}
 @container stage (max-width:700px){#hud .status{white-space:nowrap;left:max(16px,var(--sl));top:calc(max(14px,var(--st)) + 104px);transform:none}#hud .map-wrap{width:146px;height:146px;right:4px;top:calc(max(14px,var(--st)) + 48px)}#stage.real #toast{top:calc(max(14px,var(--st)) + 190px)}}
@@ -93,3 +93,17 @@
 #stage.jet #toast{left:50%;right:auto;top:calc(max(14px,var(--st)) + 132px);bottom:auto;transform:translateX(-50%);text-align:center;width:max-content;max-width:88%}
 @container stage (max-width:700px){#stage.jet #toast{top:calc(max(14px,var(--st)) + 200px)}.jet #hud .status{top:calc(max(14px,var(--st)) + 118px)}}
 #cameraBtn{touch-action:none}
+/* the safety release is the orange handle over the chicken loop: pushed up, away from him, it opens. Its words stand beside it */
+.real .left-control{position:static}.real #releaseBtn{position:absolute;left:calc(50% + var(--away));bottom:2px;width:calc(58px*var(--big));min-width:54px;height:calc(70px*var(--big));margin-left:calc(max(58px*var(--big),54px)/-2);border:0;border-radius:18px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:auto}
+#releaseBtn .loop{display:none}.real #releaseBtn svg:not(.loop){display:none}.real #releaseBtn .loop{display:block;position:absolute;left:50%;bottom:0;width:calc(56px*var(--big));height:calc(70px*var(--big));margin-left:calc(-28px*var(--big));overflow:visible;stroke-width:initial;stroke-linecap:butt;opacity:max(var(--see,.8),.5);filter:drop-shadow(0 3px 5px #00121966)}
+#releaseBtn .loop :is(rect,g,path){stroke-linejoin:round}#releaseBtn .loop rect{stroke:none}.real #releaseBtn>:not(.pull){transform:none}.real #releaseBtn .sleeve{transform:translateY(calc(var(--up,0)*-34px));transition:transform .08s}.real #releaseBtn .ring{transition:transform .25s,opacity .25s}
+.real #releaseBtn span{position:absolute;left:calc(100% - 8px);bottom:34%;font-size:9px;letter-spacing:.06em;color:#fff;text-shadow:0 1px 6px #03202e,0 0 2px #03202e;pointer-events:none}.real #releaseBtn:not(.active) span::before{content:"";display:block;width:7px;height:7px;margin:0 0 1px 2px;border:solid #ffb547;border-width:2px 0 0 2px;transform:rotate(45deg)}
+.real #releaseBtn .pull{left:50%;right:auto;width:30px;margin-left:-15px;top:-36px;bottom:30%}
+.real #releaseBtn.active .sleeve{transform:translateY(-26px)}.real #releaseBtn.active .ring{transform:translate(5px,5px) rotate(38deg);opacity:.75}
+.real #releaseBtn.active span{left:50%;bottom:4px;transform:translateX(-50%);padding:13px 15px;border-radius:24px;border:1px solid #ffffff8c;background:linear-gradient(115deg,var(--m-sea),var(--m-teal) 65%);color:#04303a;text-shadow:none;font-size:11px;pointer-events:auto}
+.real.eyes #releaseBtn.seen{left:var(--lx);top:var(--ly);bottom:auto;margin-top:calc(-35px*var(--big))}.real.eyes #releaseBtn.seen .loop{opacity:0}.real.eyes #releaseBtn.seen.active{top:auto;bottom:2px;left:calc(50% + var(--away));margin-top:0}
+/* board gone: RESET stands over the board's stick */
+.real #boardBtn{position:absolute;left:calc(max(2px,var(--sl)) + 19px);bottom:106px;pointer-events:auto}#stage.real[data-corner=right] #boardBtn{left:auto;right:calc(max(2px,var(--sr)) + 19px)}
+/* the see-through board on the stick */
+.deck{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;opacity:.8!important;filter:drop-shadow(0 1px 3px #03253466)}.deck .heel,.deck .toe{fill:none;stroke:var(--m-teal);stroke-width:4.5}.jet .deck{display:none}
+#stage.real .left-control{opacity:1}

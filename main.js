@@ -9,6 +9,7 @@ import {createRules,kiteFor,pullOf,SIZES} from './rider.js';
 import {layCourse,createCourse} from './course.js';
 import {tip} from './coach.js';
 import {handBar} from './ui/handbar.js';
+import {deck} from './ui/deck.js';
 import {Lesson,STEPS,relaunchHint,dragHint} from './lesson.js';
 import {createSki} from './ski.js';
 import {findIslands,createFinds} from './islands.js';
@@ -29,7 +30,7 @@ const eye={...START},clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+Strin
 const dev=new URLSearchParams(location.search).has('dev')?await import('./dev.js'):null;let DEV=null;   // for work on the figure: see dev.js
 let mode='menu';   // menu, ride, pause (a ride that waits behind a panel), fly (looking around), wait (loading)
 try{
-  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,from:null,knots:null,size:'auto',board:'funadhoo',easy:1,tips:1,controls:'bar',sense:50,hud:'few',lose:1,line:LINE_LENGTH,park:1,dome:1,puffs:0,corner:'left',quality:'balanced',volume:80,look:'stay',...store.get('settings',{})};
+  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,from:null,knots:null,size:'auto',board:'funadhoo',easy:1,tips:1,controls:'bar',sense:50,hud:'few',lose:1,line:LINE_LENGTH,park:1,dome:1,puffs:0,see:80,corner:'left',quality:'balanced',volume:80,look:'stay',...store.get('settings',{})};
   // settings kept before there were sliders
   if('sound' in S){if(!+S.sound)S.volume=0;delete S.sound}if('travel' in S){S.sense=senseOf(+S.travel);delete S.travel}
   let world=null;const scr=createScreen({changed:()=>world?.size()});scr.set(S.screen);
@@ -39,7 +40,7 @@ try{
   const lenses=(store.get('zoom',null)||[]).concat(Array(12).fill(1)).slice(0,12).map(z=>new Lens(z)),lens=()=>lenses[G.cam+(G.ski?6:0)];   // zoom and look, for every camera its own
   const grips=new Grips({rest:.5}),real=()=>S.controls==='bar';
   const bar=new KiteBarInput({initialSheet:.6,onAction:a=>act(a),onChange:s=>drawBar(s)}).attach($('barControl'));bar.setEnabled(false);
-  const hand=handBar($('barControl')),
+  const board=deck($('stick')),hand=handBar($('barControl')),
     // where the hands' two ends meet: the middle of the bar on the screen, and in the rider's view, where that one is hidden, the middle of the picture, as the bar in his hands
     middle=()=>{const b=$('barControl'),o=b.offsetParent;return o?b.offsetLeft+o.offsetLeft:$('stage').clientWidth/2};
   function drawBar(s){if(real())s=grips;const b=$('barControl'),p=Math.round(s.sheet*100);if(real()&&p===b.shown)return;b.shown=p;$('powerValue').textContent=p+'%';b.setAttribute('aria-valuenow',p)}
@@ -76,7 +77,7 @@ try{
   // ---------- settings
   const paceNote=()=>{const v=world.speed();$('paceNote').textContent=`Just now ${Math.round(v.rate)} pictures a second, ${v.dots.join(' × ')} dots.${v.half?' Held at an even 30.':''}`};
   const NOTE={upright:'The game stands upright, also when you turn the device.',lying:'The game lies down, also when you turn the device.',follow:'The game turns with the device.'};
-  const used={screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(G.me||G.ski)G.fresh=true},spot(){tell();if(G.me||G.ski)G.dirty=true},month:pick,strength(){S.knots=null;store.set('settings',S);pick()},gusts:pick,from:()=>tell(),knots:()=>tell(),board(v){const b=boardOf(v);kites.paint(b.look);if(G.me&&!G.lesson)G.me.board=b;tell()},size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},sense(v){const k=travelOf(+v);grips.travel=k;grips.side=90*k/130;bar.gain=130/k},hud(v){$('stage').dataset.hud=v},corner(v){$('stage').dataset.corner=v},park(v){if(G.me)G.me.park=!!+v},dome(){},puffs(v){world.showGusts(!!+v)},line(v){if(G.me)G.me.line=+v},lose(v){if(G.me)G.me.lose=!!+v},quality(v){world.sharpness({low:.5,balanced:1,high:1.7}[v]);paceNote()},volume(v){sound.set(v/100)}};
+  const used={screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(G.me||G.ski)G.fresh=true},spot(){tell();if(G.me||G.ski)G.dirty=true},month:pick,strength(){S.knots=null;store.set('settings',S);pick()},gusts:pick,from:()=>tell(),knots:()=>tell(),board(v){const b=boardOf(v);kites.paint(b.look);if(G.me&&!G.lesson)G.me.board=b;tell()},size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},sense(v){const k=travelOf(+v);grips.travel=k;grips.side=90*k/130;bar.gain=130/k},hud(v){$('stage').dataset.hud=v},corner(v){$('stage').dataset.corner=v},park(v){if(G.me)G.me.park=!!+v},dome(){},see(v){$('stage').style.setProperty('--see',v/100)},puffs(v){world.showGusts(!!+v)},line(v){if(G.me)G.me.line=+v},lose(v){if(G.me)G.me.lose=!!+v},quality(v){world.sharpness({low:.5,balanced:1,high:1.7}[v]);paceNote()},volume(v){sound.set(v/100)}};
   const show=k=>{for(const b of document.querySelectorAll(`[data-set=${k}] button`)){const on=b.dataset.value===String(S[k])&&!(k==='strength'&&S.knots!==null);b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)}if($(k)?.tagName==='SELECT')$(k).value=S[k]};
   const set=(k,v)=>{S[k]=v;store.set('settings',S);show(k);used[k]?.(v)};
   for(const p of SPOTS)$('spot').add(new Option(p.name,p.id));MONTHS.forEach((n,i)=>$('month').add(new Option(n,i)));for(const s of SIZES)$('size').add(new Option(`${s} m²`,s));
@@ -84,8 +85,8 @@ try{
   for(const e of document.querySelectorAll('.compass[role=slider]'))createCompass(e,{from:()=>day.from*180/Math.PI,turned:veer});for(const b of document.querySelectorAll('[data-real-wind]'))b.onclick=()=>{S.knots=null;set('from',null);pick()};
   const speeds=[...document.querySelectorAll('[data-knots]')].map(e=>createSlider(e,{value:15,text:v=>v+' kts',live:v=>{S.knots=v;day={...day,...blow(v)};show('strength');tell()},done:v=>{set('knots',v);if(G.me||G.ski)G.dirty=true;else world.setWind(day)}}));
   for(const d of document.querySelectorAll('[data-set]'))for(const b of d.children)if(b.dataset.value)b.onclick=()=>set(d.dataset.set,b.dataset.value);
-  createSlider($('volume'),{value:S.volume,text:v=>v?v+'%':'Off',live:v=>used.volume(v),done:v=>{set('volume',v);sound.start();sound.feet(1,9)}});createSlider($('sense'),{value:S.sense,done:v=>set('sense',v)});
-  if(!SPOTS.some(p=>p.id===S.spot)||S.spot==='own'&&!S.own)S.spot='auto';for(const k in S)show(k);pick();used.screen(S.screen);used.quality(S.quality);$('stage').classList.toggle('drone',G.cam===4);for(const k of['easy','controls','sense','hud','corner','board'])used[k](S[k]);used.volume(S.volume);
+  createSlider($('volume'),{value:S.volume,text:v=>v?v+'%':'Off',live:v=>used.volume(v),done:v=>{set('volume',v);sound.start();sound.feet(1,9)}});createSlider($('see'),{value:S.see,text:v=>v+'%',live:v=>used.see(v),done:v=>set('see',v)});createSlider($('sense'),{value:S.sense,done:v=>set('sense',v)});
+  if(!SPOTS.some(p=>p.id===S.spot)||S.spot==='own'&&!S.own)S.spot='auto';for(const k in S)show(k);pick();used.screen(S.screen);used.quality(S.quality);$('stage').classList.toggle('drone',G.cam===4);for(const k of['easy','controls','sense','see','puffs','hud','corner','board'])used[k](S[k]);used.volume(S.volume);
   kites.lee=(X,Z)=>{if(world.time-G.leeAt>.25||world.time<G.leeAt){G.leeAt=world.time;G.lee=shelter(world.at,X,Z,G.day.from)}return G.lee};
   // ---------- on to the board, and off. The first lesson has its own wind: good and steady
   const today=()=>day,school=()=>{const d={...windDay(+S.month,'good')};d.gust=.03;return d};
@@ -145,7 +146,7 @@ try{
     b.addEventListener('pointerdown',e=>{did=false;if(!G.me||G.me.released)return;from=[e.pointerId,spot(e)[1]];b.setPointerCapture(e.pointerId);b.classList.add('pushed')});
     b.addEventListener('pointermove',e=>{if(from?.[0]!==e.pointerId)return;const v=clamp((from[1]-spot(e)[1])/WAY,0,1);up(v);if(v===1){stop();did=true;act('release')}});
     for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,stop);
-    b.onclick=e=>{if(did)did=false;else if(!G.me?.released&&e.detail)toast('Push RELEASE and swipe up to drop the kite');else act('release')}}$('resetBtn').onclick=()=>G.ski?explore({keep:true}):ride({course:!!G.course,lesson:!!G.lesson,keep:true,said:'Back at the start'});
+    b.onclick=e=>{if(did)did=false;else if(!G.me?.released&&e.detail)toast('Push the orange handle up to drop the kite');else act('release')}}$('resetBtn').onclick=()=>G.ski?explore({keep:true}):ride({course:!!G.course,lesson:!!G.lesson,keep:true,said:'Back at the start'});
   const hold=(el,down,up)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);down()});for(const n of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,up)};
   hold($('jumpBtn'),()=>bar.jump=mode==='ride',()=>bar.jump=false);hold($('edgeBtn'),()=>G.edge=true,()=>G.edge=false);
   const trick=t=>rules.trick(G.me,t);for(const b of document.querySelectorAll('[data-trick]')){b.addEventListener('pointerdown',e=>{e.preventDefault();trick(b.dataset.trick)});b.addEventListener('click',e=>{if(e.detail===0)trick(b.dataset.trick)})}
@@ -203,6 +204,7 @@ try{
     Object.assign(m.in,{x,y,pow,jump:b.jump,real:real(),off:real()?grips.off:null,aside:real()?grips.aside+grips.steer*.4:b.steer*.4});
     // in the air the push of the board's stick turns the body, once the stick has been in the middle (rider.js, turning).
     {const p=G.stick,push=Math.hypot(p.x,p.y);if(m.mode!=='air')G.armed=false;else if(push<.35)G.armed=true;const k=real()&&G.armed?1:0;m.in.roll=-p.y*k;m.in.spin=p.x*k;}
+    if(real())board(m.lost?null:m.deck,kites.wind[0]);
     if(!kites.inside){const lies=m.kd||m.released,r=real();hand.step(dt,{sheet:r?grips.sheet:b.sheet,steer:m.released?0:x,aside:r?grips.aside:0,held:r?grips.count:b.steer?1:0,kite:lies?0:Math.sin(m.ka||0),pull:lies?0:m.E||0,rough:clamp((m.speed||0)/10)},r?{top:22,slack:lies?1:0}:{top:44,travel:30,slack:lies?1:0})}
     for(const e of m.ev.splice(0)){
       if(e.k==='kitehit')sound.splash(1.6);else if(e.k==='plop')sound.splash(e.sink*.9);else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
@@ -258,6 +260,10 @@ try{
   // the cuts between the drone's shots go through a short dark
   let shade=-1;const dark=v=>{v=Math.round(v*50)/50;if(v!==shade)$('veil').style.opacity=shade=v};
   // for the dial (map.js): where the kite stands on its clock, how deep in the wind, and how hard it pulls
+  // in the rider's view the release lies on the loop he sees at his harness. Where that is out of the picture or under the stick, a drawn one stands at its usual place
+  const reach=()=>{const b=$('releaseBtn'),m=G.me;let on=false;if(kites.inside&&real()&&m?.loopAt){const v=world.cam.position.clone().set(m.loopAt[0]+m.D[0]*.12,m.loopAt[1]+m.D[1]*.12,m.loopAt[2]+m.D[2]*.12).project(world.cam),W=view.clientWidth,H=view.clientHeight,x=(v.x+1)/2*W,y=(1-v.y)/2*H,s=$('stick'),o=s.offsetParent,l=s.offsetLeft+o.offsetLeft,t=s.offsetTop+o.offsetTop;
+      if(v.z<1&&x>34&&x<W-34&&y>H*.55&&y<H-30&&!(x>l-34&&x<l+s.offsetWidth+34&&y>t-30)){on=true;b.style.setProperty('--lx',(x-o.offsetLeft).toFixed(1)+'px');b.style.setProperty('--ly',(y-o.offsetTop).toFixed(1)+'px')}}
+    if(b.classList.contains('seen')!==on)b.classList.toggle('seen',on)};
   const kiteNow=m=>!m||!+S.dome?null:{ka:m.kd?(m.kds||m.side)*1.5*clamp((m.kdp||0)/.84,.05,1):m.ka||0,low:m.kd?0:m.dash||0,down:!!m.kd||m.released,pull:(m.E||0)*(.5+.75*(m.dash||0)+.2*(m.ten||0))/1.15};
   function hud(){const m=G.me;if(!m)return;const[to,spd]=kites.wind,air=m.mode==='air',C=G.course,put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
     put('speed',String(Math.round((m.speed||0)*3.6)));$('speedFill').style.width=clamp((m.speed||0)/16*100,0,100)+'%';$('speedTop').style.left=clamp(G.fast/16*100,0,100)+'%';put('soFar',clock(C?C.time:G.time));put('distance',G.dist<1000?Math.round(G.dist/10)*10+' m':(G.dist/1000).toFixed(1)+' km');put('wind',String(Math.round(spd/KNOT)));$('windArrow').style.transform=`rotate(${(to-eye.yaw)*57.3}deg)`;put('high',G.high.toFixed(1));
@@ -289,7 +295,7 @@ try{
     if(G.pop>0&&(G.pop-=dt)<=0)$('pop').hidden=true;if(G.toast>0&&(G.toast-=dt)<=0)$('toast').classList.remove('visible');
     // first everybody moves, then the camera goes to where they are now. The other way round it hangs a step behind, and with uneven steps the bar shakes before his eyes
     const go=mode==='pause'||mode==='wait'?0:dt;eyes();world.step(go);if(mode==='menu')watch(dt);else{dark(0);if(mode==='ride')camera(dt)}
-    world.buoys.step(world.time,G.course?.next??0);world.look(DEV?DEV.eye(eye):eye);world.render(go);DEV?.after();if(mode==='ride'&&!(n++%(world.half?1:2)))G.ski?maps.mini(mini,where(),G.next?[G.next]:[],0,[G.back||0,0]):maps.mini(mini,where(),G.course?.buoys,G.course?.next,kites.wind,kiteNow(G.me),G.trail);
+    world.buoys.step(world.time,G.course?.next??0);world.look(DEV?DEV.eye(eye):eye);world.render(go);DEV?.after();if(mode==='ride')reach();if(mode==='ride'&&!(n++%(world.half?1:2)))G.ski?maps.mini(mini,where(),G.next?[G.next]:[],0,[G.back||0,0]):maps.mini(mini,where(),G.course?.buoys,G.course?.next,kites.wind,kiteNow(G.me),G.trail);
     hear(mode!=='ride',dt);if(G.ski&&mode!=='ride')sound.engine(0,false)};
   globalThis.KITE={explore,finds,world,eye,G,go,bar,grips,ride,panel,frame,menu,charts,settings:S};DEV=dev?.start(globalThis.KITE);
   go('menu');requestAnimationFrame(frame);

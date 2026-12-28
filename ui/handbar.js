@@ -1,4 +1,4 @@
-// The picture of the control bar: the one in his hands (world/player/bar.js) seen from where he looks, with the kite up the screen. The loop hangs in his harness at the bottom, the depower line runs up
+// The picture of the control bar: the one in his hands (world/player/bar.js) seen from where he looks, with the kite up the screen. The loop at the bottom, in his harness, is the safety release and a button of its own (index.html); the depower line runs up
 // from it through the middle of the bar, and from both ends the leaders with their floats go up to the kite. Nothing of it is stiff: the bar slides, tilts and swings after the hands as a thing with weight
 // on lines, a little further than it should and back, and the lines point to where the kite is. `Swing` is the movement and knows nothing of the page. Test: node --test tests/handbar.test.mjs
 const {sin,cos,PI,min,max,abs}=Math,mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>max(a,min(b,v));
@@ -28,14 +28,13 @@ const PICTURE=`<defs><linearGradient id="hbGrip" x2="0" y2="1"><stop stop-color=
 <g fill="none" stroke-linecap="round" mask="url(#hbMask)"><path data-p="mid" stroke="${GREY}" stroke-width="3.4"/><path data-p="mid2" stroke="#d9dee2" stroke-width="1" stroke-dasharray="3 3"/><path data-p="left" stroke="${ORANGE}" stroke-width="2.2"/><path data-p="right" stroke="${ORANGE}" stroke-width="2.2"/>
  <g data-p="cleat" stroke="none"><rect x="-7" y="-13" width="14" height="26" rx="6" fill="${DARK}"/><rect x="-10" y="-3" width="20" height="5" rx="2.5" fill="${GREY}"/><rect x="8" y="4" width="6" height="17" rx="3" fill="${ORANGE}"/><rect x="8" y="10" width="6" height="3" fill="#fff"/></g>
  ${['fl','fr'].map(k=>`<g data-p="${k}" stroke="none"><path d="M0-19C5-15 6-4 5 6C4 14 2 18 0 19C-2 18-4 14-5 6C-6-4-5-15 0-19Z" fill="url(#hbFloat)"/><path d="M-5.3 3H5.3V7H-5.3ZM-4.8 9.500H4.800V11H-4.800Z" fill="#fff"/></g>`).join('')}</g>
-<g data-p="loop"><path d="M0 0C15 3 18 20 8 27C3 30-3 30-8 27C-18 20-15 3 0 0Z" fill="none" stroke="${DARK}" stroke-width="6.500"/><path d="M-9 5C-12 11-12 18-8 22" fill="none" stroke="#6a6f75" stroke-width="1.300"/><rect x="-8" y="-32" width="16" height="34" rx="6" fill="url(#hbFloat)"/><path d="M-8-25H8M-8-20H8M-8-15H8" stroke="#9c3206" stroke-width="1.200"/><rect x="-8" y="-9" width="16" height="4" fill="#fff"/><rect x="-6" y="-38" width="12" height="8" rx="3" fill="${DARK}"/></g>
 <g data-p="bar">${half(-1)}${half(1)}<rect x="-15" y="-8.500" width="30" height="17" rx="7" fill="url(#hbGrip)"/><rect x="-5.500" y="-13" width="11" height="26" rx="4" fill="${DARK}"/><path d="M-5.500-10.500H5.500M-5.500 10.500H5.500" stroke="${GREY}" stroke-width="2.200"/><circle cx="-10.500" r="1.700" fill="${GREY}"/><circle cx="10.500" r="1.700" fill="${GREY}"/></g>`;
 /** draws into el, whose middle is the middle of the way of the bar. top: where the bar is when it is right out; travel: how far it comes down */
 export function handBar(el){const svg=document.createElementNS(NS,'svg'),swing=new Swing();svg.setAttribute('class','hand-bar');svg.setAttribute('aria-hidden','true');svg.innerHTML=PICTURE;el.appendChild(svg);
   const p={};for(const e of svg.querySelectorAll('[data-p]'))p[e.dataset.p]=e;const f=v=>v.toFixed(1),at=(e,x,y,a=0)=>e.setAttribute('transform',`translate(${f(x)} ${f(y)}) rotate(${f(a*57.3)})`);
   return{swing,step(dt,to,{top=34,travel=SHAPE.travel,slack=0}={}){const q=swing.step(dt,to),H=SHAPE.half,y=top+travel*q.s,x=q.a*SHAPE.aside,a=q.r*SHAPE.tilt,foot=top+travel+34,far=q.k*SHAPE.lean,UP=-90;
     // the bar rides on the depower line, which it pushes to its side: the line bends there
-    p.mid.setAttribute('d',`M0 ${f(foot)}L${f(x)} ${f(y)}L${f(x*.6+far)} ${UP}`);p.mid2.setAttribute('d',p.mid.getAttribute('d'));at(p.loop,0,foot,x/160);at(p.bar,x,y,a);
+    p.mid.setAttribute('d',`M0 ${f(foot)}L${f(x)} ${f(y)}L${f(x*.6+far)} ${UP}`);p.mid2.setAttribute('d',p.mid.getAttribute('d'));at(p.bar,x,y,a);
     const t=clamp((y-(top-52))/(y-UP)),cx=mix(x,x*.6+far,t);at(p.cleat,cx,top-52,(x*.6+far-x)/(y-UP));
     for(const g of[-1,1]){const ex=x+cos(a)*H*g+sin(a)*18,ey=y+sin(a)*H*g-cos(a)*18,tx=x*.6+far+g*H*.60,
       // the end that is let out hangs a little loose
