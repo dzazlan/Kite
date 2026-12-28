@@ -6,6 +6,7 @@ precision highp float;precision highp sampler2D;precision highp sampler2DArray;
 uniform sampler2DArray tShape,tLook,tKind;uniform sampler2D tWaves,tLight,tGround,tCrowns,tClouds,tShade,tWake,tCoral;uniform samplerCube tSky;
 uniform vec4 uWin[3];uniform vec2 uOff[3];   // the three rings of the map round the eye: middle, half width, 1 / size; and where the picture starts
 uniform vec2 uSwellD,uDrift;uniform float uSwellH;
+uniform sampler2D tUnder;uniform vec3 uUnder;   // animals and corals under the water (sealife.js): 1 / size of the picture, and whether there are any
 uniform vec3 uWakeBox;uniform vec4 uNear;
 uniform vec3 uCam,uSun,uSunC,uZen,uHor,uAmb;
 uniform vec2 uWdir;uniform vec4 uGust;uniform float uTime,uWind,uBasin,uExpo,uTide;uniform vec4 uCloud;   // clouds: where the field has drifted to, how many, how heavy
@@ -236,6 +237,8 @@ void main(){
       floorLight=uAmb+sunC*uSun.y*mix(1.,.46+min(c1,c2)*7.5*.85,cs*.72);}}
   vec3 kw=mix(vec3(.52,.092,.040),vec3(.0),still),deep=mix(vec3(.0012,.0125,.036),vec3(.0010,.030,.066),(1.-o)*.8);
   vec3 T=exp(-kw*(way+d2/sunDown));fl*=1.+crest*3.2;vec3 body=fl*floorLight*T+deep*light*(1.-exp(-(kw+.05)*vec3(.55,1.,1.)*(way+d2)))*(1.-still);
+  // who swims there, or grows: seen through the same ripples
+  if(uUnder.z>.5){vec2 q=gl_FragCoord.xy*uUnder.xy,r=vec2(-V.z,V.x)/max(length(V.xz),.05);q+=vec2(dot(s,r),dot(s,-V.xz)*.6)*min(dep,2.5)*vec2(uUnder.x/uUnder.y,1.)*.13/max(dist,2.);vec4 u=texture(tUnder,q);body=body*(1.-u.a)+u.rgb;}
   body=mix(body,body*vec3(.56,.88,.76),still*.85);
   // ---- light on top
   float F=.02+.98*pow(1.-nv,5.)/(1.+ (var+.02)*9.);vec3 R=reflect(-V,N);R.y=abs(R.y)+.015+sqrt(var)*.35;R=normalize(R);vec3 up=.88*mix(airSea(R),mirror(P,normalize(vec3(R.x,R.y*1.15+.03,R.z))),.36);

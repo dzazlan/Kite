@@ -41,5 +41,7 @@ export function createStage(world){
   /** the same gusts for the sea's shader: the phases of the three waves at (X,Z), and how strong they are */
   const gusts=(X,Z)=>{const t=time.now,T=2*Math.PI,a=(X*-sin(wind.from)+Z*cos(wind.from))/90,b=(X*cos(wind.from)+Z*sin(wind.from))/140;return[(t*.27-a+b*.7)%T,(t*.61-a*1.7-b+2)%T,(t*1.37-a*2.9+b*1.9+4)%T,Math.min(1,wind.gust*7)]};
   return{ctx,wind,calm,windAt,gusts,
+    /** whoever moves on the water, but for the animals themselves */
+    others:()=>[...movers].filter(([k])=>!k.startsWith('life')).map(([,m])=>m),
     before(dt){time.now+=dt;turn++;world.renderer.getDrawingBufferSize(deck)},
     after(kites){for(const[k,m]of movers)if(m.turn<turn-1){world.movers.delete(m);movers.delete(k)}for(const m of world.movers)wash.leave(m,m.X,m.Z,hypot(m.vx,m.vz),m.push??1,time.now);kites.meshes?.forEach(q=>{for(const o of[q.m,q.k])o.material.uniforms.uSea.value=q.sea??0})}}}

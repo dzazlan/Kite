@@ -100,7 +100,22 @@ The jet ski has a driver and pulls you on a 15 m rope, short because its wake is
 - **The beach.** Ride up to the sand and he steps off, the board under his arm. The board stick walks him (arrow keys), as seen by the camera. To launch, wade in to the knees and steer the kite to one side. In the lesson the kite still turns before the beach.
 - **Kite assist** leads clear of the sand after a beach launch, lets the bar out in gusts, dives the kite and brings it up from the water. It does not save a trick begun too late.
 
-The numbers are choices for the game. What they follow: [jumping](https://www.iksurfmag.com/technique/beginner/jumping/), [landings and kite sizes](https://elitewatersports.com/blogs/tips-and-tricks/kiteboarding-jump-landing-transition-tips), [kite loops](https://www.iksurfmag.com/technique/advanced/back-roll-kite-loop-grab).
+### Marine life
+
+`sealife.js` says which animal lives where, how often one meets it and how it moves; `world/sealife.js` draws it through the water. Nobody is met all the time: after one meeting it takes about a minute or two before there can be a next one, and then it is a matter of luck. There is never more than one kind at once.
+
+| Who | Where | How many |
+| --- | --- | --- |
+| Turtle | Reefs, and now and then the lagoon; comes up to breathe about once a minute | 1 |
+| Stingray (pink whipray) | Shallow sand near a beach; often lies still until one comes near | 1 or 2 |
+| Spotted eagle ray | Sandy lagoon, reef flats, channels; leaps now and then | 1 to 3 |
+| Dolphins | Deep water inside the atoll and its channels, never the shallow lagoon; come alongside | 4 to 8 |
+| Reef manta | The reef's slope: west side of the atoll from December to March, east side the rest of the year | 1 or 2 |
+| Corals | Thick along the reef's edge, thinner behind it, a few heads in the lagoon | |
+
+They get out of the way of boards and jet skis. What the places follow: [dolphins](https://journal.iwc.int/index.php/jcrm/article/download/745/468), [turtles](https://www.mdpi.com/2076-2615/16/2/307), [mantas](https://pmc.ncbi.nlm.nih.gov/articles/PMC8221513), [eagle rays](https://resortlife.travel/marine-life/spotted-eagle-ray), [whiprays](https://en.wikipedia.org/wiki/Pink_whipray), [corals](https://peerj.com/articles/16071). How often one meets them is a choice for the game.
+
+The numbers of the riding are choices for the game. What they follow: [jumping](https://www.iksurfmag.com/technique/beginner/jumping/), [landings and kite sizes](https://elitewatersports.com/blogs/tips-and-tricks/kiteboarding-jump-landing-transition-tips), [kite loops](https://www.iksurfmag.com/technique/advanced/back-roll-kite-loop-grab).
 
 ## The wind
 
@@ -117,6 +132,8 @@ The reef stops the ocean's waves, so one rides inside the atoll and behind the r
 `tools/trace.py` and `tools/enc.py` show how the shapes were traced. They are kept as a record: their paths are those of the machine they ran on.
 
 ## Credits
+
+The animals and corals are based on these models from Sketchfab, changed for this game (lighter, one colour per point, no skeletons), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): [“Dolphin - animated - marine mammals series”](https://sketchfab.com/3d-models/f4abb460956240f98b7a6f19cc3037a1) by nolanfa, [“Sea Turtle Lowpoly Animated”](https://sketchfab.com/3d-models/ea29d144296245c4bab3484575f2ffca) by kenchoo, itself after [“Sea turtle”](https://skfb.ly/oKOFS) by C.J. Goldman, [“Eagle_Ray_fbx”](https://sketchfab.com/3d-models/4059955831124746b0dd578c534e61ef) by Minambiente_Col, [“Common Stingray”](https://sketchfab.com/3d-models/87fc0c78eafa4a9f95b5739d9b9a23c0) by ianchrisjohn, [“Brain Coral”](https://sketchfab.com/3d-models/ec4b103c02c541998246dc30d4e45139) by wattinstitution, [“Acropora digitifera A001”](https://sketchfab.com/3d-models/239d9b0274724764ba1ccbc43ffa4ca4) by renataferrari. “Acropora cervicornis” is by the Smithsonian (CC0). The manta was made for this game.
 
 The jet ski is based on [“2012 Sea-Doo GTI SE 130”](https://sketchfab.com/3d-models/d7b3e903d7dc43a694720bd347f4fadf) by boatusfoundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed for this game: lighter, without its lettering.
 

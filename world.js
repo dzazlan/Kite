@@ -4,6 +4,7 @@ import {createWorld as createAtoll} from './world/world.js';
 import {createStage} from './world/stage.js';
 import {createBuoys} from './world/buoys.js';
 import {kitesurfers} from './world/kitesurfers.js';
+import {createSeaDrawing} from './world/sealife.js';
 
 export const START={X:-26230,Y:9,Z:-217620,yaw:-.12,pitch:.02};   // in the lagoon east of Funadhoo
 export const BOUNDS={X0:-77000,X1:-18900,Z0:-255700,Z1:-195750};     // beyond it is open sea
@@ -15,7 +16,8 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{}}
   // water to start in near a place: wide enough on every side, not too shallow. null if there is none within 1.6 km
   const water=(X,Z)=>{const ok=(x,z,sd)=>{const g=land.at(x,z);return g.sd<sd&&g.depth>.5&&stage.calm(g)};
     for(let r=0;r<=1600;r+=40)for(let i=0,n=Math.max(1,Math.round(r/14));i<n;i++){const x=X+Math.sin(i/n*TAU)*r,z=Z-Math.cos(i/n*TAU)*r;if(!ok(x,z,-60))continue;let free=true;for(let k=0;k<8&&free;k++)for(const d of[50,110])if(!ok(x+Math.sin(k*TAU/8)*d,z-Math.cos(k*TAU/8)*d,-14)){free=false;break}if(free)return{X:x,Z:z}}return null};
-  let gusts=false;
+  // the animals come when everything else is there: nobody has to wait for them, and without their file there are none
+  let gusts=false,life=null,season=new Date().getMonth();setTimeout(()=>createSeaDrawing(stage.ctx,land,{burst:kites.burst}).then(l=>{life=l;l.life.setMonth(season)}).catch(e=>console.warn('No animals: '+e.message)),1500);
   return{kites,water,buoys,look:land.look,cam:land.cam,origin:land.origin,sharpness:land.sharpness,
     /** can one ride here: deep enough, and not where the ocean breaks */
     rideable:(X,Z)=>{const g=land.at(X,Z);return g.sd<-14&&g.depth>.35&&stage.calm(g)},
@@ -30,9 +32,11 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{}}
     /** the wind of a day: from in radians, ms in m/s as it is over the water. Sea, clouds and kitesurfers follow it */
     setWind({from,ms,gust=.24}){Object.assign(stage.wind,{from,ms,gust});land.setWind({from,ms});
       const west=clamp(.5-Math.sin(from)*.7,0,1);land.setClouds(.42+.2*west);land.setSwell({from:(110+30*west)/57.29578,m:1.6+.4*west});kites.reset()},   // the south-west monsoon brings more clouds; the swell comes from the south-east all year
+    /** the month, 0 to 11: mantas change sides with the monsoon */
+    setMonth(m){season=m;life?.life.setMonth(m)},get life(){return life},
     /** after a jump to another place: waits for the islands there */
     arrive:land.arrive,
     /** moves the kitesurfers on; then the camera can be put where they are now, and render draws it */
     /** the gusts of the wind to be seen on the water, or not */
     showGusts(on){gusts=on;if(!on)land.setGust([0,0,0,0])},
-    step(dt){if(gusts)land.setGust(stage.gusts(land.middle.X,land.middle.Z));stage.before(dt=clamp(dt,0,.05));kites(dt);stage.after(kites)},render(dt){land.render(clamp(dt,0,.05))}}}
+    step(dt){if(gusts)land.setGust(stage.gusts(land.middle.X,land.middle.Z));stage.before(dt=clamp(dt,0,.05));kites(dt);life?.step(dt,stage.others());stage.after(kites)},render(dt){land.render(clamp(dt,0,.05))}}}
