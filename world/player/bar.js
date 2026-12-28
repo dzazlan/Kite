@@ -17,6 +17,8 @@ export const BAR={
 export const SPLIT=.35;
 /** where the parts end: the depower line above the hook, the leader above the bar's end, and that end in the frame of the bar */
 export const MID=1.12,LEADER=.62,END=[.300,.050];
+/** nearer to the eye than this the lines and what hangs on them do not look any thicker (m) */
+const THIN=1.1;
 const {sin,cos,PI,min,max,sqrt}=Math,TAU=PI*2,rgb=h=>new THREE.Color(h).toArray(),ORANGE=rgb(BAR.orange),BLACK=rgb(BAR.grip),SOFT=rgb(BAR.soft),GREY=rgb(BAR.grey),WHITE=rgb(BAR.white);
 const RUBBER=0,GLOSS=1,METAL=2,ROPE=3,FOAM=4,FEEL=[[BAR.roughness.grip,0],[BAR.roughness.plastic,0],[BAR.roughness.metal,1],[BAR.roughness.rope,0],[BAR.roughness.foam,0]];
 /** a body along the points of a line, as plain arrays. r: its radius, c: its colour, at t 0 to 1; sq: how much it is flattened across */
@@ -30,8 +32,11 @@ export function buildPart(draw){const P=[],N=[],C=[],S=[],I=[];
 const bump=(t,a=.16)=>sqrt(max(0,1-max(0,(a-t)/a,(t-1+a)/a)**2));   // rounded at both ends
 export function createBarAndLines(ctx){const all=[];let count=0;
   const look=daylight(ctx,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,side:THREE.DoubleSide}),PER_POINT);
-  const part=draw=>{const q=buildPart(draw),g=new THREE.BufferGeometry(),A=(k,a,n)=>g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(a),n));A('position',q.P,3);A('normal',q.N,3);A('color',q.C,3);A('aRM',q.S.filter((_,i)=>i%3===2).flatMap(k=>FEEL[k]),2);g.setIndex(q.I);count+=q.I.length/3;
-    const m=new THREE.Mesh(g,look);m.name='Kite_bar';m.frustumCulled=false;m.matrixAutoUpdate=false;m.visible=false;ctx.scene.add(m);all.push(m);return m};
+  // the lines run past his face when he hangs in the water, and would stand there like posts. So what is nearer to the eye than THIN gets thinner round its own line, and never looks thicker than from there.
+  // Not the loop and the release at his harness
+  const ropes=daylight(ctx,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,side:THREE.DoubleSide}),{...PER_POINT,vmove:`transformed.xz*=mix(1.,clamp(length((modelViewMatrix*vec4(0.,transformed.y,0.,1.)).xyz)/${THIN.toFixed(2)},.2,1.),smoothstep(.18,.42,transformed.y));`});
+  const part=(draw,look_=look)=>{const q=buildPart(draw),g=new THREE.BufferGeometry(),A=(k,a,n)=>g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(a),n));A('position',q.P,3);A('normal',q.N,3);A('color',q.C,3);A('aRM',q.S.filter((_,i)=>i%3===2).flatMap(k=>FEEL[k]),2);g.setIndex(q.I);count+=q.I.length/3;
+    const m=new THREE.Mesh(g,look_);m.name='Kite_bar';m.frustumCulled=false;m.matrixAutoUpdate=false;m.visible=false;ctx.scene.add(m);all.push(m);return m};
   const bar=part(tube=>{for(const g of[1,-1]){
     // the grip: a little thicker under the palm, dark, with an orange ring at both ends of it and three thin rings between
     tube([[g*.030,0,0],[g*.262,0,0]],t=>.0128+.0014*sin(PI*t)+(Math.abs(t-.34)<.012||Math.abs(t-.39)<.012||Math.abs(t-.90)<.03?.0007:0),t=>t<.09||t>.88||Math.abs(t-.34)<.014||Math.abs(t-.39)<.014?ORANGE:t>.80?SOFT:BLACK,RUBBER,12,40);
@@ -53,9 +58,9 @@ export function createBarAndLines(ctx){const all=[];let count=0;
   tube([[0,.150,0],[0,.176,0]],t=>.0118*bump(t,.3),()=>BLACK,GLOSS,14,6);tube([[0,.066,0],[0,.090,0]],t=>.0132*bump(t,.25),()=>GREY,METAL,14,6);
   tube([[0,.074,0],[.024,.060,0],[.0345,.028,0],[.026,-.002,0],[0,-.014,0],[-.026,-.002,0],[-.0345,.028,0],[-.024,.060,0],[0,.074,0]],()=>.0072,()=>BLACK,GLOSS,10,26);
   tube([[.004,.040,.010],[.000,.004,.016],[-.004,-.034,.012]],t=>.0055*bump(t,.2),()=>SOFT,GLOSS,10,8);   // the finger that keeps the loop on the hook
-  tube([[.013,.160,.003],[.034,.150,.012],[.052,.105,.018],[.058,.045,.012],[.075,.000,-.010]],()=>.0024,()=>ORANGE,ROPE,6,16)});   // safety line, to the harness
+  tube([[.013,.160,.003],[.034,.150,.012],[.052,.105,.018],[.058,.045,.012],[.075,.000,-.010]],()=>.0024,()=>ORANGE,ROPE,6,16)},ropes);   // safety line, to the harness
   const sides=[0,1].map(()=>part(tube=>{tube([[0,-.004,0],[0,.050,0]],()=>.0036,()=>ORANGE,ROPE,6,2);
-    tube([[0,.030,0],[0,.205,0]],t=>.0062+.0112*sin(PI*min(1,max(0,t))**.80)**.9,t=>t>.60&&t<.66||t>.70&&t<.72?WHITE:t<.10||t>.93?SOFT:ORANGE,FOAM,12,20);tube([[0,.195,0],[0,LEADER,0]],()=>.0031,()=>ORANGE,ROPE,6,8)}));
+    tube([[0,.030,0],[0,.205,0]],t=>.0062+.0112*sin(PI*min(1,max(0,t))**.80)**.9,t=>t>.60&&t<.66||t>.70&&t<.72?WHITE:t<.10||t>.93?SOFT:ORANGE,FOAM,12,20);tube([[0,.195,0],[0,LEADER,0]],()=>.0031,()=>ORANGE,ROPE,6,8)},ropes));
 
   const own=createLines(ctx);
   const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},go=(a,d,k)=>a.map((v,i)=>v+d[i]*k),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];

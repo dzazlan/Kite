@@ -149,7 +149,9 @@ try{
     b.onclick=e=>{if(did)did=false;else if(!G.me?.released&&e.detail)toast('Push the orange handle up to drop the kite');else act('release')}}$('resetBtn').onclick=()=>G.ski?explore({keep:true}):ride({course:!!G.course,lesson:!!G.lesson,keep:true,said:'Back at the start'});
   // the depower trim: held anywhere on it, down is less power, up is more. It stays where it is left
   const trim=v=>{G.trim=clamp(v,0,1);const p=Math.round(100-50*G.trim);$('trimNow').textContent=p+'%';$('trimBtn').setAttribute('aria-valuenow',p);$('trimBtn').classList.toggle('on',G.trim>.02)};
-  {const b=$('trimBtn'),WAY=70;let from=null;b.addEventListener('pointerdown',e=>{if(mode!=='ride'||!G.me)return;e.preventDefault();b.setPointerCapture(e.pointerId);from=[e.pointerId,spot(e)[1],G.trim];b.classList.add('held')});
+  // with the keys the number shows for a moment, as it does under a finger
+  let peekT=0;const peek=()=>{const c=$('trimBtn').classList;c.add('held');clearTimeout(peekT);peekT=setTimeout(()=>c.remove('held'),900)};
+  {const b=$('trimBtn'),WAY=70;let from=null;b.addEventListener('pointerdown',e=>{if(mode!=='ride'||!G.me)return;e.preventDefault();b.setPointerCapture(e.pointerId);clearTimeout(peekT);from=[e.pointerId,spot(e)[1],G.trim];b.classList.add('held')});
     b.addEventListener('pointermove',e=>{if(from?.[0]===e.pointerId)trim(from[2]+(spot(e)[1]-from[1])/WAY)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{from=null;b.classList.remove('held')})}
   const hold=(el,down,up)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);down()});for(const n of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,up)};
   hold($('jumpBtn'),()=>bar.jump=mode==='ride',()=>bar.jump=false);hold($('edgeBtn'),()=>G.edge=true,()=>G.edge=false);
@@ -157,7 +159,7 @@ try{
   hold($('gasBtn'),()=>{pedal.gas=mode==='ride'?1:0;$('gasBtn').classList.add('on')},()=>{pedal.gas=0;$('gasBtn').classList.remove('on')});hold($('brakeBtn'),()=>{pedal.brake=mode==='ride'?1:0;$('brakeBtn').classList.add('on')},()=>{pedal.brake=0;$('brakeBtn').classList.remove('on')});
   document.addEventListener('contextmenu',e=>e.preventDefault());
   const TRICK={Digit1:'front',Digit2:'back',Digit3:'spin',Digit4:'grab',Digit5:'one',Digit6:'loop',Digit7:'board'},keys=new Set(),on=(...c)=>c.some(k=>keys.has(k))?1:0;
-  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(mode==='ride'){if(e.code==='KeyB'&&!e.repeat)refit();if(e.code==='BracketLeft'||e.code==='BracketRight')trim(G.trim+(e.code==='BracketLeft'?.1:-.1));if(!e.repeat&&TRICK[e.code])trick(TRICK[e.code]);if(e.code==='Equal'||e.code==='NumpadAdd')zoomBy(1.1);if(e.code==='Minus'||e.code==='NumpadSubtract')zoomBy(1/1.1);if(e.code==='Digit0')centre()}if(mode==='fly'||mode==='ride'&&G.ski){keys.add(e.code);if(/^(Arrow|Space)/.test(e.code))e.preventDefault()}});
+  addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(mode==='ride'){if(e.code==='KeyB'&&!e.repeat)refit();if(e.code==='BracketLeft'||e.code==='BracketRight'){trim(G.trim+(e.code==='BracketLeft'?.1:-.1));peek()}if(!e.repeat&&TRICK[e.code])trick(TRICK[e.code]);if(e.code==='Equal'||e.code==='NumpadAdd')zoomBy(1.1);if(e.code==='Minus'||e.code==='NumpadSubtract')zoomBy(1/1.1);if(e.code==='Digit0')centre()}if(mode==='fly'||mode==='ride'&&G.ski){keys.add(e.code);if(/^(Arrow|Space)/.test(e.code))e.preventDefault()}});
   addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
   // ---------- a finger on the picture: looks about, and in the free flight two fingers fly
   const fingers=new Map();
