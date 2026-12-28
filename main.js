@@ -212,7 +212,7 @@ try{
       if(Math.abs(x)<.03)x=grips.steer;pow=m.released?0:grips.sheet;
       // help keeps the edge in, so that he does not lose ground; in the water it leans towards the board
       const push=G.stick,lean=bar.keys.has('shift')?1:bar.keys.has('f')?-1:push.y;m.in.lean=lean;if(Math.abs(y)<.05)y=push.x*m.side||(lean?0:m.easy&&!m.school?m.lost?clamp(-((m.lost.X-m.X)*Math.sin(kites.wind[0])-(m.lost.Z-m.Z)*Math.cos(kites.wind[0]))/6,-.6,1):m.speed>4&&grips.steer*m.side<.3?.15:0:0);drawBar();teach(m)}
-    Object.assign(m.in,{x,y,pow,jump:b.jump,real:real(),off:real()?grips.off:null,aside:real()?grips.aside+grips.steer*.4:b.steer*.4});
+    Object.assign(m.in,{x,y,pow,jump:b.jump,real:real(),off:real()?grips.open:null,mid:real()&&grips.mid,at:!real()?null:$('trimBtn').classList.contains('held')?'trim':$('releaseBtn').classList.contains('pushed')?'loop':null,aside:real()?grips.aside+grips.steer*.4:b.steer*.4});
     // in the air the push of the board's stick turns the body, once the stick has been in the middle (rider.js, turning).
     {const p=G.stick,push=Math.hypot(p.x,p.y);if(m.mode!=='air')G.armed=false;else if(push<.35)G.armed=true;const k=real()&&G.armed?1:0;m.in.trim=real()?G.trim:0;m.in.roll=-p.y*k;m.in.spin=p.x*k;}
     if(real())board(m.lost?null:m.deck,kites.wind[0]);

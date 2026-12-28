@@ -5,8 +5,10 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),soft=(v,z=.04)=>Math.abs(v)<z?0:(v-Math.sign(v)*z)/(1-z),TURN=1.5;
 export class Grips{
   /** travel: pixels from let out to pulled in. side: pixels for all of the steering with one thumb */
-  constructor({sheet=.5,rest=.2,travel=130,side=90}={}){Object.assign(this,{rest,travel,side,on:new Map(),L:sheet,R:sheet,vl:0,vr:0,push:0,held:false,off:null,mid:false,wait:0,aside:0,vs:0})}
+  constructor({sheet=.5,rest=.2,travel=130,side=90}={}){Object.assign(this,{rest,travel,side,on:new Map(),L:sheet,R:sheet,vl:0,vr:0,push:0,held:false,off:null,mid:false,wait:0,aside:0,vs:0,lone:0})}
   get count(){return this.on.size}
+  /** the hand that is off the bar, for the rider to do the same: the one lifted, or with one thumb down for more than a moment the other. null: both hold it */
+  get open(){return this.off||(this.on.size===1&&this.lone>.22?[...this.on.values()][0].end==='L'?'R':'L':null)}
   get sheet(){return clamp((this.L+this.R)/2,0,1)}
   set sheet(v){const d=(this.R-this.L)/2;this.L=v-d;this.R=v+d;this.rebase()}
   get steer(){return clamp(soft(clamp((this.R-this.L)*TURN,-1,1))+this.push,-1,1)}
@@ -20,7 +22,7 @@ export class Grips{
   middle(){this.mid=true;this.off=null;this.rebase()}
   /** the fingers were taken away, by a call or by the phone turning: he has not let go */
   cancel(){if(this.on.size){const s=this.sheet;this.on.clear();this.L=this.R=s;this.held=true}this.off=null;this.vl=this.vr=0}
-  step(dt){const g=[...this.on.values()],one=g.length===1?g[0]:null;
+  step(dt){const g=[...this.on.values()],one=g.length===1?g[0]:null;this.lone=one?this.lone+dt:0;
     this.push=one?soft(clamp((one.x-one.x0)/this.side,-1,1)):this.push*Math.exp(-dt*10);
     for(const q of g){const want=q.p0+(q.y-q.y0)/this.travel,p=clamp(want,-.1,1.1);if(p!==want)q.y0=q.y-(p-q.p0)*this.travel;this[q.end]=p}   // past the stop the thumb does not have to come all the way back
     // an end without a hand hangs on its line: a spring that swings a little
