@@ -1,0 +1,8 @@
+// The suggestion to add the game to the home screen: which device is shown what, and how often
+import test from 'node:test';import assert from 'node:assert/strict';import {wayFor,comes} from '../ui/addhome.js';
+const IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1',MAC='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',DROID='Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
+test('iPhone and iPad get the steps, a Mac with the same name does not',()=>{assert.equal(wayFor({ua:IPHONE,touch:5}),'ios');assert.equal(wayFor({ua:MAC,platform:'MacIntel',touch:5}),'ios');assert.equal(wayFor({ua:MAC,platform:'MacIntel',touch:0}),'')});
+test('the browser inside another app is told to open Safari',()=>assert.equal(wayFor({ua:IPHONE.replace(/ Version.*/,' Mobile/15E148 Instagram 400.0'),touch:5}),'other'));
+test('Android: the browser asks if it can, else the steps',()=>{assert.equal(wayFor({ua:DROID,ask:true}),'ask');assert.equal(wayFor({ua:DROID}),'menu')});
+test('started from the home screen there is nothing to suggest',()=>{for(const ua of[IPHONE,DROID])assert.equal(wayFor({ua,touch:5,alone:true,ask:true}),'')});
+test('it comes on three visits at most, never again once closed, and never inside another page',()=>{assert.deepEqual([0,2,3].map(n=>comes('ios',{n,off:false},false)),[true,true,false]);assert.equal(comes('ios',{n:0,off:true},false),false);assert.equal(comes('ios',{n:0,off:false},true),false);assert.equal(comes('',{n:0,off:false},false),false)});

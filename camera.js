@@ -2,7 +2,7 @@
 // A phone held upright sees only half as far to the side as up and down, and the kite is more than 20 m away from the rider. So a camera first turns until both are in the picture, and when that is not enough it draws back and sees wider
 const {sin,cos,tan,atan,atan2,hypot,min,max,sign,PI}=Math,clamp=(x,a,b)=>min(b,max(a,x)),wrap=a=>atan2(sin(a),cos(a)),fade=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 /** far: metres from him. el: how high above him, as an angle. turn: how far round from the wind's way to where he rides */
-export const CAMS={side:{far:8.6,el:.07,turn:1.2},behind:{far:7.6,el:.13,turn:.6},above:{far:17,el:.60,turn:.6},close:{far:3.45,el:.13,turn:.62,both:0,low:.02}};
+export const CAMS={side:{far:8.6,el:.07,turn:1.2},behind:{far:11.5,el:.17,turn:.6},above:{far:17,el:.60,turn:.6},close:{far:3.45,el:.13,turn:.62,both:0,low:.02}};
 /** where a point [x,y,z] is in the picture: across and up from -1 to 1, and how far in front */
 export function project(e,aspect,p){const x=p[0]-e.X,y=p[1]-e.Y,z=p[2]-e.Z,a=x*cos(e.yaw)+z*sin(e.yaw),f=x*sin(e.yaw)-z*cos(e.yaw),d=f*cos(e.pitch)+y*sin(e.pitch),u=y*cos(e.pitch)-f*sin(e.pitch),t=tan(e.fov/114.592);return[a/(d*t*aspect),u/(d*t),d]}
 // held upright, the map hangs in the upper right corner: a kite on that side stays below it (roof)

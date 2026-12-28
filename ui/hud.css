@@ -54,3 +54,4 @@
 #stage:not(.real) .hand-bar [data-p=loop],#stage:not(.real) .bar-hint{display:none}#stage:not(.real) .bar-label{position:absolute;left:14px;right:14px;bottom:4px}
 /* what only shows something, and the gaps between buttons, let the hand through to the bar */
 #hud .telemetry *,#hud .top-actions,#hud #lens,.left-control,.right-control{pointer-events:none}
+#cameraBtn svg{width:26px;height:26px;stroke-width:1.7}#cameraBtn circle{fill:currentColor;stroke:none;r:2px}
