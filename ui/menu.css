@@ -1,6 +1,5 @@
 /* The loading screen, the menu's three views over the lagoon, and the panels. Colours, fonts and speeds (--m-…) come from theme.js. */
 @font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-@font-face{font-family:"Noto Sans Thaana";src:url(fonts/thaana.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+060C,U+061B,U+061F,U+0780-07B1,U+FDF2}
 /* ---- the compass (rose.js) */
 .dial svg,.logo svg,.compass svg,.vane{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .star .full{fill:#fff}.star .half{fill:#8fc3c9}.cross{fill:none;stroke:#fff;stroke-width:1.6;opacity:.6}.star text,.face text{fill:#fff;text-anchor:middle;font-family:var(--m-font-text);font-weight:600}
@@ -21,12 +20,11 @@
 .dial .rider{position:absolute;left:30%;top:27.6%;width:55%}.dial .rider,.dial .ropes{animation:float var(--m-float) ease-in-out infinite alternate}
 @keyframes turn{to{transform:rotate(360deg)}}@keyframes float{from{transform:translateY(-.8%)}to{transform:translateY(1.2%)}}
 #load footer{top:calc(50% + var(--d)/2 + 6cqh);display:grid;justify-items:center;gap:6px}
-#thaana{margin:0 0 4px;font:600 clamp(20px,min(5.600cqw,3.300cqh),32px)/1.5 "Noto Sans Thaana",sans-serif;color:#e8fbf7}
 #loadText{margin:0;font-size:clamp(13px,min(3.500cqw,1.900cqh),17px);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--m-soft)}#tip{margin:0;max-width:40ch;font-size:16px;color:var(--m-ink);text-wrap:balance}#tip:empty{display:none}
 #tap,#again{display:inline-flex;align-items:center;gap:12px;min-height:54px;margin-top:12px;padding:0 28px;border:1px solid #ffffff52;border-radius:27px;background:#ffffff24;color:#fff;font:700 17px var(--m-font-text);text-transform:uppercase;letter-spacing:.03em}#tap svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}
 .ready #tap{animation:rise .5s ease-out,breathe 2.400s ease-in-out .5s infinite alternate}.ready #loadText{color:var(--m-teal)}@keyframes rise{from{opacity:0;transform:translateY(12px)}}@keyframes breathe{to{transform:scale(1.035)}}
 @container load (orientation:landscape){#load .dial{--d:46cqh;top:48.500%}#load header{bottom:calc(51.500% + 23cqh + 5cqh)}#load footer{top:calc(48.500% + 23cqh + 6cqh)}#load h1{font-size:min(7.500cqh,70px)}}
-@container load (max-height:560px) and (orientation:landscape){#load .dial{left:27%;top:52%;--d:min(46cqw,76cqh)}#load header{left:53%;bottom:56%}#load footer{left:53%;top:48%;gap:3px}#load header,#load footer{text-align:left;justify-items:start}#load h1{font-size:min(15cqh,6.400cqw)}#loadPlace,#loadText{font-size:14px}#thaana{font-size:19px}#tap{min-height:48px;margin-top:8px}}
+@container load (max-height:560px) and (orientation:landscape){#load .dial{left:27%;top:52%;--d:min(46cqw,76cqh)}#load header{left:53%;bottom:56%}#load footer{left:53%;top:48%;gap:3px}#load header,#load footer{text-align:left;justify-items:start}#load h1{font-size:min(15cqh,6.400cqw)}#loadPlace,#loadText{font-size:14px}#tap{min-height:48px;margin-top:8px}}
 /* ---- the menu: glass over the lagoon */
 .menu .vignette{background:linear-gradient(#04304a8c,#0000 34%,#0000 66%,#04303f59)}
 .ride #menu,.fly #menu{display:none}

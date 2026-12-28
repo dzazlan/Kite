@@ -14,3 +14,4 @@ test('on the water: the freestyle board jumps higher, the speed board is faster,
   const top=id=>rides(id,L=>L.jump(1.2).r.top),fast=id=>rides(id,L=>{L.run(14,{x:.4});return L.r.speed});
   assert.ok(await top('shaviyani')>await top('funadhoo')*1.05);
   const usual=await fast('funadhoo');assert.ok(await fast('farukolhu')>usual*1.05);assert.ok(await fast('vagaru')<usual*.98)});
+test('boards and kites are called by their colours, not by islands',()=>{const names=[...BOARDS,...KITES].map(g=>g.name).join(' ');for(const i of[...ISLANDS.map(i=>i.name),'Shaviyani'])assert.ok(!names.includes(i),i);assert.deepEqual(BOARDS.map(b=>b.name),['Teal','Orange','Blue','Yellow'])});

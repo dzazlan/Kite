@@ -2,8 +2,7 @@
 globalThis.THEME={
   title:['Kiteboarding','Funadhoo'],
   place:'Shaviyani Atoll, Maldives',
-  thaana:'ފުނަދޫ، ށަވިޔަނި އަތޮޅު',     // Funadhoo, Shaviyani Atoll
-  words:{lines:'Tensioning lines',wind:'Calibrating wind vector',ready:'Ready to launch',tap:'Tap to launch'},
+  words:{wind:'Calibrating wind vector',ready:'Ready to launch',tap:'Tap to launch'},
   colors:{
     navy:'#08293a',      // the lower end of the loading screen, and the panels
     ocean:'#1b7478',     // its upper end
