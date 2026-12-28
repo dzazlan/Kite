@@ -4,7 +4,7 @@ import * as THREE from './lib/three.module.js';
 import {DECL,NOISE} from './glsl/common.js';import {CHART} from './glsl/chart.js';import {SKY} from './glsl/sky.js';import {LIGHT as BASE_LIGHT} from './glsl/light.js';
 import {PUDDLES_GLSL,wetGroundSource} from './weather-preview-puddles.js?v=10.1.1';
 const LIGHT=BASE_LIGHT.replace('vec3 shade(Surf s){','uniform float uSnow;\nvec3 shade(Surf s){\n float snow=uSnow*smoothstep(.35,.90,s.N.y)*step(.05,s.P.y)*(1.-s.metal); s.alb=mix(s.alb,vec3(.82,.87,.92),snow*.72);')+PUDDLES_GLSL;
-import {file} from './pack.js';import {slim} from './lean.js';import {chart} from './chart.js';import {post,COLOUR_STYLE} from './kandu-colour-preview-post.js?v=10.0.4';
+import {file} from './pack.js';import {slim} from './lean.js';import {chart} from './chart.js';import {post,COLOUR_STYLE} from './colour-preview-post.js?v=10.0.4';
 const V3=THREE.Vector3,V4=THREE.Vector4,M4=THREE.Matrix4,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export const LAYER={SHADOW:1,MIRROR:2};
 

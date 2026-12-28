@@ -44,4 +44,4 @@ Left behind: aircraft, airports' terminals, Velana and Malé, sounds, menus, and
 
 ## Credits
 
-The map, islands, sea, sky and graphics are from **Kandu by apo**, used in Lyzal Air with apo's permission. They stay apo's work: please ask apo before reusing them. The kitesurfers are from Lyzal Air; their body is by the MakeHuman team (CC0). Satellite pictures contain modified Copernicus Sentinel data. Buildings, piers and streets are from OpenStreetMap contributors (ODbL) and others. The full list is in `world/data/credits.json`.
+The kitesurfers are from Lyzal Air; their body is by the MakeHuman team (CC0). Satellite pictures contain modified Copernicus Sentinel data. Buildings, piers and streets are from OpenStreetMap contributors (ODbL) and others. The full list is in `world/data/credits.json`.

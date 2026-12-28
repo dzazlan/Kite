@@ -6,7 +6,7 @@
 Lyzal Air is only read. Coordinates stay those of Lyzal Air (metres, X east, Z south, zero at
 Velana), so a place has the same numbers in both games. Needs Pillow and numpy.
 """
-import io, json, math, shutil, struct, sys, zlib
+import io, json, math, re, shutil, struct, sys, zlib
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -20,7 +20,7 @@ TP, TILE = 1024, 10240
 SEA = np.array([24, 40, 57], np.float32)        # open sea as the tiles have it
 
 ENGINE = '''chart.js folk.js isles-boats.js isles-build.js isles-data.js isles-dock.js isles-folk.js isles-geo.js isles-life.js
-isles-plants.js isles-villa.js isles-work.js isles.js kandu-colour-preview-post.js kandu-weather-preview-core.js kitesurfers.js lean.js
+isles-plants.js isles-villa.js isles-work.js isles.js colour-preview-post.js weather-preview-core.js kitesurfers.js lean.js
 pack.js sea-creatures.js sea-glsl.js sea-wake.js sea.js sky.js ui-map.js ui-tone.js weather-preview-puddles.js
 glsl assets/sky lib assets/folk.json
 assets/life/creatures.json assets/life/creatures.bin assets/life/ray.webp assets/life/kitesurfer.json assets/life/kitesurfer.bin'''.split()
@@ -229,10 +229,19 @@ def main(root, out):
     write('data/looks.json', {**looks, 'A': [v for e in range(0, len(a), 3) if inside(a[e], a[e + 1]) for v in a[e:e + 3]]})
 
     # the world engine and the pictures it needs, without aircraft, airport, terminals, sounds and menus
+    short = {}
     for path in ENGINE:
         p = Path(root) / path
+        if not p.exists():                      # there its name has a word in front, which is left off here
+            p, = Path(root).glob('*-' + path)
+            short[p.name] = path
         for f in ([p] if p.is_file() else sorted(q for q in p.rglob('*') if q.is_file())):
-            write(str(f.relative_to(root)), f.read_bytes())
+            write(short.get(f.name) or str(f.relative_to(root)), f.read_bytes())
+    for f in out.glob('*.js'):
+        t = f.read_text()
+        for a, b in short.items():
+            t = t.replace(a, b)
+        f.write_text(t)
     for path in src.list:
         if path.startswith(PACKED):
             write(path, src(path))
@@ -246,8 +255,9 @@ def main(root, out):
     credits = [g for g in src.json('data/credits.json') if g['title'] in
                ('Satellite pictures and depth', 'Places, reefs and buildings', 'Sky and weather', 'Sea', 'Islands', 'Engine')]
     animals = [q for g in src.json('data/credits.json') for q in g['items'] if q['what'].startswith(('Eagle rays', 'Kitesurfers'))]
-    credits.insert(0, {'title': 'The world', 'items': [{'what': 'Map, islands, sea, sky and graphics', 'by': 'apo (Kandu), by way of Lyzal Air',
-                       'licence': "used with apo's permission; ask apo before reusing them"}, *animals]})
+    credits.insert(0, {'title': 'The world', 'items': animals})
+    for g in credits:
+        g['items'] = [{**q, 'by': re.sub(', processed by the .*', '', q['by'])} for q in g['items'] if q['licence'] != 'own work']
     (out / 'data/credits.json').write_text(json.dumps(credits, ensure_ascii=False, indent=1) + '\n')
 
     size = lambda p: sum(f.stat().st_size for f in p.rglob('*') if f.is_file()) / 1e6

@@ -1,4 +1,4 @@
-// Puddles reuse Kandu's existing noise and sky environment. No extra textures,
+// Puddles reuse the existing noise and sky environment. No extra textures,
 // geometry, render targets, reflection cameras or animation loops.
 export const PUDDLES_GLSL=/*glsl*/`
 uniform float uPuddle;

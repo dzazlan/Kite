@@ -1,6 +1,6 @@
 // Shaviyani Atoll as a 3D world: starts the engine in world/ and draws it.
 // Coordinates are metres, X east, Z south, the same numbers as in Lyzal Air.
-import {core} from './world/kandu-weather-preview-core.js';
+import {core} from './world/weather-preview-core.js';
 
 export const START={X:-26230,Y:9,Z:-217620,yaw:-.12,pitch:.02};   // in the kitesurfers' lagoon, east of Funadhoo
 export const BOUNDS={X0:-77000,X1:-18900,Z0:-255700,Z1:-195750};     // the cut (tools/cut-map.py); beyond it is open sea
