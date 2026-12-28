@@ -78,7 +78,7 @@ export function createSealife({at,height=()=>0,rnd=Math.random,middle=0,tide=()=
     const climb=dt?(a.y-y0)/dt:0,p=a.leap?atan2(a.vy,max(2.2,sp)):clamp(atan2(climb,max(.8,sp)),-.9,.9);a.pitch+=(p-a.pitch)*min(1,dt*(a.leap||a.up?9:3));a.roll+=(clamp(a.turn*(a.kind==='dolphin'?.35:.5),-.7,.7)-a.roll)*min(1,dt*3);
     a.beat+=dt*({turtle:1.9,sting:4.2,eagle:2.5,dolphin:5.2,manta:1.55}[a.kind])*(.7+.3*sp/K.v+a.rush*.6);a.flap+=((a.leap?.3:.85+a.rush*.35)-a.flap)*min(1,dt*2)};
   /** eye: {X,Y,Z,yaw}, from where one looks; others: whatever moves on the water, {X,Z,vx,vz} */
-  const step=(dt,eye,others=[])=>{if(!dt)return;if(past.on){const k=min(1,dt*2),x=(eye.X-past.X)/dt,z=(eye.Z-past.Z)/dt;if(hypot(x,z)*dt<12){past.vx+=(x-past.vx)*k;past.vz+=(z-past.vz)*k}else{list.length=0;past.vx=past.vz=0;wait=min(wait,8+rnd()*20)}}Object.assign(past,{X:eye.X,Z:eye.Z,on:true});
+  const step=(dt,eye,others=[])=>{if(!dt){if(!list.length||!past.on)Object.assign(past,{X:eye.X,Z:eye.Z,on:true});return}if(past.on){const k=min(1,dt*2),x=(eye.X-past.X)/dt,z=(eye.Z-past.Z)/dt;if(hypot(x,z)*dt<12){past.vx+=(x-past.vx)*k;past.vz+=(z-past.vz)*k}else{list.length=0;past.vx=past.vz=0;wait=min(wait,8+rnd()*20)}}Object.assign(past,{X:eye.X,Z:eye.Z,on:true});
     if(!list.length){if(eye.Y<60)chance(dt,eye);return}
     const l=list[0];for(const a of list){let near=null,d0=70;for(const o of others){const d=hypot(o.X-a.X,o.Z-a.Z);if(d<d0){d0=d;near=o}}swim(a,dt,a===l||a.rush>.3?null:l,near)}
     if(list.every(a=>hypot(a.X-eye.X,a.Z-eye.Z)>AWAY)){list.length=0;wait=span(REST)}};
