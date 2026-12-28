@@ -78,7 +78,8 @@ A phone plays upright and a tablet lying down, also when the device is held the 
 - **Tricks** need time in the air. A flip takes 1.3 seconds and has to be finished; one hand stays on the bar; the board has to be back on the feet; a kite loop pulls down and sideways, so it needs height.
 - **Landings** are soft when the kite is dived in the last second (DIVE, a fifth more points and speed kept); dived sooner its lift is gone. Assisted riding dives a little by itself, without the bonus. Without assistance steering the way he rides does the same. Hard ones halve the points or are crashes. After a slam the kite lies in the water, and holding the bar to one side brings it up.
 - **A lost board** floats away after a hard crash, slowly drifting with the wind. The kite drags him through the water to its side; leaning on the edge takes him up the wind. He picks the board up when he reaches it. With assistance a boat brings it after 75 seconds.
-- **Kite assist** turns before the beach, lets the bar out in gusts, dives the kite and brings it up from the water. It does not save a trick begun too late.
+- **The beach.** Ride up to the sand and he steps off, the board under his arm. The board stick walks him (arrow keys), as seen by the camera. To launch, wade in to the knees and steer the kite to one side. In the lesson the kite still turns before the beach.
+- **Kite assist** leads clear of the sand after a beach launch, lets the bar out in gusts, dives the kite and brings it up from the water. It does not save a trick begun too late.
 
 The numbers are choices for the game. What they follow: [jumping](https://www.iksurfmag.com/technique/beginner/jumping/), [landings and kite sizes](https://elitewatersports.com/blogs/tips-and-tricks/kiteboarding-jump-landing-transition-tips), [kite loops](https://www.iksurfmag.com/technique/advanced/back-roll-kite-loop-grab).
 

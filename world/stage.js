@@ -27,7 +27,7 @@ export function createStage(world){
   const ctx={day:U,view:world.view,org:world.origin,scene:world.scene,cam:world.cam,wx:{hour:10.5,rain:0},U:{uRes:{value:deck}},get time(){return time.now},std,mat,flag,on(){},tex:async n=>{const t=new THREE.Texture(await createImageBitmap(await(await fetch(DATA(n))).blob(),{colorSpaceConversion:'none'}));t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;return t},
     json:async n=>{const r=await fetch(DATA(n));if(!r.ok)throw Error(n+': '+r.status);return r.json()},bin:async n=>{const r=await fetch(DATA(n));if(!r.ok)throw Error(n+': '+r.status);return r.arrayBuffer()},
     /** the height of land or water at a place, whichever is higher */ground:(X,Z)=>Math.max(world.at(X,Z).y,world.height(X,Z)),
-    chart:{at:(X,Z,q={})=>{const g=world.at(X,Z);q.sd=g.sd;q.depth=g.depth;q.calm=calm(g);return q},need:async()=>{}},
+    chart:{at:(X,Z,q={})=>{const g=world.at(X,Z);q.sd=g.sd;q.depth=g.depth;q.calm=calm(g);q.y=g.y;q.veg=g.veg;return q},need:async()=>{}},
     m:{sky:{wind:(X,Y,Z,v)=>{const w=windAt(X,Z);return v.set(-sin(w.from)*w.ms,0,cos(w.from)*w.ms)}},
       sea:{height:(X,Z)=>world.height(X,Z),
         /** all that a board feels: swell, short waves, and the wakes of others. id: his own, as for wake() */

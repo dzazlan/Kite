@@ -8,9 +8,9 @@ const END=s=>s>0?'right':'left',HOUR=s=>s>0?"2 o'clock":"10 o'clock",SIDE=1.02; 
 export const boardAt=(m,w)=>{const x=m.lost.X-m.X,z=m.lost.Z-m.Z;return{right:x*cos(w)+z*sin(w),up:-(x*sin(w)-z*cos(w))}};
 /** flies the kite to one place on its clock: null when it is there */
 const fly=(m,to,why='')=>{const d=to-m.ka;if(abs(d)<.2)return null;const s=sign(d),where=abs(to)<.2?"12 o'clock, over your head":HOUR(to);return{steer:s*clamp(abs(d)*1.6,.45),text:`Pull the ${END(s)} end nearer: fly the kite to ${where}.${why?' '+why:''}`}};
-export const relaunchHint=m=>{if((m.tip||m.kdp>=.84)&&m.kds)return{title:'Kite in the water',steer:-m.kds,text:`The kite stands on its tip at the edge of the wind. Now pull the ${END(-m.kds).toUpperCase()} end, the upper tip: it climbs.`,p:.8};
-  if(m.kds&&m.kdp>.05)return{title:'Kite in the water',steer:m.kds,text:`Keep holding the ${END(m.kds)} end. The kite turns on its tip and slides to the ${END(m.kds)}.`,p:clamp(m.kdp)*.8};
-  return{title:'Kite in the water',steer:m.side||1,text:`Pull the ${END(m.side||1)} end and hold it. The kite goes to the side you pull.`,p:0}};
+export const relaunchHint=m=>{if((m.tip||m.kdp>=.84)&&m.kds)return{title:m.mode==='walk'?'Kite on the ground':'Kite in the water',steer:-m.kds,text:`The kite stands on its tip at the edge of the wind. Now pull the ${END(-m.kds).toUpperCase()} end, the upper tip: it climbs.`,p:.8};
+  if(m.kds&&m.kdp>.05)return{title:m.mode==='walk'?'Kite on the ground':'Kite in the water',steer:m.kds,text:`Keep holding the ${END(m.kds)} end. The kite turns on its tip and slides to the ${END(m.kds)}.`,p:clamp(m.kdp)*.8};
+  return{title:m.mode==='walk'?'Kite on the ground':'Kite in the water',steer:m.side||1,text:`Pull the ${END(m.side||1)} end and hold it. The kite goes to the side you pull.`,p:0}};
 /** body drag to the board: which way now, and what the arm does. m.tack remembers the way he goes */
 export const dragHint=(m,w)=>{const title='Get your board',{right,up}=boardAt(m,w),far=round(m.lost.gap||0);if(!m.tack)m.tack=sign(m.ka)||m.side||1;
   // on past the board, further the more there is to gain, then back on the other tack
