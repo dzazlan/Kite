@@ -1,0 +1,6 @@
+// The two sticks of the drone's remote. node --test tests/thumb.test.mjs
+import test from 'node:test';import assert from 'node:assert/strict';import {Thumb} from '../ui/thumb.js';
+test('counts from where the thumb came down, up is up, and springs back',()=>{const t=new Thumb({full:50});t.down(1,200,600);t.move(1,200,550);assert.equal(t.y,1);assert.equal(t.x,0);t.move(1,300,600);assert.equal(t.x,1);t.up(1);assert.deepEqual([t.x,t.y],[0,0])});
+test('a second finger does not take it over, nor let it go',()=>{const t=new Thumb();t.down(1,0,0);assert.ok(!t.down(2,0,0));t.move(1,0,-46);assert.ok(!t.up(2));assert.equal(t.y,1)});
+test('a thumb that only lies there moves nothing',()=>{const t=new Thumb();t.down(1,0,0);t.move(1,2,2);assert.deepEqual([Math.abs(t.x),Math.abs(t.y)],[0,0])});
+test('the throttle by hand stays where it is left, and is taken up from there',()=>{let hand=true;const t=new Thumb({full:50,stays:()=>hand});t.down(1,0,0);t.move(1,0,-20);t.up(1);assert.equal(t.y,.4);assert.equal(t.x,0);t.down(2,90,90);assert.equal(t.y,.4);t.move(2,90,100);assert.ok(Math.abs(t.y-.2)<1e-9);t.move(2,90,300);assert.equal(t.y,-1);t.move(2,90,290);assert.ok(t.y>-.85,'the way back counts at once');t.reset();assert.equal(t.y,0)});

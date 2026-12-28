@@ -109,3 +109,5 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
 .credits{margin:0}.credits dt{padding-top:14px;font-weight:700;font-size:16px}.credits dd{margin:2px 0 0;font-size:15px;line-height:1.45;color:var(--m-soft)}
 #mapPanel{width:min(100%,820px)}#rideMap{flex:none;height:min(58cqh,620px);border-radius:16px}#mapSay{min-height:3em;margin:10px 2px 0}#mapGo:disabled{opacity:.45}
 @media (prefers-reduced-motion:reduce){.dial *,.page,.main>section,.panel,.panel-shade,#launchBtn::before,#tap{animation:none!important}}
+/* six challenges: two beside each other on a phone, and the page can be pushed up when it is still too long */
+.play{overflow-y:auto;-webkit-overflow-scrolling:touch}@container stage (max-width:700px){.modes{grid-template-columns:1fr 1fr;gap:10px}.mode{min-height:96px;padding:14px}.mode b{font-size:17px}.mode span{font-size:14px}}

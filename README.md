@@ -68,6 +68,12 @@ A phone plays upright and a tablet lying down, also when the device is held the 
 
 **Explore by jet ski** in the menu, or Jet ski in the pause panel. Hold GAS, the stick steers, BRAKE slows down and, standing still, backs off a beach. Without gas it hardly steers, as a real one. Keys: W or up gas, S or down or Space brake, A and D or left and right steer. The orange dot on the round map is the nearest island not yet visited; it counts within 130 m of its beach. The big map shows them all.
 
+### Drone
+
+**Drone** and **FPV drone** in the menu under Challenges, or in the pause panel. It takes off from the beach nearest to the riding place. The sticks are those of a DJI remote in Mode 2 (Settings changes to Mode 1 or 3): left is height and turning, right is forward, back and sideways. The filming drone has C, N and S (6, 12, 16 m/s, as the Mini 4 Pro), hovers when let go, brakes before trees and houses except in S, and its camera tilts and zooms. The FPV drone has N, S and M (8, 16, 27 m/s, as the Avata 2); in M it is flown by hand, with rolls and flips, and the throttle stays where it is left. HOME flies back at 30 m, BRAKE holds still. A game pad works too.
+
+`drone.js`: the rules, no drawing. `world/solids.js`: every tree, house, mast and boat it can hit, from the data that draws them. `ui/thumb.js`: the two sticks.
+
 ## How riding works
 
 - **Pull** grows with the square of the wind, and with the size of the kite and how far the bar is in. A 9 m² kite is right for about 24 knots, a 15 m² for about 14. Too little and he cannot ride; too much for too long and he is thrown.

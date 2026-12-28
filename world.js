@@ -21,6 +21,8 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{}}
     rideable:(X,Z)=>{const g=land.at(X,Z);return g.sd<-14&&g.depth>.35&&stage.calm(g)},
     /** height of the ground or sea floor, distance to the shore (below 0: water), depth and plants at a place */
     at:land.at,
+    /** what one flies into at a place: 'tree', 'house', 'boat' or null */
+    hit:(X,Y,Z)=>land.solids.hit(X,Y,Z)||(stage.ctx.m.isles.hit(X,Y,Z)?'boat':null),
     /** how high the water stands at a place just now */
     height:land.height,
     /** the whole atoll from above as a small picture */

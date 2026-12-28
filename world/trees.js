@@ -122,4 +122,6 @@ export async function createTrees({lite,R,U,scene,tex}){
     const per=new Array(KINDS).fill(0);for(const[s,i]of found)per[s.Q[i*4+3]]++;const over=per.reduce((m,c,k)=>max(m,c/CAP[k]),0);if(over>1){reach*=max(.6,sqrt(.94/over));last.x=1e9;return update(cam)}
     for(const[w,i]of found){const k=w.Q[i*4+3],s=sets[k],o=cnt[k]++;s.p.array.set(w.X.subarray(i*4,i*4+4),o*4);s.q.array.set(w.Q.subarray(i*4,i*4+4),o*4)}
     sets.forEach((s,k)=>{s.g.instanceCount=cnt[k];s.m.visible=cnt[k]>0;s.p.needsUpdate=s.q.needsUpdate=true});U.uNear.value.set(cam.x,cam.y,cam.z,reach);reach=min(NEAR,reach*1.15)};
-  return{update,add,get count(){return total},stats:()=>({near:sets.map(s=>s.g.instanceCount),reach:Math.round(U.uNear.value.w)}),shots:A}}
+  /** the plants within r metres of a place: x, y, z, size, turn, body (for solids.js) */
+  const plants=(x,z,r)=>{const out=[];for(const s of squares){if(abs(s.mid.x-x)>S+r||abs(s.mid.z-z)>S+r)continue;for(let i=s.a;i<s.b;i++){const dx=s.X[i*4]-x,dz=s.X[i*4+2]-z;if(dx*dx+dz*dz<r*r)out.push({x:s.X[i*4],y:s.X[i*4+1],z:s.X[i*4+2],size:s.X[i*4+3],turn:s.Q[i*4],body:s.Q[i*4+3]})}}return out};
+  return{update,add,plants,get count(){return total},stats:()=>({near:sets.map(s=>s.g.instanceCount),reach:Math.round(U.uNear.value.w)}),shots:A}}

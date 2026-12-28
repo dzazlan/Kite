@@ -69,7 +69,7 @@ export function waters(rnd=Math.random,secs=SECS,rate=RATE){const n=Math.floor(r
   return{stream:two(()=>bubbles(260,700,3800,600)),gurgle:two(()=>bubbles(34,170,640,220)),rush:two(()=>noise(1)),deep:two(()=>noise(2))}}
 
 export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globalThis.webkitAudioContext;return C&&new C()}){
-  let A=null,out,bed,motor,vol=.8,B={},M={},last=-1,was={},stir=0,rest=0,back=0,calm=null,cross=0,quiet=0,clock=0;
+  let A=null,out,bed,motor,props=null,vol=.8,B={},M={},last=-1,was={},stir=0,rest=0,back=0,calm=null,cross=0,quiet=0,clock=0;
   /** the player's own volume, 0 to 1; .8 is as the desk is set. An ear hears steps evenly when they are not even */
   const loud=()=>MIX.volume*(vol/.8)**1.6;
   /** v follows softly: nothing is ever set at once */
@@ -125,6 +125,9 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
     feet(side=1,speed=6){if(!A)return;const k=clamp(speed/8,.4,1);stir=max(stir,.7*k);wash('rush',480,1300,.16*k,.18,.5,{side:-side*.35,type:'bandpass',q:.5})},
     /** gas 0 to 1, speed in m/s; in the air the jet has nothing to push and the motor races */
     engine(gas,runs,speed=0,air=false){if(!A)return;const now=A.currentTime;if(runs&&now-quiet<.04||!runs&&!motor.runs)return;quiet=now;motor.runs=runs;const v=runs?1:0,r=42+min(1,gas*.62+speed/28*.38+(air?.25*gas:0))*92;to(motor.g,v*(.028+.050*gas),.08);for(const[f,k]of motor.l)to(f,r*k,.09);to(motor.e,170+gas*620+speed*9,.09);to(motor.n.g,v*(.03+.12*gas),.1);to(motor.n.hi,340+gas*320)},
+    /** the drone's four propellers: a soft hum of tones that lie close together, with a little air in it. work 0 to 1: how hard they turn */
+    props(work,runs,fast=0){if(!A)return;const now=A.currentTime;if(!props){if(!runs)return;const g=A.createGain(),c=A.createBiquadFilter();c.type='lowpass';c.Q.value=.3;c.frequency.value=500;g.gain.value=0;const l=[1,1.013,.984,1.507].map((k,i)=>{const o=A.createOscillator(),v=A.createGain();o.type='triangle';o.frequency.value=150*k;v.gain.value=i===3?.22:.4;o.connect(v).connect(c);o.start();return[o.frequency,k]});c.connect(g).connect(out);props={g:g.gain,l,e:c.frequency,n:layer({noise:'rush',low:[260,260],high:[1500,1500],breath:{depth:.12,rate:[.7,.7]}},out),t:-1}}
+      if(runs&&now-props.t<.04||!runs&&!props.runs)return;props.t=now;props.runs=runs;const v=runs?1:0;to(props.g,v*(.010+.026*work),.12);for(const[f,k]of props.l)to(f,(105+150*work)*k,.10);to(props.e,330+700*work,.12);to(props.n.g,v*(.02+.07*work+.05*Math.min(1,fast/25)),.14);to(props.n.hi,900+1500*work,.14)},
     /** two soft notes: something was found */
     chime(){if(!A)return;[659,988].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain(),t=A.currentTime+i*.13;o.frequency.value=f;swell(g.gain,t,.07,.05,.7);o.connect(g).connect(out);o.start(t);o.stop(t+1.4)})}};
   return api}

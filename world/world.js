@@ -5,7 +5,7 @@ import {SKY,SEA,LAND,SPRAY,GLARE} from './shaders.js';
 import {createMirror} from './sky.js';
 import {createTrees} from './trees.js';
 import {createRocks} from './rocks.js';
-import {createWake} from './boats.js';import {createChop} from './chop.js';
+import {createSolids} from './solids.js';import {createWake} from './boats.js';import {createChop} from './chop.js';
 import {createClouds} from './clouds.js';
 import {createTown,slopeOf} from './town.js';
 import {openMap,ground,plants,stones,drops,LEVELS,CELL,N,EDGE} from './cells.js';
@@ -51,12 +51,13 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
       if(d){const g=new THREE.InstancedBufferGeometry();g.index=drop.index;g.setAttribute('position',drop.attributes.position);g.setAttribute('iP',new THREE.InstancedBufferAttribute(d,4));g.instanceCount=d.length/4;const m=new THREE.Mesh(g,spray);m.frustumCulled=false;m.renderOrder=3;scene.add(m);c.spray=m;c.off.push(()=>{scene.remove(m);g.index=null;g.deleteAttribute('position');g.dispose()})}}
     c.wave=c.wet=c.mine=null;if(c.l===2)c.veg=c.edge=c.open=null;c.done=true};
   const drop_=c=>{for(const p of c.parts||[]){scene.remove(p.m);p.m.geometry.dispose();tris-=p.n}for(const f of c.off||[])f()};
+  const solids=createSolids({plants:(X,Z,r)=>trees.plants(X-CX,Z-CZ,r).map(p=>(p.x+=CX,p.z+=CZ,p)),town:()=>built,ground:(X,Z)=>Z<-217500?Math.max(.8,at(X,Z).y):1.5});
   // Funadhoo and Farukolhu have their own plants, rocks and town. They come when one gets near, and go when one is far away
-  let extra=null,busy=false,town=null,boats=[];
+  let extra=null,busy=false,town=null,built=null,boats=[];
   const furnish=async()=>{if(busy||extra)return;busy=true;try{const [t,k,b,j]=await Promise.all([file('home/trees.png').then(bytes),file('home/rocks.png').then(bytes),file('home/town.png'),file('home/town.json').then(b=>b.text()).then(JSON.parse)]);if(!map.home)return;
     const w=HB.nx*5,h=HB.nz*5,sl=slopeOf(j),list=(data,f)=>{const n=data.byteLength/8,d=new DataView(data),X=new Float32Array(n*4),Q=new Float32Array(n*4);for(let i=0;i<n;i++){const o=i*8,x=d.getUint16(o,true)/65535*w,z=d.getUint16(o+2,true)/65535*h,k=d.getUint8(o+4),r=d.getUint8(o+5),[y,s]=f(x+HB.X0,z+HB.Z0,k,r);X[i*4]=x-w/2;X[i*4+1]=y;X[i*4+2]=z-h/2;X[i*4+3]=s;Q[i*4]=d.getUint8(o+6)/256*6.28319;Q[i*4+1]=d.getUint8(o+7)/255;Q[i*4+2]=k}return{X,Q}};
     const o1=trees.add(list(t,(x,z,k,r)=>[Math.max(at(x,z).y,k===6?-.3:0)-.05,r/150])),o2=rocks.add(list(k,(x,z,k,r)=>[((k===0||k>2?sl(x,z):null)??at(x,z).y)-r/80*(k===1?.10:.12),r/80]));
-    if(!town)town=createTown({R,U,scene,world:{at:(X,Z)=>at(X,Z)},data:j,tex:await tex(b),origin:{X:CX,Z:CZ}});boats=j.boats;extra=()=>{o1();o2()}}finally{busy=false}};
+    if(!town)town=createTown({R,U,scene,world:{at:(X,Z)=>at(X,Z)},data:j,tex:await tex(b),origin:{X:CX,Z:CZ}});boats=j.boats;built=j;solids.fresh();extra=()=>{o1();o2()}}finally{busy=false}};
   // which squares are wanted, nearest first; one step of work a picture
   let todo=[],wx=NaN,wz=NaN;
   const want=()=>{todo=[];for(let l=2;l>=0;l--){const S=CELL*LEVELS[l],a=l===2?Math.round(O.X0/S):Math.round(view.X/S)-EDGE/2,b=l===2?Math.round(O.Z0/S):Math.round(view.Z/S)-EDGE/2;U.uOff.value[l].set(mod(CX,N*LEVELS[l]),mod(CZ,N*LEVELS[l]));
@@ -118,4 +119,4 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   setClouds(.3);setWind({from:Math.PI/3,ms:7});
   return{look,at,height,chop,setGust,middle:{X:CX,Z:CZ},
     /** how many dots the picture may have, against the usual 1 */
-    sharpness(k){share=k;most=scale=1;half=false;before=tries=good=sum=num=0;size()},get half(){return half},speed:()=>({rate,scale,half,dots:[canvas.width,canvas.height]}),get boats(){return boats},cam,advance,scene,movers,trees,origin:{X:CX,Z:CZ},setWind,setSun,setBasin:m=>{U.uBasin.value=m},setSwell,setTide:m=>{U.uTide.value=m},get tide(){return U.uTide.value},setClouds,render,size,pace,view,U,renderer:R,arrive,chart,sheet,bounds:{X0:O.X0,Z0:O.Z0,X1:O.X0+O.nx*O.mpp,Z1:O.Z0+O.nz*O.mpp},lite,stats:()=>({lite,tris,scale,calls:R.info.render.calls,trees:trees.count,rocks:rocks.count,todo:todo.length,win:U.uWin.value.map(w=>Math.round(w.z)),...map.stats(),geo:R.info.memory.geometries})}}
+    sharpness(k){share=k;most=scale=1;half=false;before=tries=good=sum=num=0;size()},get half(){return half},speed:()=>({rate,scale,half,dots:[canvas.width,canvas.height]}),get boats(){return boats},cam,advance,scene,movers,trees,solids,origin:{X:CX,Z:CZ},setWind,setSun,setBasin:m=>{U.uBasin.value=m},setSwell,setTide:m=>{U.uTide.value=m},get tide(){return U.uTide.value},setClouds,render,size,pace,view,U,renderer:R,arrive,chart,sheet,bounds:{X0:O.X0,Z0:O.Z0,X1:O.X0+O.nx*O.mpp,Z1:O.Z0+O.nz*O.mpp},lite,stats:()=>({lite,tris,scale,calls:R.info.render.calls,trees:trees.count,rocks:rocks.count,todo:todo.length,win:U.uWin.value.map(w=>Math.round(w.z)),...map.stats(),geo:R.info.memory.geometries})}}
