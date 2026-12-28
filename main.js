@@ -17,7 +17,7 @@ import {findIslands,createFinds} from './islands.js';
 import {createKiteAudio} from './sound.js';import {LINE_LENGTH} from './world/player/lines.js';
 import {KiteBarInput} from './ui/bar.js';
 import {Grips} from './ui/grips.js';
-import {CAMS,frame as frameOf,aim,Lens} from './camera.js';
+import {CAMS,follow as way,frame as frameOf,aim,Lens} from './camera.js';
 import {createScreen,turned,within} from './ui/screen.js';
 import {createAddHome} from './ui/addhome.js';
 import {createMenu,createTabs,createCompass,createSlider,travelOf,senseOf} from './ui/menu.js';
@@ -304,7 +304,7 @@ try{
   const kiteOf=m=>{const D=m.D||[0,1,0],L=m.line||22;return[m.X+D[0]*L,m.y+1.2+D[1]*L,m.Z+D[2]*L]},wide=()=>view.clientWidth/Math.max(1,view.clientHeight);
   const camera=dt=>{if(G.quad)return onboard(dt);if(G.ski)return chase(G.ski,dt);if(G.tow)return follow(dt);const m=G.me;if(!m)return;const l=lens();if(S.look==='back'&&m.mode!=='walk'&&!sky.size&&(real()||!fingers.size))l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;if(kites.inside)return inside(m,dt);eye.roll=eye.near=0;if(G.cam===4)return above(m,dt);
     const q=k=>G.fresh?1:Math.min(1,dt*k),C=CAMS[['behind','side','behind','above','behind','close'][G.cam]];G.side+=(m.side-G.side)*q(1.5);G.look=G.side*(1-(G.low=(G.low||0)+((m.kd?.8:0)-(G.low||0))*q(1.2)));G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);
-    stand(m,l,kites.wind[0]+G.look*C.turn,C.far+G.up*(G.cam===5?0:.12),C.el,q,C)};
+    stand(m,l,way(m,kites.wind[0]+G.look*C.turn,G.look,C.lag),C.far+G.up*(G.cam===5?0:.12),C.el,q,C)};
   // turned and zoomed as the fingers asked, drawn back as far as the kite needs, and never under water. Looked round far, it is about the rider
   const stand=(m,l,heading,far,el,q,{both=1,low:drop}={})=>{const o={heading:heading-l.yaw,far,el:clamp(el+l.pitch-(G.cam===4?0:G.up*.02),.03,1.5),aspect:wide(),rider:[m.X,m.y+1,m.Z],kite:kiteOf(m),zoom:l.zoom,low:drop,both:both*(1-clamp((Math.abs(l.yaw)-.6)/.7,0,1))},f=frameOf(o);
     const draw=q(f.k>G.k?5:1.4);G.k+=(f.k-G.k)*draw;if(G.fresh)G.k=f.k;G.fov=G.fresh?f.fov:G.fov+(f.fov-G.fov)*draw;G.head=G.fresh?o.heading:G.head+Math.atan2(Math.sin(o.heading-G.head),Math.cos(o.heading-G.head))*q(9);
@@ -325,9 +325,9 @@ try{
   // through his own eyes: towards the kite and where he goes, the bar in his hands below. In flips and spins the picture goes round with him, unless the device asks for less motion
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const inside=(m,dt)=>{const l=lens(),q=k=>G.fresh?1:Math.min(1,dt*k),tall=scr.upright,air=m.mode==='air',near=a=>Math.atan2(Math.sin(a),Math.cos(a)),wind=kites.wind[0],up=Math.asin(clamp(m.D[1],-1,1)),
-      ahead=m.side*.80*Math.min(1,(m.speed||0)/5)*(m.kd?0:1),kite=m.mode==='wipe'?m.side*.5:m.kd?near(Math.atan2(m.D[0],-m.D[2])-wind):Math.atan2(m.D[0]*Math.cos(wind)+m.D[2]*Math.sin(wind),.31),part=m.kd?.8:air?.92:.6;
+      ahead=m.kd?0:clamp(near(way(m,wind,0,0)-wind),-1.4,1.4),kite=m.mode==='wipe'?m.side*.5:m.kd?near(Math.atan2(m.D[0],-m.D[2])-wind):Math.atan2(m.D[0]*Math.cos(wind)+m.D[2]*Math.sin(wind),.31),part=m.kd?.8:air?.92:.6;
     // half as wide as the picture sees: the kite does not leave it to the side
-    const half=Math.atan(Math.tan(eye.fov/114.6)*wide())*.62,mid=ahead+(kite-ahead)*part,foot=m.mode==='walk'&&!m.kd,aimAt=foot?m.walkH:wind+clamp(mid,kite-half,kite+half);G.gaze+=near(aimAt-G.gaze)*q(air?5:foot?1.2:2.4);   // on foot he looks where he walks
+    const half=Math.atan(Math.tan(eye.fov/114.6)*wide())*.62,mid=ahead+(kite-ahead)*part,foot=m.mode==='walk'&&!m.kd,aimAt=foot?m.walkH:wind+clamp(mid,kite-half*1.35,kite+half*1.35);G.gaze+=near(aimAt-G.gaze)*q(air?5:foot?1.2:2.4);   // on foot he looks where he walks
     const back=air?0:Math.max(0,m.lb||0)*Math.min(1,(m.speed||0)/6),rest=(tall?.02:-.04)-(m.swim||0)*.22-back*.12,over=foot?-1:up-(tall?.72-.32*clamp((kite-mid)/.12,0,1):.50);G.nod+=(clamp(Math.max(rest,over),rest,.62)-G.nod)*q(4);G.roll+=((air?0:m.side*Math.min(1,(m.speed||0)/9)*.03+m.side*back*.03+clamp((m.od||0)*.08,-.10,.10))-G.roll)*q(4);
     const b=tall?.15:.12;eye.X=m.eye[0]-Math.sin(G.gaze)*b;eye.Y=Math.max(m.eye[1]+(tall?.08:.03),world.height(eye.X,eye.Z)+.25);eye.Z=m.eye[2]+Math.cos(G.gaze)*b;eye.yaw=G.gaze-l.yaw-(calm||!air?0:m.ry);eye.pitch=clamp(G.nod+l.pitch,-1.45,1.45)-(calm||!air?0:m.rx);eye.roll=G.roll;eye.near=.1;
     eye.fov=clamp(2*Math.atan(Math.tan((tall?52:39)/57.3)/l.zoom)*57.3,30,125);G.fresh=false};

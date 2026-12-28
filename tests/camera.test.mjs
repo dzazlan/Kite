@@ -1,6 +1,6 @@
 // Where the cameras stand and look. node --test tests/camera.test.mjs
 import test from 'node:test';import assert from 'node:assert/strict';
-import {CAMS,frame,project,Lens} from '../camera.js';
+import {CAMS,frame,project,Lens, follow} from '../camera.js';
 const PHONE=.53,PAD=1.33,dir=(az,el,r)=>[Math.sin(az)*Math.cos(el)*r,Math.sin(el)*r,-Math.cos(az)*Math.cos(el)*r];
 // the wind blows to azimuth 0; the kite stands at `clock` from straight up (0) to the water's edge (±1.4), some way into the wind
 const kiteAt=(clock,deep,line)=>{const p=[Math.sin(clock),Math.cos(clock)],f=Math.hypot(...p,deep);return[p[0]/f*line,1+p[1]/f*line,-deep/f*line]};
@@ -13,3 +13,10 @@ test('the lens: two fingers apart come nearer, together go away, within limits; 
 test('the lens can swing back by itself, but keeps its zoom',()=>{const L=new Lens();L.turn(200,100);L.pinch(100,130);for(let i=0;i<600;i++)L.settle(1/60);assert.ok(Math.abs(L.yaw)<.01&&Math.abs(L.pitch)<.01&&L.zoom>1.2)});
 test('the close camera: he fills a third of the picture, over the bar, on a phone and on a tablet',()=>{for(const aspect of[PHONE,PAD])for(const side of[1,-1]){const C=CAMS.close,q=frame({...C,heading:side*C.turn,aspect,rider:[0,1,0],kite:kiteAt(1.0*side,.3,22)}),top=project(q,aspect,[0,1.75,0]),foot=project(q,aspect,[0,.05,0]),h=(top[1]-foot[1])/2;assert.ok(h>.28&&h<.42,`${h}`);assert.ok(foot[1]>-.66&&Math.abs(top[0])<.5,`${foot}`)}});
 test('two fingers push the picture: what is in it goes along with them, and back to normal undoes it',()=>{const L=new Lens(),H=800,at=e=>project(e,PHONE,[0,1,-20]),eye=()=>({X:0,Y:1,Z:0,yaw:0,pitch:0,fov:60}),a=at(eye());L.slide(60,40,H);const b=at(L.shift(eye()));assert.ok(Math.abs((b[0]-a[0])*H*PHONE/2-60)<6,`${b[0]-a[0]}`);assert.ok(Math.abs((a[1]-b[1])*H/2-40)<6,`${b[1]-a[1]}`);assert.ok(L.moved);L.reset();assert.ok(!L.moved);assert.deepEqual(L.shift(eye()),eye())});
+
+test('a moving rider turns the camera with him, a standing one does not', () => {
+  const at = (dir, v) => follow({ vx: Math.sin(dir) * v, vz: -Math.cos(dir) * v }, .6, 1, .45);
+  assert.equal(at(2, 0), .6);                         // standing: where the camera stood before
+  for (const dir of [.9, 1.5, 2.4]) assert.ok(Math.abs(at(dir, 8) - (dir - .45)) < 1e-9, 'follows ' + dir);
+  assert.ok(Math.abs(follow({ vx: -8, vz: 0 }, -.6, -1, .45) - (-Math.PI / 2 + .45)) < 1e-9, 'the other tack');
+});
