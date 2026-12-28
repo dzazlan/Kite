@@ -111,9 +111,19 @@ The jet ski has a driver and pulls you on a 15 m rope, short because its wake is
 | Spotted eagle ray | Sandy lagoon, reef flats, channels; leaps now and then | 1 to 3 |
 | Dolphins | Deep water inside the atoll and its channels, never the shallow lagoon; come alongside | 4 to 8 |
 | Reef manta | The reef's slope: west side of the atoll from December to March, east side the rest of the year | 1 or 2 |
-| Corals | Thick along the reef's edge, thinner behind it, a few heads in the lagoon | |
+| Blacktip reef shark | Along the beaches and over the reef flat; shy | 1 to 4 |
+| Flying fish | Blue water inside the atoll and out; break out ahead of a board and glide 30 to 60 m | 5 to 10 |
 
-They get out of the way of boards and jet skis. What the places follow: [dolphins](https://journal.iwc.int/index.php/jcrm/article/download/745/468), [turtles](https://www.mdpi.com/2076-2615/16/2/307), [mantas](https://pmc.ncbi.nlm.nih.gov/articles/PMC8221513), [eagle rays](https://resortlife.travel/marine-life/spotted-eagle-ray), [whiprays](https://en.wikipedia.org/wiki/Pink_whipray), [corals](https://peerj.com/articles/16071). How often one meets them is a choice for the game.
+These are always there, at the same places, near the eye:
+
+| What | Where |
+| --- | --- |
+| Corals: staghorn, table and finger Acropora, Porites, brain coral, cauliflower coral, blue coral, mushroom coral | Thick along the reef's edge, thinner behind it, a few heads in the lagoon |
+| Small giant clam | Reef |
+| Sea cucumber (lollyfish) | Bare sand in the lagoon |
+| Schools of convict surgeonfish, powder blue surgeonfish, bluestripe snapper and fusiliers; Moorish idols and parrotfish in ones to threes | Reef; in the lagoon now and then some convicts. They swim aside when one comes near |
+
+They get out of the way of boards and jet skis. What the places follow: [dolphins](https://journal.iwc.int/index.php/jcrm/article/download/745/468), [turtles](https://www.mdpi.com/2076-2615/16/2/307), [mantas](https://pmc.ncbi.nlm.nih.gov/articles/PMC8221513), [eagle rays](https://resortlife.travel/marine-life/spotted-eagle-ray), [whiprays](https://en.wikipedia.org/wiki/Pink_whipray), [corals](https://peerj.com/articles/16071), [more corals](https://pmc.ncbi.nlm.nih.gov/articles/PMC5046149), [coral kinds](https://cococollection.com/news/post/identifying-types-of-corals-at-coco-bodu-hithi), [sharks](https://www.floridamuseum.ufl.edu/fish/discover/species-profiles/carcharhinus-melanopterus), [flying fish](https://en.wikipedia.org/wiki/Flyingfish), [reef fish](https://www.dreamingofmaldives.com/10-common-fishes-you-will-meet-while-snorkeling-in-maldives/), [sea cucumbers](https://www.fao.org/4/X5623E/x5623e0n.htm), [clams](https://www.fao.org/4/ae451e/ae451e00.htm). How often one meets them is a choice for the game.
 
 The numbers of the riding are choices for the game. What they follow: [jumping](https://www.iksurfmag.com/technique/beginner/jumping/), [landings and kite sizes](https://elitewatersports.com/blogs/tips-and-tricks/kiteboarding-jump-landing-transition-tips), [kite loops](https://www.iksurfmag.com/technique/advanced/back-roll-kite-loop-grab).
 
@@ -133,7 +143,7 @@ The reef stops the ocean's waves, so one rides inside the atoll and behind the r
 
 ## Credits
 
-The animals and corals are based on these models from Sketchfab, changed for this game (lighter, one colour per point, no skeletons), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): [“Dolphin - animated - marine mammals series”](https://sketchfab.com/3d-models/f4abb460956240f98b7a6f19cc3037a1) by nolanfa, [“Sea Turtle Lowpoly Animated”](https://sketchfab.com/3d-models/ea29d144296245c4bab3484575f2ffca) by kenchoo, itself after [“Sea turtle”](https://skfb.ly/oKOFS) by C.J. Goldman, [“Eagle_Ray_fbx”](https://sketchfab.com/3d-models/4059955831124746b0dd578c534e61ef) by Minambiente_Col, [“Common Stingray”](https://sketchfab.com/3d-models/87fc0c78eafa4a9f95b5739d9b9a23c0) by ianchrisjohn, [“Brain Coral”](https://sketchfab.com/3d-models/ec4b103c02c541998246dc30d4e45139) by wattinstitution, [“Acropora digitifera A001”](https://sketchfab.com/3d-models/239d9b0274724764ba1ccbc43ffa4ca4) by renataferrari. “Acropora cervicornis” is by the Smithsonian (CC0). The manta was made for this game.
+The animals and corals are based on these models from Sketchfab, changed for this game (lighter, one colour per point, no skeletons), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): [“Dolphin - animated - marine mammals series”](https://sketchfab.com/3d-models/f4abb460956240f98b7a6f19cc3037a1) by nolanfa, [“Sea Turtle Lowpoly Animated”](https://sketchfab.com/3d-models/ea29d144296245c4bab3484575f2ffca) by kenchoo, itself after [“Sea turtle”](https://skfb.ly/oKOFS) by C.J. Goldman, [“Eagle_Ray_fbx”](https://sketchfab.com/3d-models/4059955831124746b0dd578c534e61ef) by Minambiente_Col, [“Common Stingray”](https://sketchfab.com/3d-models/87fc0c78eafa4a9f95b5739d9b9a23c0) by ianchrisjohn, [“Brain Coral”](https://sketchfab.com/3d-models/ec4b103c02c541998246dc30d4e45139) by wattinstitution, [“Acropora digitifera A001”](https://sketchfab.com/3d-models/239d9b0274724764ba1ccbc43ffa4ca4) by renataferrari. “Acropora cervicornis” is by the Smithsonian (CC0). The manta, and everything in `reef.glb` (shark, flying fish, reef fish, and the other corals, clam and sea cucumber), was made for this game with `tools/blender/build_reef.py`.
 
 The jet ski is based on [“2012 Sea-Doo GTI SE 130”](https://sketchfab.com/3d-models/d7b3e903d7dc43a694720bd347f4fadf) by boatusfoundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed for this game: lighter, without its lettering.
 
