@@ -18,6 +18,8 @@ export const dragHint=(m,w)=>{const title='Get your board',{right,up}=boardAt(m,
   const steer=turn?s:m.ka*s<SIDE-.22?s*.5:m.ka*s>SIDE+.14?-s*.5:0,arm=up>1?1:up<-3?-1:0;
   if(turn)return{title,steer:s,up:0,text:m.ka*s<-.35?`Now bring the kite over your head to ${HOUR(s)}: it drags you back the other way, further up the wind.`:`Pull the ${END(s)} end: fly the kite down to ${HOUR(s)}. It drags you through the water to that side.`};
   if(steer)return{title,steer,up:arm,text:m.ka*s>SIDE?`The kite is too low and drags you down the wind. Pull the ${END(-s)} end: back up to ${HOUR(s)}.`:`Pull the ${END(s)} end: the kite to ${HOUR(s)}, and hold it still there.`};
+  const bar=m.in?.pow;if(bar>.86&&up>1)return{title,steer:0,up:arm,pow:.5,text:'The bar is too far in: the kite drags you down the wind. Let the bar out to the middle.'};
+  if(bar<.16)return{title,steer:0,up:arm,pow:.55,text:'The bar is right out, so the kite does not pull. Bring the bar in to the middle.'};
   if(arm<0)return{title,steer:0,up:-1,text:`The board is down the wind, ${far} m. Keep the kite there and let yourself drift to it.`};
   if(right*s<0&&up>1.5)return{title,steer:0,up:1,text:`Go on past the board: you need ${round(up)} m more up the wind. Then the kite goes to the other side.`};
   return{title,steer:0,up:arm,text:up>1.5?`Kite still. Hold the stick down: your free arm out ahead, body on its side like a blade. It cuts up the wind. ${far} m to the board.`:`Straight at the board now, ${far} m. Keep the kite still.`}};

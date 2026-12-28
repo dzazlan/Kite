@@ -1,0 +1,16 @@
+// In the air with bar and board alone, as a kiter does it: the board stick turns the body for as long as it is pushed (rider.js, turning)
+import test from 'node:test';import assert from 'node:assert/strict';import {lagoon} from './lagoon.mjs';
+const T=Math.PI*2,turns=(L,k)=>L.has('land')?.tricks.join()||(L.has('wipe')?'crash '+L.has('wipe').why:'')+(k||'');
+/** jumps high with the real bar; push(seconds in the air, rider) gives what the hands do */
+const up=async(push,h=1.2)=>{const L=await lagoon({kn:20});L.r.in.real=true;return L.jump(h,t=>Object.assign(L.r.in,{roll:0,spin:0},push(t,L.r)||{}))};
+test('pushed and let go in good time he comes round once and stands',async()=>{const L=await up(t=>t>.2&&t<.9?{roll:-1}:0);assert.equal(turns(L),'Back flip');const F=await up(t=>t>.2&&t<.9?{roll:1}:0);assert.equal(turns(F),'Front flip')});
+test('held longer he goes round twice, without a second push',async()=>{const L=await up(t=>t>.1&&t<1.9?{roll:-1}:0);assert.equal(turns(L),'2× Back flip')});
+test('only tipped a little he comes back upright and it is no trick',async()=>{const L=await up(t=>t>.2&&t<.42?{roll:-1}:0);assert.ok(L.has('land')&&!L.has('land').tricks.length,turns(L))});
+test('still going round when the water comes, he crashes',async()=>{const L=await up((t,r)=>{const T0=Math.max(0,(r.vy+Math.sqrt(r.vy*r.vy+2*r.g*r.y))/r.g);return{roll:t>.2&&(T0>.8||T0<.8&&r.rx<0)&&(T0<.8||Math.abs(r.rx%T)<4)&&t>1?-1:0}});assert.ok(L.has('wipe')||L.has('land')?.rough,turns(L))});
+test('sideways he spins to the side of the push',async()=>{const R=await up(t=>t>.2&&t<.9?{spin:1}:0),l=[];const Q=await up((t,r)=>{l.push(r.ry);return t>.2&&t<.9?{spin:-1}:0});assert.equal(turns(R),'Spin');assert.equal(turns(Q),'Spin');assert.ok(Math.max(...l)>3)});
+test('pushed the other way a turn is braked, not refused',async()=>{let w=[];const L=await up((t,r)=>{w.push(r.wx);return t>.2&&t<.6?{roll:1}:t<.9?{roll:-1}:0});assert.ok(Math.max(...w)>2);assert.ok(L.r.rx<T)});
+test('no new turn begins in the last half second, so a lean for the landing is safe',async()=>{const L=await up((t,r)=>({roll:r.vy<0&&r.y<-r.vy*.4?-1:0}));assert.ok(L.has('land')&&!L.has('land').tricks.length,turns(L))});
+/** the same jump, but the hands on the bar are ours from the take-off on */
+const over=async x=>{const L=await lagoon({kn:20}),r=L.r;r.in.real=true;L.run(8,{x:.4,y:0,jump:false});L.clear();L.run(1.2,{jump:true});r.in.jump=false;L.run(9,()=>({x:x(L.R.left(r),r.ka,r.t),pow:.8}),()=>r.t>.1&&(L.has('land')||L.has('wipe')));return L};
+test('kite flown over to the other side in the air: he lands riding the other way, softly if it dives at the end',async()=>{const L=await over((left,ka,t)=>left<.85?-.9:t>.6&&ka>-.12?-.35:0);assert.ok(L.has('land')?.soft,JSON.stringify(L.log));L.run(2.5,{x:0,pow:.6});assert.equal(L.r.side,-1);assert.ok(L.r.speed>4,`${L.r.speed}`)});
+test('bar let out in the air: he comes down sooner',async()=>{const L=await over(()=>0),long=L.has('land')?.secs||L.has('wipe')&&L.r.long,M=await lagoon({kn:20});M.r.in.real=true;M.run(8,{x:.4});M.run(1.2,{jump:true});M.r.in.jump=false;M.run(9,{x:0,pow:.05},()=>M.r.t>.1&&M.r.mode!=='air');assert.ok(M.r.long<long*.9,`${M.r.long} ${long}`)});
