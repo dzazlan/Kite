@@ -9,6 +9,7 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `index.html`, `main.js`: the start screen, panels, points and camera.
 - `ui/`: the controls and their look, from Jazlan's UI kit. `bar.js` is the kite bar, `kit.css` the kit's style, `game.css` what Kite adds, `screen.js` how the game stands on the screen.
 - `ui/theme.js`: the name of the game, and the colours, fonts and speeds of the loading screen and menus. Change them there. `ui/rose.js` draws the compass and the title, `ui/menu.js` the menu's pages and the sliders, `ui/menu.css` how all of it looks.
+- `ui/hud.css`: the look of the screen while riding, the same glass, white rims and green as the menu. Sizes and places are in the older sheets.
 - `tour.js`: the film behind the main menu: slow drone shots high over Funadhoo and Farukolhu, one after the other. `SHOTS` holds where each one flies and looks. The wind of the next ride is set in front of it: turn the compass, move the slider (11 to 30 knots).
 - `spots.js`: the islands with their names, and the riding points. `gear.js`: the boards and kites to choose from, and what each does on the water.
 - `ui/setup.js`: the gear and spot screen. `ui/chart.js`: the map that one can drag, zoom and tap, there and during a ride. `ui/art/`: the drawing on the loading screen (cut from Jazlan's own), its contour lines (the real reefs of the atoll) and the pictures of boards and kite (taken from the game's models).

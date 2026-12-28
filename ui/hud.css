@@ -1,0 +1,46 @@
+/* The screen while riding, in the look of the loading screen and the menu: frosted glass, thin white rims, Figtree, one bright green for what is on. Colours and fonts (--m-…) come from theme.js.
+   Only the look is here, after the other sheets; where things stand and how large they are is in kit.css, game.css and film.css. */
+#hud{--go:var(--m-teal);--teal:var(--m-teal);--gold:var(--m-ink);--white:var(--m-ink);--muted:var(--m-soft);--rim:#d9fbff52;--shade:0 1px 9px #03253499;color:var(--m-ink);font-family:var(--m-font-text)}
+#hud button{font-family:inherit}
+.icon-button,.round-button,.trick,#lens button,#hud .status,#toast,#coach,#stick,#backBtn{background:var(--m-pane);border:1px solid var(--rim);box-shadow:0 8px 24px #03253429}
+.icon-button,.round-button,#lens button,#hud .status,#toast,#coach,.trick,#backBtn{-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+#hud .icon-button:hover,#hud .round-button:not(.jump,.on,.active):active,#lens button:active,.trick:active{background:color-mix(in srgb,var(--m-glass) 60%,#ffffff40)}
+.icon-button svg,#lens svg{stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#hud .vignette{background:linear-gradient(#04304a80,#0000 26%,#0000 74%,#04303f59)}
+
+/* ---- the numbers */
+#hud .speed strong{font-family:var(--m-font-display);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#fff}#hud .telemetry{text-shadow:var(--shade)}
+#hud .speed span{font-weight:650;text-transform:uppercase;letter-spacing:.03em;color:var(--m-ink)}
+#hud .secondary-metrics b{font-weight:750}#hud .secondary-metrics small{font-weight:650;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--m-ink)}
+#hud #points{font-family:var(--m-font-display);font-weight:800;color:#fff;font-variant-numeric:tabular-nums}#hud .session-progress .metric-label{font-weight:650;letter-spacing:.05em;color:var(--m-ink)}
+
+/* ---- what the game says */
+#hud .status{border-radius:18px;font-weight:650;text-shadow:none}#hud .status>span{background:var(--m-teal);box-shadow:0 0 9px #3ee6a68c}#hud .status.warning>span{background:#ffd79a;box-shadow:0 0 8px #ffc46b}#hud .status.danger>span{background:#ff8d7c;box-shadow:0 0 8px #ff7a66}
+#hud .status.good{background:linear-gradient(95deg,var(--m-sea),var(--m-teal) 65%);border-color:#ffffff8c;color:#04303a}#hud .status.good>span{background:#04303a;box-shadow:none}
+#toast{border-radius:16px;color:var(--m-ink);font-weight:650;background:color-mix(in srgb,var(--m-glass) 72%,#0000)}
+#pop b{font-family:var(--m-font-display);font-weight:800;text-transform:uppercase;letter-spacing:0;color:#fff}#pop span{font-weight:650}
+#coach{border-radius:18px;background:color-mix(in srgb,var(--m-glass) 72%,#0000)}#coach .say>div{color:var(--m-soft);font-weight:650}#coachTitle{font-weight:750;text-transform:uppercase;letter-spacing:.02em;color:var(--m-teal)}#coach .say>i{height:4px;background:#ffffff2e}#coachFill{background:var(--m-teal)}#coachSkip{color:var(--m-ink)}#coach .stk .k{fill:var(--m-teal)}
+#boardMark{font-weight:700}#boardMark b{font-weight:750}
+
+/* ---- buttons */
+.round-button span,.trick{font-weight:750;color:var(--m-ink)}.trick{text-transform:uppercase;letter-spacing:.02em}
+.real .left-control{opacity:.92}.release{color:#ffc0b4;border-color:#ffc0b48c}.release span{color:inherit}#releaseBtn .pull{background-color:color-mix(in srgb,var(--m-glass) 85%,#0000);border-color:#ffc0b4}
+.round-button.jump,#pedals #gasBtn,#boardBtn,#releaseBtn.active,#edgeBtn.on{background:linear-gradient(115deg,var(--m-sea),var(--m-teal) 65%);border-color:#ffffff8c;color:#04303a}.round-button.jump span,#pedals #gasBtn span,#boardBtn span,#releaseBtn.active span,#edgeBtn.on span{color:inherit}
+.round-button.jump.wait{background:#ffd79a}.round-button.jump.now{background:var(--m-teal);box-shadow:0 0 0 7px #3ee6a659,0 0 26px var(--m-teal)}#gasBtn.on{box-shadow:0 0 0 6px #3ee6a659}#brakeBtn.on{background:#ffd79a;color:#04303a}#brakeBtn.on span{color:inherit}
+#backBtn{border-radius:24px;font-weight:700}
+
+/* ---- the board's stick: a small compass */
+#stick{background:color-mix(in srgb,var(--m-glass) 26%,#0000);border-color:#ffffffa6}#stick::after{content:"";position:absolute;inset:5px;border-radius:50%;background:repeating-conic-gradient(from -.6deg,#fff 0 1.2deg,#0000 0 15deg);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));opacity:.42;pointer-events:none}
+#stick b{background:linear-gradient(135deg,#fff 50%,#d3e9ea 50%);border:0;box-shadow:0 2px 9px #03253466;opacity:.92}#stick.full i{background:var(--m-teal)}#stick.full b{background:var(--m-teal)}#stick svg{stroke-width:2.4}
+
+/* ---- the bar on the screen: left end orange, right end dark, as the one in his hands */
+.bar-joystick{box-shadow:0 5px 16px #03253459}.grip,.grip.right{border-color:#ffffff9c}.grip{background:repeating-linear-gradient(90deg,#0000 0 9px,#ffffff30 9px 10px),linear-gradient(#ff8a5c,#f4611a)}.grip.right{background:repeating-linear-gradient(90deg,#0000 0 9px,#ffffff24 9px 10px),linear-gradient(#1d5a70,var(--m-navy))}
+.bar-center{background:#fff}.bar-center i{background:var(--m-teal);box-shadow:0 0 0 1px #04303a40}.bar-label,.bar-hint{font-weight:700;color:var(--m-ink)}.bar-label #powerValue{color:var(--m-teal)}#barControl.much #powerValue{color:#ffd79a}
+
+/* ---- the pause menu */
+#pausePanel .panel-heading h2{text-transform:uppercase;letter-spacing:.01em;font-weight:800}#session dt{color:var(--m-soft)}#session dd{font-variant-numeric:tabular-nums}
+#pausePanel .primary{background:linear-gradient(95deg,var(--m-sea),var(--m-teal) 65%);border-color:#ffffff8c;border-radius:26px;text-transform:uppercase;font-weight:800;color:#04303a}
+/* lying phone: the card stands under the wind, not over it */
+@container stage (max-height:570px) and (orientation:landscape){#coach{top:calc(max(14px,var(--st)) + 98px)}}
+/* phone upright: with points or islands on the screen the state goes below them */
+@container stage (max-width:700px){#stage:not([data-hud=few],[data-hud=none]) #hud .status,#stage.jet #hud .status{top:calc(max(14px,var(--st)) + 134px)}}
