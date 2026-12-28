@@ -5,7 +5,7 @@ import {SKY,SEA,LAND,SPRAY,GLARE} from './shaders.js';
 import {createMirror} from './sky.js';
 import {createTrees} from './trees.js';
 import {createRocks} from './rocks.js';
-import {createWake} from './boats.js';
+import {createWake} from './boats.js';import {createChop} from './chop.js';
 import {createClouds} from './clouds.js';
 import {createTown,slopeOf} from './town.js';
 import {openMap,ground,plants,stones,drops,LEVELS,CELL,N,EDGE} from './cells.js';
@@ -93,6 +93,8 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   // how high the water stands at a place just now, with the swell and the wind's waves as SEA in shaders.js draws them (not the breakers on the reef, nor the few centimetres of a lagoon)
   const height=(X,Z,g=at(X,Z))=>{const o=(1-sst(-90,45,g.e))*mix(.45,1,g.open);if(o<.01)return U.uTide.value;const t=U.uTime.value,A=.021*U.uWind.value+.01,G=.64*mix(.08,1,g.open)*U.uSwellH.value/1.6*(1-sst(-190,-60,g.e)),px=X-CX,pz=Z-CZ;let mx=0,mz=0,y=0;
     for(let n=0;n<2;n++){const x=px-mx*o,z=pz-mz*o;mx=mz=y=0;for(const[wind,a,L,h]of WAVES){const d=(wind?U.uWdir:U.uSwellD).value,c=Math.cos(a),s=Math.sin(a),dx=c*d.x-s*d.y,dz=s*d.x+c*d.y,k=6.2831853/L,p=(dx*x+dz*z)*k-Math.sqrt(9.81*k)*t+L,q=h*(wind?A:G);y+=Math.sin(p)*q;mx+=dx*Math.cos(p)*q*.85;mz+=dz*Math.cos(p)*q*.85}}return U.uTide.value+y*o};
+  // the lagoon's short waves as SEA draws them near by
+  const short=createChop(await numbers(wavesB),512),chop=(X,Z)=>{const g=at(X,Z),k=sst(.10,.90,g.depth);return k&&k*short(X-CX,Z-CZ,U.uTime.value,U.uWind.value,U.uWdir.value.toArray())};
   // all that is wanted here, before the first picture
   const arrive=async say=>{follow();const all=todo.length;for(let n=0;;n++){let t=performance.now();while(todo.length&&performance.now()-t<40)if(!work())break;say?.(1-todo.length/all);if(!todo.length&&!(map.home&&!extra&&map.near(view.X,view.Z,view.X,view.Z,2600)))break;if(n>1500)break;follow();await new Promise(f=>setTimeout(f,8))}mips();reach()};
   // the whole atoll as a small picture, for the map one flies by
@@ -113,6 +115,6 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
     const half=view.fov/114.6,wide=Math.atan(Math.tan(half)*cam.aspect),low=-view.pitch+half;U.uYaw.value=view.yaw;U.uFan.value.x=low>1.30||view.pitch>1?Math.PI:Math.min(Math.PI,wide/Math.max(.25,Math.cos(Math.min(1.35,Math.max(0,low))))+.14);
     {const low=view.Y<700;for(const c of cells[0].values())if(c.spray)c.spray.visible=low}trees.update(cam.position);rocks.update(cam.position);town?.update(cam.position);if(dt>0)advance(dt);{const o=U.uCloud.value,a=U.uWdir.value,q=U.uWind.value*1.25*dt;o.x=(o.x+a.x*q)%16000;o.y=(o.y+a.y*q)%16000}cam.updateMatrixWorld();sky.render();if(fresh){fresh=false;mirror.all(heaven,cam.position)}else mirror.step(heaven,cam.position);R.clear();R.render(scene,cam)};
   setClouds(.3);setWind({from:Math.PI/3,ms:7});
-  return{look,at,height,
+  return{look,at,height,chop,
     /** how many dots the picture may have, against the usual 1 */
     sharpness(k){share=k;most=scale=1;half=false;before=tries=good=sum=num=0;size()},get half(){return half},speed:()=>({rate,scale,half,dots:[canvas.width,canvas.height]}),get boats(){return boats},cam,advance,scene,movers,trees,origin:{X:CX,Z:CZ},setWind,setSun,setBasin:m=>{U.uBasin.value=m},setSwell,setTide:m=>{U.uTide.value=m},get tide(){return U.uTide.value},setClouds,render,size,pace,view,U,renderer:R,arrive,chart,sheet,bounds:{X0:O.X0,Z0:O.Z0,X1:O.X0+O.nx*O.mpp,Z1:O.Z0+O.nz*O.mpp},lite,stats:()=>({lite,tris,scale,calls:R.info.render.calls,trees:trees.count,rocks:rocks.count,todo:todo.length,win:U.uWin.value.map(w=>Math.round(w.z)),...map.stats(),geo:R.info.memory.geometries})}}

@@ -9,6 +9,7 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `index.html`, `main.js`: the start screen, panels, points and camera.
 - `ui/`: the controls and their look, from Jazlan's UI kit. `bar.js` is the kite bar, `kit.css` the kit's style, `game.css` what Kite adds, `screen.js` how the game stands on the screen.
 - `ui/theme.js`: the name of the game, and the colours, fonts and speeds of the loading screen and menus. Change them there. `ui/rose.js` draws the compass and the title, `ui/menu.js` the menu's pages and the sliders, `ui/menu.css` how all of it looks.
+- `tour.js`: the film behind the main menu: slow drone shots high over Funadhoo and Farukolhu, one after the other. `SHOTS` holds where each one flies and looks. The wind of the next ride is set in front of it: turn the compass, move the slider (11 to 30 knots).
 - `spots.js`: the islands with their names, and the riding points. `gear.js`: the boards and kites to choose from, and what each does on the water.
 - `ui/setup.js`: the gear and spot screen. `ui/chart.js`: the map that one can drag, zoom and tap, there and during a ride. `ui/art/`: the drawing on the loading screen (cut from Jazlan's own), its contour lines (the real reefs of the atoll) and the pictures of boards and kite (taken from the game's models).
 - `loading.js`: the loading screen, which starts before the world's files have arrived. `LOADING.open()`, `.set(0 to 1)`, `.say()`, `.done()`, `.fail()`.
@@ -17,6 +18,8 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `ui/film.css`: the look while riding, over the kit.
 - `ui/grips.js`: the two thumbs on the bar. No drawing in it.
 - `world/data/rider.glb`: the player's rider, made in Blender by `tools/blender/`. How to change and export him: `docs/blender-rider.md`. `STANCE` in `world/kitesurfers.js` is how he stands.
+- `world/player/kite.js`: the look of the player's kite. `WING` at the top holds colours, folds, how far the wind fills the cloth and how much sun comes through; `art()` draws the print with the size of the kite on it.
+- `world/chop.js`: how the board feels the water: short waves of the lagoon, wakes of others, and the board on them like on a spring. `SKIM` at the top holds how strongly it answers.
 - `world/player/flight.js`: how the player's kite hangs on its four lines: tilt, pitch, power, splash, relaunch. `FLIGHT` at the top holds everything to be tuned. `updateKiteAndLines(delta)` in `world/player/kite.js` calls it and moves wing and lines. How far away the kite is and where in the wind it stands is still up to `rider.js`.
 - `world/player/lines.js`: the four lines: tension from bar, wind window, wind and gusts, and how far each line hangs. All values to be tuned are at the top; `updateLines()` does one picture.
 - `world/data/kite.glb`: the wing's shape, made by `tools/blender/build_kite.py` from the model "Kitesurf" by gustavodillv on Sketchfab, without its brand prints. If the file is missing, a simpler wing flies.

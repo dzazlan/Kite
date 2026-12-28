@@ -18,8 +18,8 @@ export function createCompass(el,{from,turned}){let on=null;const put=(a,done)=>
   for(const n of['pointerup','pointercancel'])el.addEventListener(n,e=>{if(e.pointerId!==on)return;on=null;el.classList.remove('held');put(from(),true)});
   el.addEventListener('keydown',e=>{const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();put(from()+d,true)})}
 /** a slider: text(v) is what stands beside it, live(v) hears every step, done(v) the value when the finger leaves */
-export function createSlider(input,{value,text=v=>v+'%',live=()=>{},done=()=>{}}){const out=input.parentElement.querySelector('output'),draw=()=>{const v=+input.value;input.style.setProperty('--v',v/(input.max||100));out.textContent=text(v);input.setAttribute('aria-valuetext',text(v))};
-  input.value=value;draw();input.oninput=()=>{draw();live(+input.value)};input.onchange=()=>done(+input.value)}
+export function createSlider(input,{value,text=v=>v+'%',live=()=>{},done=()=>{}}){const out=(input.closest('label')||input.parentElement).querySelector('output'),draw=()=>{const v=+input.value;input.style.setProperty('--v',(v-input.min)/((input.max||100)-input.min));out.textContent=text(v);input.setAttribute('aria-valuetext',text(v))};
+  input.value=value;draw();input.oninput=()=>{draw();live(+input.value)};input.onchange=()=>done(+input.value);return{put(v){if(+input.value!==v){input.value=v;draw()}}}}
 /** control sensitivity, 0 to 100, as the pixels a thumb moves from let out to pulled in. 50 is 130 pixels, 0 is 226, 100 is 75 */
 export const travelOf=v=>130*2**((50-v)/62.5);
 export const senseOf=px=>Math.round(Math.min(100,Math.max(0,50-62.5*Math.log2(px/130))));
