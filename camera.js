@@ -15,9 +15,13 @@ export function frame(o){const{heading,far,el,fov=68,rider,zoom=1,most=3.1}=o,bo
   let k=1,e=at(1);if(both>.5&&zoom>=.99)while(k<most&&!inside(e,o))e=at(k+=.08);e.k=k;return e}
 /** what the player's fingers did to one camera */
 export class Lens{static MIN=.4;static MAX=2.6;
-  constructor(zoom=1){this.zoom=clamp(+zoom||1,Lens.MIN,Lens.MAX);this.yaw=this.pitch=0}
+  constructor(zoom=1){this.zoom=clamp(+zoom||1,Lens.MIN,Lens.MAX);this.yaw=this.pitch=this.px=this.py=0}
   pinch(from,to){if(from>0)this.zoom=clamp(this.zoom*to/from,Lens.MIN,Lens.MAX)}
   turn(dx,dy){this.yaw=wrap(this.yaw+dx*.005);this.pitch=clamp(this.pitch+dy*.0035,-.7,1.4)}
-  settle(dt){const k=Math.exp(-dt*.9);this.yaw*=k;this.pitch*=k}
-  reset(){this.zoom=1;this.yaw=this.pitch=0}
-  get moved(){return abs(this.zoom-1)>.03||abs(this.yaw)>.03||abs(this.pitch)>.03}}
+  /** two fingers push the picture: dx, dy in pixels of a picture `high` pixels high */
+  slide(dx,dy,high){this.px=clamp(this.px+2*dx/high,-.8,.8);this.py=clamp(this.py+2*dy/high,-.8,.8)}
+  /** what was pushed, put on the eye after it has been aimed: the picture goes along with the fingers */
+  shift(e){const t=tan(e.fov/114.592);e.yaw-=atan(this.px*t);e.pitch=clamp(e.pitch+atan(this.py*t),-1.5,1.5);return e}
+  settle(dt){const k=Math.exp(-dt*.9);this.yaw*=k;this.pitch*=k;this.px*=k;this.py*=k}
+  reset(){this.zoom=1;this.yaw=this.pitch=this.px=this.py=0}
+  get moved(){return abs(this.zoom-1)>.03||abs(this.yaw)>.03||abs(this.pitch)>.03||abs(this.px)>.03||abs(this.py)>.03}}
