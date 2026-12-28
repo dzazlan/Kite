@@ -121,3 +121,10 @@
 #stage.quad #toast{left:50%;right:auto;top:calc(max(14px,var(--st)) + 132px);bottom:auto;transform:translateX(-50%);text-align:center;width:max-content;max-width:88%}.fpv #lens{display:none}
 @container stage (max-width:700px){#stage.quad #toast{top:calc(max(14px,var(--st)) + 200px)}#stage.quad #hud .status{top:calc(max(14px,var(--st)) + 172px)}.quad .deckrow{position:absolute;left:0;right:0;bottom:158px;flex-wrap:nowrap}}
 @container stage (max-height:570px) and (orientation:landscape){.thumb{width:122px;height:122px}}
+
+/* wakeboarding: the jet ski's places, with BEND for the gas and the two thumbs of the driver's signals */
+#signals,#bendBtn{display:none}.tow #gasBtn,.tow #brakeBtn{display:none}.tow #bendBtn{display:flex}.tow #signals{display:flex;flex-direction:column;align-items:center;gap:6px}
+#pedals #bendBtn{width:92px;height:92px;background:linear-gradient(115deg,var(--m-sea),var(--m-teal) 65%);border-color:#ffffff8c;color:#04303a}#bendBtn span{color:inherit;font-size:12px}#bendBtn.on{box-shadow:0 0 0 6px #3ee6a659}#pedals #bendBtn.now{background:#fff;box-shadow:0 0 0 8px #3ee6a6a0,0 0 30px var(--m-teal)}
+#pedals #signals .round-button{width:46px;height:46px}#signals b{font-size:17px;line-height:1;text-align:center;color:#fff;text-shadow:0 1px 3px #0329348c}#signals small{display:block;font-size:10px;font-weight:600;opacity:.85;margin-top:2px}
+@container stage (max-height:570px) and (orientation:landscape){#stage.jet #toast,#stage.tow #toast{top:calc(max(14px,var(--st)) + 46px);max-width:52%}}   /* the jet ski and the rope stay in sight */
+#pedals #brakeBtn{width:70px;height:70px}#pedals #brakeBtn span,#quad .round-button span{font-size:10.500px;letter-spacing:.2px}

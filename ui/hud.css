@@ -38,8 +38,8 @@
 .bar-label,.bar-hint{font-weight:700;color:var(--m-ink)}.bar-label #powerValue{color:var(--m-teal)}#barControl.much #powerValue{color:#ffd79a}
 
 /* ---- the pause menu */
-#pausePanel .panel-heading h2{text-transform:uppercase;letter-spacing:.01em;font-weight:800}#session dt{color:var(--m-soft)}#session dd{font-variant-numeric:tabular-nums}
-#pausePanel .primary{background:linear-gradient(95deg,var(--m-sea),var(--m-teal) 65%);border-color:#ffffff8c;border-radius:26px;text-transform:uppercase;font-weight:800;color:#04303a}
+#session dt{color:var(--m-soft)}#session dd{font-variant-numeric:tabular-nums}
+#pausePanel .primary{background:linear-gradient(95deg,var(--m-sea),var(--m-teal) 65%);border-color:#ffffff8c;font-weight:800;color:#04303a}
 /* lying phone: the card stands under the wind, not over it */
 @container stage (max-height:570px) and (orientation:landscape){#coach{top:calc(max(14px,var(--st)) + 98px)}}
 /* phone upright: with points or islands on the screen the state goes below them */

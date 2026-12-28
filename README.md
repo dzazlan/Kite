@@ -36,7 +36,8 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
   - Nine layers play all the time (three of air, four of water, canopy, lines). Each is one of four endless noises through two filters, breathing on slow waves. `LAYERS` is the mixing desk.
   - How it answers to riding is in four small tables at the top: `JUMP` (from which height he counts as in the air), `LAND` (the splash), `BOARD` (how much the board's angle changes the spray, and the whoosh) and `SPEED`.
   - Take-off, landing, crash and a quick change of the board's angle are soft swells of the same noises.
-- `ski.js`: the rules of the jet ski (gas, steering, sliding, beaches, waves), no drawing. `world/jetski.js` is our own model of it, the seated rider, wake and spray. `world/vec.js`: the vector helpers both riders use.
+- `ski.js`: the rules of the jet ski (gas, steering, sliding, beaches, waves), no drawing. `world/jetski.js` draws it: the hull and handlebar from `world/data/jetski.glb` (made by `tools/blender/build_jetski.py`), the seated rider, wake and spray.
+- `wakeboard.js`: the rules of wakeboarding (the driver, the rope, the wake, edge, pop, tricks, falls), no drawing. `world/tow.js` draws the wake, rope, handle and the standing rider. `world/vec.js`: the vector helpers both riders use.
 - `islands.js`: finds the islands in the atoll's chart and remembers which ones were visited.
 - `world.js`: puts the riders and the wind into the world. `world/stage.js` gives the riders this world's light, shadows, gusts and wakes.
 - `world/sky.js`: the sky picture that the rider, his bar and his kite mirror, made when the game starts.
@@ -67,6 +68,17 @@ A phone plays upright and a tablet lying down, also when the device is held the 
 ### Jet ski
 
 **Explore by jet ski** in the menu, or Jet ski in the pause panel. Hold GAS, the stick steers, BRAKE slows down and, standing still, backs off a beach. Without gas it hardly steers, as a real one. Keys: W or up gas, S or down or Space brake, A and D or left and right steer. The orange dot on the round map is the nearest island not yet visited; it counts within 130 m of its beach. The big map shows them all.
+
+### Wakeboard
+
+The jet ski has a driver and pulls you on a 15 m rope, short because its wake is only steep close behind it. The stick is the board's edge, BEND your knees.
+
+- **Start**: hold BEND and stay in a ball. The driver goes, the board comes up. Let go when it runs, not before.
+- **Jump**: ride out wide over the wake, hold BEND, turn back and lean harder and harder. Let go on top of the wake (BEND lights up). A loaded rope and a late, tall stand give height, a flat approach gives none. About 1.8 m and wake to wake at 30 km/h.
+- **In the air**: stick to the middle first, then sideways spins, down or up flips. BEND grabs the board. Stop turning before you land, and bend your knees.
+- **Falls** have reasons, and the game says which: up too soon, a jerk of the slack rope, an edge across the way, too hard, in the middle of a flip. The driver then comes round with the rope.
+- **Driver**: thumb up and down, 20 to 38 km/h. Slow is soft and low, fast is firm.
+- Keys: A and D, W and S or arrows, Space to bend, E and Q for the thumbs.
 
 ### Drone
 
@@ -104,5 +116,7 @@ The reef stops the ocean's waves, so one rides inside the atoll and behind the r
 `tools/trace.py` and `tools/enc.py` show how the shapes were traced. They are kept as a record: their paths are those of the machine they ran on.
 
 ## Credits
+
+The jet ski is based on [“2012 Sea-Doo GTI SE 130”](https://sketchfab.com/3d-models/d7b3e903d7dc43a694720bd347f4fadf) by boatusfoundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed for this game: lighter, without its lettering.
 
 The kitesurfers are from Lyzal Air; their body, and that of the player's rider with its skin, is by the MakeHuman team (CC0, the latter from the npm package ara3d-data). Shoreline and buildings of Funadhoo © OpenStreetMap contributors (ODbL). Contains modified Copernicus Sentinel data 2023-2026. The player's kite is based on ["Kitesurf"](https://sketchfab.com/3d-models/kitesurf-3ec74a37b645463d922ac573e50100c8) by gustavodillv, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed: made smaller and simpler, with a new print. Island names: Wikipedia and [Atolls of Maldives](https://atollsofmaldives.gov.mv). The fonts Anton and Figtree are under the SIL Open Font License (texts in `ui/fonts/`). three.js is under the MIT licence (`world/lib/three-LICENSE`). The Draco decoder in `world/lib/draco/` is by Google (Apache 2.0).

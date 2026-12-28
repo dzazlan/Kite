@@ -9,6 +9,7 @@ import {createKite,createKiteRig} from './player/kite.js';
 import {place} from './player/light.js';
 import {createSkim} from './chop.js';
 import {createJet} from './jetski.js';
+import {createTow} from './tow.js';
 import {V3,add,sub,dot,cross,len,unit,lerp3,fz,fy,fd,mul,rel,dirOf} from './vec.js';
 const {sin,cos,min,max,abs,PI,hypot,atan2,sqrt,random,sign,acos,exp}=Math,TAU=PI*2,clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,t)=>{t=clamp((t-a)/(b-a));return t*t*(3-2*t)};
 // X,Z the middle; h the way the beach runs; L,W how far along and across they may go (m)
@@ -96,9 +97,9 @@ export function kitesurfers(ctx,rnd=random){
   // lines: thin ribbons, never thinner than a dot of the screen
   const NL=WHO.length*48+80,quad=()=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,-1,0,1,-1,0,1,1,0,0,1,0]),3));g.setIndex([0,1,2,0,2,3]);g.instanceCount=0;return g},ia=(g,k,n,z)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*z),z);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a};
   const lg=quad(),lit='vec3 lit=uSunC*max(uSun.y,.12)*cloudShade(vP.xz)+uAmb;';lines={A:ia(lg,'iA',NL,4),B:ia(lg,'iB',NL,4),n:0,uPx:{value:.001}};
-  lines.m=new THREE.Mesh(lg,ctx.mat({uniforms:{uPx:lines.uPx},transparent:true,depthWrite:false,side:THREE.DoubleSide,vs:'attribute vec4 iA,iB;uniform float uPx;varying vec3 vP;varying vec3 vL;void main(){vec3 w=mix(iA.xyz,iB.xyz,position.x),d=normalize(iB.xyz-iA.xyz),e=uCam-w;float r=length(e),px=r*uPx,hw=max(.0016,px*.46);vP=w+normalize(cross(d,e))*hw*position.y;vL=vec3(clamp(.0016/(px*.46)*3.2,.30,1.)*smoothstep(700.,160.,r),iA.w,iB.w);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',
-   fs:`varying vec3 vP;varying vec3 vL;void main(){${lit}vec3 far=vL.y<.5?vec3(.60,.62,.62):vL.y<1.5?vec3(.60,.50,.47):vec3(.46,.56,.60),own=vL.y<1.5?vec3(.90,.10,.035):vec3(.015,.58,.60);
-vec3 c=mix(far,own,vL.y<.5?0.:vL.z)*lit;   // the outer two start in the colour of their end of the bar and lose it on the way up
+  lines.m=new THREE.Mesh(lg,ctx.mat({uniforms:{uPx:lines.uPx},transparent:true,depthWrite:false,side:THREE.DoubleSide,vs:'attribute vec4 iA,iB;uniform float uPx;varying vec3 vP;varying vec3 vL;void main(){vec3 w=mix(iA.xyz,iB.xyz,position.x),d=normalize(iB.xyz-iA.xyz),e=uCam-w;float r=length(e),px=r*uPx,rope=step(2.5,iA.w),hw=max(mix(.0016,.0075,rope),px*mix(.46,.75,rope));vP=w+normalize(cross(d,e))*hw*position.y;vL=vec3(max(rope,clamp(.0016/(px*.46)*3.2,.30,1.))*smoothstep(700.,160.,r),iA.w,iB.w);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',
+   fs:`varying vec3 vP;varying vec3 vL;void main(){${lit}vec3 far=vL.y<.5?vec3(.60,.62,.62):vL.y<1.5?vec3(.60,.50,.47):vL.y<2.5?vec3(.46,.56,.60):vec3(.95,.36,.03),own=vL.y<1.5?vec3(.90,.10,.035):vec3(.015,.58,.60);
+vec3 c=mix(far,own,vL.y<.5||vL.y>2.5?0.:vL.z)*lit;   // the outer two start in the colour of their end of the bar and lose it on the way up
 gl_FragColor=vec4(finish(haze(c,vP)),vL.x*mix(.62,.95,vL.z));}`,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}));
   // spray: drops and mist that are thrown once and then fall by themselves in the shader
   const sg=quad();spray={A:ia(sg,'iA',SPRAY,4),B:ia(sg,'iB',SPRAY,4),i:0,lo:1e9,hi:-1,end:-1,uNow:{value:0},base:{X:o3.X,Z:o3.Z}};sg.instanceCount=SPRAY;
@@ -348,11 +349,16 @@ const own=v=>{if(hero)hero.visible=plank.visible=gear.visible=wing.visible=v};
   const s=spray;s.uNow.value=ctx.time;s.m.position.set(0,0,0);if(s.dirty){s.A.needsUpdate=s.B.needsUpdate=true;s.dirty=false}s.m.visible=ctx.time<s.end;
   const b=beads;b.m.position.set(0,0,0);if(b.dirty){b.A.needsUpdate=b.B.needsUpdate=true;b.dirty=false}b.m.visible=ctx.time<b.end};
  // ---------- the jet ski: the same rider, on another thing that floats (jetski.js draws it, ski.js in the game's folder says how it moves)
- let jet=null,jetOn=null;
+ let jet=null,jetOn=null,tow=null,towOn=null;
  const upload=()=>{const s=spray,b=beads;s.uNow.value=ctx.time;lines.uPx.value=2*Math.tan(ctx.cam.fov*PI/360)/ctx.U.uRes.value.y;if(s.dirty){s.A.needsUpdate=s.B.needsUpdate=true;s.dirty=false}s.m.visible=ctx.time<s.end;if(b.dirty){b.A.needsUpdate=b.B.needsUpdate=true;b.dirty=false}b.m.visible=ctx.time<b.end};
  /** puts the player on a jet ski that moves as ski says (createSki) */
- const drive=async ski=>{leave();if(!state)await load();for(let i=0;state!==2&&i<200;i++)await new Promise(f=>setTimeout(f,50));if(state!==2||!hero)throw Error('The rider could not be loaded');jet??=createJet(ctx,{hero,uB:mesh[ME].uB,sheet,drop,bead,burst});jetOn=ski;return ski};
- const park=()=>{jetOn=null;jet?.hide();own(false)};
- const api=dt=>{ctx.follow?.();crowd(dt);if(!jetOn)return;dt=clamp(dt,0,.05);if(!spot){const w=ctx.m.sky.wind(jetOn.X,8,jetOn.Z,wv);wdir=atan2(w.x,-w.z);wspd=hypot(w.x,w.z)}if(dt)jetOn.step(dt);jet.draw(jetOn,dt,api.inside,[sin(wdir)*wspd,-cos(wdir)*wspd]);upload()};
+ const ready=async()=>{leave();park();if(!state)await load();for(let i=0;state!==2&&i<200;i++)await new Promise(f=>setTimeout(f,50));if(state!==2||!hero)throw Error('The rider could not be loaded');jet??=await createJet(ctx,{hero,uB:mesh[ME].uB,sheet,drop,bead,burst})};
+ const drive=async ski=>{await ready();jetOn=ski;return ski};
+ /** wakeboarding: r moves as createWakeboard says; one of the others drives the ski. His own board stays on the beach */
+ const driver=()=>{const K=mesh[0];return{mesh:K.m,joints:J.joints,uB:K.uB,look:({ground})=>{K.m.visible=true;K.sea=ground;K.m.material.uniforms.uSea.value=ground;for(let i=51;i<57;i++)K.uB[i].set(0,0,0,i%3===1?-60:0)}}};
+ const pull=async r=>{await ready();tow??=createTow(ctx,{hero,uB:mesh[ME].uB,plank,seg,drop,bead,burst});tow.who??=driver();towOn=r;if(spot){spot=null;riders=[]}for(const K of mesh)K.m.visible=K.k.visible=false;gear.visible=wing.visible=false;return r};
+ const park=()=>{if(towOn){mesh[0].m.visible=false;tow.hide();lines.m.visible=false}jetOn=towOn=null;jet?.hide();own(false)};
+ const pulled=dt=>{const r=towOn,s=r.ski,w=ctx.m.sky.wind(r.X,8,r.Z,wv);wdir=atan2(w.x,-w.z);wspd=hypot(w.x,w.z);if(dt)r.step(dt);const air=[w.x,w.z];jet.draw(s,dt,{air,who:tow.who});lines.n=0;tow.draw(r,dt,{inside:api.inside,air});const L=lines;L.m.geometry.instanceCount=L.n;L.m.visible=L.n>0;for(const a of[L.A,L.B]){a.clearUpdateRanges();a.addUpdateRange(0,max(4,L.n*4));a.needsUpdate=true}upload()};
+ const api=dt=>{ctx.follow?.();if(!towOn)crowd(dt);if(towOn)return pulled(clamp(dt,0,.05));if(!jetOn)return;dt=clamp(dt,0,.05);if(!spot){const w=ctx.m.sky.wind(jetOn.X,8,jetOn.Z,wv);wdir=atan2(w.x,-w.z);wspd=hypot(w.x,w.z)}if(dt)jetOn.step(dt);jet.draw(jetOn,dt,{inside:api.inside,air:[sin(wdir)*wspd,-cos(wdir)*wspd]});upload()};
  ctx.on('org',()=>{if(!spray)return;const dx=o3.X-spray.base.X,dz=o3.Z-spray.base.Z,a=spray.A.array;for(let i=0;i<SPRAY;i++){a[i*4]-=dx;a[i*4+2]-=dz}for(let i=0,b=beads.A.array;i<BEADS;i++){b[i*4]-=dx;b[i*4+2]-=dz}beads.dirty=true;spray.base.X=o3.X;spray.base.Z=o3.Z;spray.dirty=true});
- Object.defineProperties(api,{meshes:{get:()=>mesh},riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});api.paint=look=>{print=look;plank?.paint(look)};api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;api.drive=drive;api.park=park;api.leave=leave;api.trick=trick;api.tools={wind:()=>[wdir,wspd],axis,wet:(X,Z)=>{ctx.chart.at(X,Z,ch);return ch.sd<-1&&ch.depth>.16},pfit,at:(X,Z)=>{ctx.chart.at(X,Z,ch);ch.y??=ch.depth?-ch.depth:.5;return ch},burst,hit:(X,Y,Z)=>ctx.m.isles?.hit?.(X,Y,Z),riders:()=>riders};Object.defineProperties(api,{me:{get:()=>me}});return api}
+ Object.defineProperties(api,{meshes:{get:()=>mesh},riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});api.paint=look=>{print=look;plank?.paint(look)};api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;api.drive=drive;api.pull=pull;api.splash=(r,v)=>tow?.splash(r,v);api.park=park;api.leave=leave;api.trick=trick;api.tools={wind:()=>[wdir,wspd],axis,wet:(X,Z)=>{ctx.chart.at(X,Z,ch);return ch.sd<-1&&ch.depth>.16},pfit,at:(X,Z)=>{ctx.chart.at(X,Z,ch);ch.y??=ch.depth?-ch.depth:.5;return ch},burst,hit:(X,Y,Z)=>ctx.m.isles?.hit?.(X,Y,Z),riders:()=>riders};Object.defineProperties(api,{me:{get:()=>me}});return api}
