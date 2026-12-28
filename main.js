@@ -1,5 +1,5 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
-// The look and the kite bar are Jazlan's KanduKite UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
+// The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {MONTHS,windDay,month,pointOf,shelter,lagoonFor,conditions,LAGOONS,KNOT} from './wind.js';

@@ -1,4 +1,4 @@
-// The kite bar: from Jazlan's KanduKite UI kit, with JUMP held instead of tapped and the turned screen of screen.js.
+// The kite bar: from Jazlan's UI kit, with JUMP held instead of tapped and the turned screen of screen.js.
 import {within} from './screen.js';
 /** Renderer-independent kite-bar input. All values are normalized.
  * steer: -1 left, +1 right; sheet: 0 pushed away / depowered, 1 pulled in;
