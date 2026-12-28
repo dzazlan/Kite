@@ -330,7 +330,8 @@ vec3 leafLight(vec3 a,vec3 N,vec3 V,float ao,float thin,float shade){
 vec2 windAt(vec2 p){float t=uTime;return uWdir*uWind*(.010+.012*sin(t*1.3+p.x*.05+p.y*.03)+.007*sin(t*2.9+p.x*.21-p.y*.13))+vec2(-uWdir.y,uWdir.x)*uWind*.005*sin(t*1.9+p.y*.11);}
 float hash(float a){return fract(sin(a*91.7+3.1)*4375.5);}
 // each plant its own green: darker or lighter by the satellite, and a little to the yellow or the blue by chance
-vec3 tintOf(float t,float k,float turnBy){float h=hash(turnBy+k)-.5,d=hash(turnBy*1.7+k*3.);vec3 c=mix(vec3(.56,.60,.60),vec3(.96,.89,.76),t)*(1.+vec3(.34,.05,-.30)*h);return mix(c,c*vec3(1.35,1.02,.62),step(.93,d)*.8);}
+uniform vec4 uTint[7];
+vec3 tintOf(float t,float k,float turnBy){vec4 q=uTint[int(k+.5)];float h=(hash(turnBy+k)-.5)*q.a,d=hash(turnBy*1.7+k*3.),l=1.+.30*(hash(turnBy*3.1+t)-.5)*q.a;vec3 c=mix(vec3(.56,.60,.60),vec3(.96,.89,.76),t)*(1.+vec3(.34,.05,-.30)*h)*l*q.rgb;return mix(c,c*vec3(1.25,1.02,.66),step(.96,d)*.7);}
 // each its own lean; palms the most
 vec2 leanOf(float turnBy,float k,float t){float a=hash(turnBy*2.3+t)*6.283,m=hash(turnBy+t*7.)*(k<1.5?.15:k<2.5?.07:.10);return vec2(cos(a),sin(a))*m;}
 `;
@@ -343,25 +344,26 @@ void main(){vec3 q=spin(position*iP.w,iQ.x),n=spin(normal,iQ.x);vec3 b=iP.xyz;ve
 void main(){vec4 t=texture(tLeaf,vU,-.9);float a=sat((t.a-.50)/max(fwidth(t.a),.0001)+.5);if(a<.02)discard;vec3 V=normalize(uCam-P),N=normalize(vN);if(vS.y>.9&&dot(N,V)<0.)N=mix(N,-N,.65);N=normalize(N);
   vec3 c=leafLight(t.rgb*(vS.y>.05?vT:vec3(1.)),N,V,vS.x,vS.y,cloudShade(P.xz));float g=pow(max(dot(N,normalize(V+uSun)),0.),22.)*step(.05,vS.y);c+=uSunC*g*.05*vS.x;gl_FragColor=vec4(finish(haze(c,P)),a);}`};
 export const SHOT={vert:/*glsl*/`attribute vec4 aK;varying vec3 vN;varying vec2 vU;varying vec2 vS;void main(){vN=normal;vU=uv;vS=aK.xw;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- frag:/*glsl*/`uniform sampler2D tLeaf;uniform float uMode;varying vec3 vN;varying vec2 vU;varying vec2 vS;void main(){vec4 t=textureLod(tLeaf,vU,1.5);if(t.a<.4)discard;gl_FragColor=uMode<.5?vec4(sqrt(t.rgb),1.):vec4(normalize(vN)*.5*.98+.5,.25+.75*vS.x);}`};
-const PLACE=/*glsl*/`uniform vec2 uBall[7];attribute vec4 iP,iQ;`;
-export const FAR={vert:COMMON+LEAF+PLACE+/*glsl*/`varying vec2 vU,vLo;varying vec3 P,vT;varying vec2 vR;varying float vFade;
-void main(){int k=int(iQ.z+.5);vec2 b=uBall[k]*iP.w;vec3 c=iP.xyz+vec3(0.,b.x,0.),v=uCam-c;float D=length(v),dn=distance(iP.xyz,uNear.xyz),end=k>=3?950.+500.*iQ.y:1700.+400.*iQ.y;
+ frag:/*glsl*/`uniform sampler2D tLeaf;uniform float uMode;varying vec3 vN;varying vec2 vU;varying vec2 vS;void main(){bool f=vU.x<.5&&vU.y<.25;vec4 t=textureLod(tLeaf,vU,f?3.0:2.4);if(t.a<(f?.34:.42))discard;gl_FragColor=uMode<.5?vec4(sqrt(t.rgb),1.):vec4(normalize(vN)*.5*.98+.5,.25+.75*vS.x);}`};
+const BODIES=11,ROWS=BODIES*3+'.';   // as many as there are shapes in trees.js
+const PLACE=/*glsl*/`uniform vec2 uBall[${BODIES}];attribute vec4 iP,iQ;`;
+export const FAR={vert:COMMON+LEAF+PLACE+/*glsl*/`uniform float uEnd[7];varying vec2 vU,vLo;varying vec3 P,vT;varying vec2 vR;varying float vFade;
+void main(){int k=int(iQ.w+.5);vec2 b=uBall[k]*iP.w;vec3 c=iP.xyz+vec3(0.,b.x,0.),v=uCam-c;float D=length(v),dn=distance(iP.xyz,uNear.xyz),end=uEnd[int(iQ.z+.5)]*(1.+.3*iQ.y);
   if(dn<uNear.w||D>end){gl_Position=vec4(2.,2.,2.,1.);return;}
   v/=D;float el=asin(clamp(v.y,-1.,1.)),row=el>1.04?2.:el>.42?1.:0.,az=atan(v.z,v.x)-iQ.x,col=mod(floor(az/.785398+.5),8.);
   float ce=row>1.5?1.36:row>.5?.72:.12,ca=col*.785398+iQ.x;vec3 f=row>1.5?vec3(cos(ca)*cos(ce),sin(ce),sin(ca)*cos(ce)):v,rt=normalize(cross(vec3(0.,1.,0.),f)),up=cross(f,rt);
   float grow=1.;vec3 q=c+(rt*position.x+up*position.y)*b.y*grow;q.xz+=(windAt(iP.xz)*.55+leanOf(iQ.x,iQ.z,iQ.y))*max(q.y-iP.y,0.);P=q;
-  vec2 cell=vec2(col,float(k)*3.+row);vU=(cell+(position.xy*.985*.5+.5))/vec2(8.,21.);vT=tintOf(iQ.y,iQ.z,iQ.x);vR=vec2(sin(iQ.x),cos(iQ.x));vFade=smoothstep(end,end-160.,D);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
+  vec2 cell=vec2(col,float(k)*3.+row);vU=(cell+(position.xy*.985*.5+.5))/vec2(8.,${ROWS});vT=tintOf(iQ.y,iQ.z,iQ.x);vR=vec2(sin(iQ.x),cos(iQ.x));vFade=smoothstep(end,end-160.,D);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
  frag:'#define FRAG\n'+COMMON+LEAF+/*glsl*/`uniform sampler2D tShotA,tShotB;varying vec2 vU;varying vec3 P,vT;varying vec2 vR;varying float vFade;
-void main(){vec4 t=texture(tShotA,vU);float lod=max(0.,log2(max(length(dFdx(vU)*vec2(1024.,2688.)),length(dFdy(vU)*vec2(1024.,2688.)))));float a=t.a*(1.+.24*lod);a=sat((a-.45)/max(fwidth(a),.12)+.5)*vFade;if(a<.03)discard;
+void main(){vec4 t=texture(tShotA,vU);float lod=max(0.,log2(max(length(dFdx(vU)*vec2(1024.,${ROWS}*128.)),length(dFdy(vU)*vec2(1024.,${ROWS}*128.)))));float a=t.a*(1.+.24*lod);a=sat((a-.45)/max(fwidth(a),.12)+.5)*vFade;if(a<.03)discard;
   vec3 c=t.rgb/max(t.a,.01);c*=c;vec4 n=texture(tShotB,vU);n/=max(t.a,.01);vec3 N=normalize(n.rgb-.5);N=vec3(vR.y*N.x-vR.x*N.z,N.y,vR.x*N.x+vR.y*N.z);vec3 V=normalize(uCam-P);
   c=leafLight(c*vT,N,V,sat((n.a-.25)/.75),.75,cloudShade(P.xz));gl_FragColor=vec4(finish(haze(c,P)),a);}`};
 // the shadow on the ground: the plant's own picture laid down away from the sun
-export const SHADE={vert:COMMON+PLACE+/*glsl*/`varying vec2 vU;varying float vA;
-void main(){int k=int(iQ.z+.5);vec2 b=uBall[k]*iP.w;float D=distance(iP.xyz,uCam);if(D>480.){gl_Position=vec4(2.,2.,2.,1.);return;}
+export const SHADE={vert:COMMON+PLACE+/*glsl*/`uniform float uShade;varying vec2 vU;varying float vA;
+void main(){int k=int(iQ.w+.5);vec2 b=uBall[k]*iP.w;float D=distance(iP.xyz,uCam);if(D>uShade){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec2 s=-normalize(uSun.xz);float len=min(length(uSun.xz)/max(uSun.y,.12),3.2),az=atan(-s.y,-s.x)-iQ.x,col=mod(floor(az/.785398+.5),8.);float y=b.x+position.y*b.y;
   float thick=b.y*.42*uSun.y;vec2 q=iP.xz+vec2(-s.y,s.x)*position.x*b.y+s*(y*len+position.y*thick);vec3 P=vec3(q.x,max(iP.y+.09,shape(q).x+.07),q.y);
-  vU=(vec2(col,float(k)*3.)+(vec2(position.x,position.y)*.985*.5+.5))/vec2(8.,21.);vA=smoothstep(480.,330.,D);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
+  vU=(vec2(col,float(k)*3.)+(vec2(position.x,position.y)*.985*.5+.5))/vec2(8.,${ROWS});vA=smoothstep(uShade,uShade*.69,D);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
  frag:/*glsl*/`precision highp float;uniform sampler2D tShotA;uniform vec3 uAmb,uSunC,uSun;varying vec2 vU;varying float vA;void main(){float a=texture(tShotA,vU,-.5).a;if(a<.42)discard;gl_FragColor=vec4(mix(vec3(1.),vec3(.53,.59,.68),vA),1.);}`};
 // ---------- the water that remembers
 export const WAKE={vert:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
