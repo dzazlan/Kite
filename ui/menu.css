@@ -1,0 +1,78 @@
+/* The loading screen, the main menu and the panels. Colours, fonts and speeds (--m-…) come from theme.js. */
+/* ---- the compass (rose.js) */
+.rose{position:absolute;left:50%;top:50%;width:min(150cqw,118cqh);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+.rose svg,.vane,.sway{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ring,.star{opacity:var(--m-rose-menu)}.ring{fill:none;stroke:var(--m-ink);animation:turn var(--m-ring) linear infinite}
+.star .full{fill:var(--m-ink)}.star .open{fill:none;stroke:var(--m-ink);stroke-width:1.2;stroke-linejoin:round}.star text{font:26px var(--m-font-display);fill:var(--m-ink);text-anchor:middle}
+.vane{transform:rotate(var(--m-wind,0deg));transition:transform var(--m-settle) cubic-bezier(.3,1.5,.5,1)}
+.sway{animation:sway var(--m-sway) ease-in-out infinite alternate}
+.arrow .shaft{fill:none;stroke:var(--m-teal);stroke-width:5}.arrow .head,.arrow circle{fill:var(--m-teal)}
+.vane i{position:absolute;top:50%;left:22%;width:2px;height:15%;border-radius:1px;background:linear-gradient(#0000,var(--m-teal));opacity:0;animation:gust var(--m-gust) linear infinite}
+.vane i:nth-of-type(2){left:36%;animation-delay:-1.7s}.vane i:nth-of-type(3){left:63%;animation-delay:-3.1s}.vane i:nth-of-type(4){left:74%;animation-delay:-.8s}.vane i:nth-of-type(5){left:86%;animation-delay:-2.4s}
+@keyframes turn{to{transform:rotate(360deg)}}@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes gust{0%{transform:translateY(-300%);opacity:0}30%,60%{opacity:.7}100%{transform:translateY(230%);opacity:0}}
+/* ---- the title: every line is as wide as --w */
+.title{--w:min(80cqw,560px);width:var(--w);margin:0;font-family:var(--m-font-display);font-weight:400;text-transform:uppercase;color:var(--m-ink);opacity:0;transition:opacity .25s}.title.set{opacity:1}
+.title span{display:block;white-space:nowrap;font-size:calc(var(--w)/var(--k,6));line-height:1.12}
+/* ---- loading */
+#load{--f:0;position:absolute;inset:0;z-index:4;overflow:hidden;background:var(--m-navy);color:var(--m-ink);font-family:var(--m-font-text);transition:opacity var(--m-fade)}#load.gone{opacity:0;pointer-events:none}
+#load .ring,#load .star{opacity:var(--m-rose-loading)}
+#load .name{position:absolute;left:0;right:0;top:50%;transform:translateY(-54%);display:grid;justify-items:center;text-align:center;margin:0}
+#tip{margin:10px 0 0;padding:2px 12px;background:var(--m-navy);max-width:32ch;font-size:19px;font-weight:600;text-wrap:balance}
+.under{position:absolute;left:0;right:0;bottom:calc(max(28px,var(--sb)) + 14px);display:grid;gap:16px;justify-items:center}
+/* the bar is the board from the drawing: it fills from its bright nose to its dark tail */
+.deck{position:relative;width:min(70cqw,380px);height:14px}.deck>div{position:absolute;inset:0;border-radius:14px/7px;overflow:hidden;background:#ffffff1f}
+.deck i{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,var(--m-teal) 45%,#00a98f 70%,var(--m-sea));transform:translateX(calc((var(--f) - 1)*100%));transition:transform .4s}
+#loadText{margin:0;font-size:15px;font-weight:600;color:var(--m-soft)}#loadText b{color:var(--m-ink);font-variant-numeric:tabular-nums;margin-left:6px}
+#again{min-height:52px;padding:0 28px;border:0;border-radius:26px;background:var(--m-teal);color:var(--m-navy);font-size:17px;font-weight:700}
+/* ---- the main menu, upright: title on top, buttons where the thumbs are */
+.ride #menu,.fly #menu{display:none}
+#menu{position:absolute;inset:0;font-family:var(--m-font-text);color:var(--m-ink);display:flex;flex-direction:column;justify-content:space-between;padding:calc(max(18px,var(--st)) + 22px) max(24px,var(--sr)) calc(max(18px,var(--sb)) + 14px) max(24px,var(--sl));background:linear-gradient(color-mix(in srgb,var(--m-navy) 92%,#0000),color-mix(in srgb,var(--m-navy) 34%,#0000) 48%,color-mix(in srgb,var(--m-navy) 94%,#0000))}
+#menu>*{position:relative}#menu .rose{position:absolute;top:47%;width:min(104cqw,50cqh);transition:opacity var(--m-page)}#menu[data-page=play] .rose{opacity:.3}
+#menu header p{display:flex;align-items:center;gap:9px;margin:8px 0 0;font-size:16px;font-weight:600}.blow{width:16px;height:16px;flex:none;background:var(--m-teal);clip-path:polygon(50% 100%,12% 48%,40% 56%,40% 0,60% 0,60% 56%,88% 48%);transform:rotate(var(--m-wind,0deg))}
+.page{display:grid;gap:10px;width:100%;max-width:460px;animation:page var(--m-page) ease-out}
+@keyframes page{from{opacity:0;transform:translateX(22px)}}
+.page button{pointer-events:auto;text-align:left;border:0;border-radius:16px;font-family:inherit;color:inherit}
+.play{position:relative;height:82px;margin:8px 0;padding:0 90px;border-radius:44px/41px!important;background:linear-gradient(95deg,var(--m-teal) 42%,#00a98f 70%,var(--m-sea));color:var(--m-navy)!important}.play b{font:400 38px/1 var(--m-font-display);text-transform:uppercase}
+/* the two fins at the board's nose, as on the drawing */
+.play::before{content:"";position:absolute;left:30px;top:9px;bottom:9px;width:40px;background:radial-gradient(50% 100% at 50% 0,var(--m-navy) 96%,#0000) top/100% 16px no-repeat,radial-gradient(50% 100% at 50% 100%,var(--m-navy) 96%,#0000) bottom/100% 16px no-repeat}
+.entry{min-height:58px;padding:0 24px;background:color-mix(in srgb,var(--m-deep) 88%,#0000);font-size:19px;font-weight:650}
+#records{margin:4px 0 0;padding:0 4px;font-size:14px;color:var(--m-soft);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px}.row .where{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 18px;background:none;font-size:15px;font-weight:600}.where span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.where u{color:var(--m-teal);text-underline-offset:4px}
+.back{min-height:48px;padding:0 20px 0 16px;border:0;border-radius:16px;background:var(--m-deep);color:var(--m-ink);font-size:16px;font-weight:650;display:flex;align-items:center;gap:9px}.back::before{content:"";width:9px;height:9px;border:solid var(--m-teal);border-width:0 0 3px 3px;transform:rotate(45deg)}
+.mode{min-height:62px;padding:9px 20px;background:color-mix(in srgb,var(--m-deep) 88%,#0000)}.mode b{display:block;font-size:18px;font-weight:700}.mode span{font-size:14px;color:var(--m-soft)}
+.mode.first{background:var(--m-teal);color:var(--m-navy)}.mode.first span{color:#04413f}
+.page button:active,.back:active{filter:brightness(1.25)}.play:active{transform:scale(.985)}
+@media(hover:hover){.entry:hover,.mode:not(.first):hover,.back:hover{background:#12465e}.play:hover,.mode.first:hover{filter:brightness(1.07)}}
+#menu button:focus-visible,.panel button:focus-visible,.panel input:focus-visible,.panel summary:focus-visible{outline:3px solid var(--m-ink);outline-offset:3px}
+/* ---- lying down: words on the left, the compass and the lagoon on the right */
+@container stage (orientation:landscape){
+  #menu{justify-content:center;gap:clamp(12px,4.5cqh,44px);padding-left:max(6cqw,var(--sl));background:linear-gradient(90deg,color-mix(in srgb,var(--m-navy) 95%,#0000) 20%,color-mix(in srgb,var(--m-navy) 55%,#0000) 58%,color-mix(in srgb,var(--m-navy) 12%,#0000))}
+  #menu .rose{left:72%;top:50%;width:min(100cqh,56cqw)}.title{--w:min(44cqw,72cqh,560px)}#menu .title{--w:min(40cqw,58cqh,460px)}}
+@container stage (max-height:570px) and (orientation:landscape){
+  #menu{padding-top:12px;padding-bottom:12px;gap:10px}#menu .title{--w:min(34cqw,250px)}#menu header p{margin-top:2px;font-size:14px}.play{height:62px;margin:6px 0}.play b{font-size:30px}.page{gap:8px;max-width:min(52cqw,460px)}.entry{min-height:46px;font-size:17px}
+  .page[data-page=home]{grid-template-columns:1fr 1fr}.page[data-page=home] .play,#records{grid-column:1/-1}
+  .page[data-page=play]{grid-template-columns:1fr 1fr;max-width:min(64cqw,600px)}.page .row{grid-column:1/-1}.mode{min-height:50px;padding:6px 16px}.mode b{font-size:16px}.mode span{font-size:12px;display:block;line-height:1.25}.back{min-height:44px}
+  .under{bottom:calc(max(12px,var(--sb)) + 4px);gap:10px}#load .name{transform:translateY(-66%)}#tip{font-size:16px;margin-top:4px}}
+/* ---- the panels */
+.panel-shade{background:color-mix(in srgb,var(--m-navy) 74%,#0000);backdrop-filter:none;animation:shade var(--m-page)}@keyframes shade{from{opacity:0}}
+.panel{background:var(--m-navy);border:1px solid #ffffff1f;border-radius:22px;padding:0 22px 22px;box-shadow:none;font-family:var(--m-font-text);animation:page var(--m-page) ease-out;scrollbar-width:thin;overscroll-behavior:contain}
+.panel-heading{position:sticky;top:0;z-index:2;margin:0 -22px 6px;padding:16px 22px 12px;gap:14px;background:var(--m-navy)}.panel-heading h2{margin:0;font:400 28px/1.15 var(--m-font-display);letter-spacing:0;text-transform:uppercase}.panel-heading .back+h2{flex:1;text-align:right}
+.panel .primary{background:var(--m-teal);color:var(--m-navy)}.panel .primary,.panel .secondary{min-height:50px;border-radius:16px;box-shadow:none}.panel .secondary{background:var(--m-deep);border-color:#0000;backdrop-filter:none}
+.panel .choice{min-height:48px;border-radius:12px;border-color:#0000;background:var(--m-deep)}.panel .choice.active{background:var(--m-teal);color:var(--m-navy)}
+.setting{border-top-color:#ffffff17}.setting label,.setting .name{font-size:16px}.setting output{color:var(--m-teal);font-variant-numeric:tabular-nums}.setting select{background:var(--m-deep);border-color:#0000;min-height:48px;border-radius:12px}.setting small,.panel p{color:var(--m-soft)}
+.panel-heading+.setting{border-top:0}
+input[type=range]{--v:.5;-webkit-appearance:none;appearance:none;display:block;height:44px;margin:0;background:none;touch-action:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--m-teal),#00a98f) 0/calc(15px + (100% - 30px)*var(--v)) 100% no-repeat,var(--m-deep)}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--m-teal),#00a98f) 0/calc(15px + (100% - 30px)*var(--v)) 100% no-repeat,var(--m-deep)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border:0;border-radius:50%;background:var(--m-ink)}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:var(--m-ink)}
+.panel details{border-top:1px solid #ffffff17}.panel summary{display:flex;align-items:center;justify-content:space-between;min-height:58px;font-size:16px;font-weight:650;cursor:pointer;list-style:none}.panel summary::-webkit-details-marker{display:none}
+.panel summary::after{content:"";width:9px;height:9px;margin-right:5px;border:solid var(--m-teal);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-3px,-3px);transition:transform var(--m-page)}.panel details[open] summary::after{transform:rotate(225deg) translate(-3px,-3px)}
+.guide-row{border-bottom-color:#ffffff17}.guide-row kbd{background:var(--m-deep);color:var(--m-ink)}
+.credits{margin:0}.credits dt{padding-top:14px;font-weight:700;font-size:16px}.credits dd{margin:2px 0 0;font-size:15px;line-height:1.45;color:var(--m-soft)}
+@media (prefers-reduced-motion:reduce){.ring,.sway,.vane i,.page,.panel,.panel-shade{animation:none!important}}
+/* six ways to ride need the room: the title steps back on that page where the screen is low */
+@container stage (orientation:landscape){#load .rose{top:46%;width:min(150cqw,94cqh)}#menu[data-page=play] .title{--w:min(30cqw,38cqh,340px)}}
+@container stage (max-height:570px) and (orientation:landscape){#menu[data-page=play] .title{--w:190px}}
+@container stage (max-height:780px) and (orientation:portrait){#menu[data-page=play] .title{--w:50cqw}#menu[data-page=play] .rose{opacity:.15}.mode{min-height:56px;padding:6px 18px}.page{gap:8px}}

@@ -8,7 +8,8 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 
 - `index.html`, `main.js`: the start screen, panels, points and camera.
 - `ui/`: the controls and their look, from Jazlan's KanduKite UI kit. `bar.js` is the kite bar, `kit.css` the kit's style, `game.css` what Kite adds, `screen.js` how the game stands on the screen.
-- `loading.js`: the loading screen, which starts before the world's files have arrived.
+- `ui/theme.js`: the name of the game, and the colours, fonts and speeds of the loading screen and menus. Change them there. `ui/rose.js` draws the compass and the title, `ui/menu.js` the menu's pages and the sliders, `ui/menu.css` how all of it looks.
+- `loading.js`: the loading screen, which starts before the world's files have arrived. `LOADING.open()`, `.set(0 to 1)`, `.say()`, `.done()`, `.fail()`.
 - `rider.js`: the rules of riding: wind, kite, jumps, tricks, crashes, the kite in the water and the safety release. No drawing in it.
 - `world/player/`: what belongs to the player, one function each, with what can be tuned at the top: `createRider()`, `createBoard()`, `createBarAndLines()`, `createKite()`. `light.js` gives their plain three.js materials the sun, sky, haze and shadows of this world.
 - `ui/film.css`: the look while riding, over the kit.
@@ -24,8 +25,9 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind.
 - `course.js`: the buoy course. `map.js`: the round map and the map of the atoll. `sound.js`: all sound, made live with Web Audio; there are no sound files.
   - `createKiteAudio()` gives `start()` (from a tap) and `updateAudio(delta, speed, power, kiteAngle, more)`, called once a picture.
-  - Seven layers play all the time (two of wind, three of water, canopy, lines). Each is one of four endless noises through two filters, breathing on slow waves. `LAYERS` at the top is the mixing desk: volume, filter frequencies, breath, and what speed, wind, bar, pull, edge and turns do to each layer. `SCALE`, `MIX`, `TURN` and `SINGLE` hold the rest.
-  - Jump, landing, crash, a change of feet and a hard turn are soft swells of the same noises.
+  - Nine layers play all the time (three of air, four of water, canopy, lines). Each is one of four endless noises through two filters, breathing on slow waves. `LAYERS` is the mixing desk.
+  - How it answers to riding is in four small tables at the top: `JUMP` (from which height he counts as in the air), `LAND` (the splash), `BOARD` (how much the board's angle changes the spray, and the whoosh) and `SPEED`.
+  - Take-off, landing, crash and a quick change of the board's angle are soft swells of the same noises.
 - `ski.js`: the rules of the jet ski (gas, steering, sliding, beaches, waves), no drawing. `world/jetski.js` is our own model of it, the seated rider, wake and spray. `world/vec.js`: the vector helpers both riders use.
 - `islands.js`: finds the islands in the atoll's chart and remembers which ones were visited.
 - `world.js`: puts the riders and the wind into the world. `world/stage.js` gives the riders this world's light, shadows, gusts and wakes.

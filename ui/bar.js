@@ -10,7 +10,7 @@ const controlKeys = new Set(['a','d','w','s','q','e','arrowleft','arrowright','a
 export class KiteBarInput {
   constructor({initialSheet = .65, onAction = () => {}, onChange = () => {}} = {}) {
     this.sheet = clamp(initialSheet, 0, 1);
-    this.steer = 0; this.edge = 0; this.keys = new Set(); this.jump = false; this.dig = 0;
+    this.steer = 0; this.edge = 0; this.keys = new Set(); this.jump = false; this.dig = 0; this.gain = 1;
     this.dragging = false; this.pointerId = null; this.enabled = true;
     this.released = false; this.onAction = onAction; this.onChange = onChange;
     this.cleanup = [];
@@ -65,9 +65,9 @@ export class KiteBarInput {
     this.sheet=clamp((y-.27)/.51,0,1);
     this.emit();
   }
-  /** The bar in the rider's own hands: a finger anywhere on the picture takes hold of it. dx, dy: pixels since then, 90 to the side is all the way */
+  /** The bar in the rider's own hands: a finger anywhere on the picture takes hold of it. dx, dy: pixels since then, 90 to the side is all the way, less with a higher gain */
   grab(id){if(!this.enabled||this.released||this.dragging)return false;this.dragging=true;this.pointerId=id;this.from=this.sheet;return true;}
-  pull(id,dx,dy){if(!this.dragging||id!==this.pointerId||!this.enabled||this.released)return;this.steer=clamp(dx/90,-1,1);this.sheet=clamp(this.from+dy/190,0,1);this.emit();}
+  pull(id,dx,dy){if(!this.dragging||id!==this.pointerId||!this.enabled||this.released)return;this.steer=clamp(dx*this.gain/90,-1,1);this.sheet=clamp(this.from+dy*this.gain/190,0,1);this.emit();}
   letGo(id){if(id!==this.pointerId)return;this.dragging=false;this.pointerId=null;this.steer=0;this.emit();}
   attach(bar, keyboardTarget=window){
     this.detach();

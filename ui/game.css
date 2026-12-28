@@ -3,17 +3,15 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--night);color:var(--white);font:500 14px/1.4 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
-#stage{position:fixed;overflow:hidden;container:stage/size;transform-origin:50% 50%}
+#stage{position:fixed;inset:0;overflow:hidden;container:stage/size;transform-origin:50% 50%}
 #view{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 #hud{z-index:1}
-.menu .riding,.fly .riding{display:none!important}.fly .welcome,.ride .welcome{display:none}
-.menu #cameraBtn,.menu #pauseBtn,.fly .top-actions,.fly .location{display:none}
-.topbar{left:max(24px,var(--sl));right:max(24px,var(--sr))}.telemetry{left:max(25px,var(--sl))}.map-wrap{right:max(25px,var(--sr))}.ride-controls{left:max(24px,var(--sl));right:max(24px,var(--sr))}.welcome{left:max(clamp(24px,5cqw,76px),var(--sl))}
-#hud .location{pointer-events:auto;color:inherit;min-height:40px}
+.menu .riding,.fly .riding{display:none!important}
+.menu #cameraBtn,.menu #pauseBtn,.fly .top-actions{display:none}
+.topbar{left:max(24px,var(--sl));right:max(24px,var(--sr))}.telemetry{left:max(25px,var(--sl))}.map-wrap{right:max(25px,var(--sr))}.ride-controls{left:max(24px,var(--sl));right:max(24px,var(--sr))}
+
 .map-wrap{padding:0}
-.eyebrow i{font-style:normal;letter-spacing:1.2px;text-transform:uppercase}
-.welcome .text-btn{margin-right:20px;min-height:44px}
-.welcome #records{margin:8px 0 0;font-size:14px;font-variant-numeric:tabular-nums}
+
 #points{font-size:22px;font-weight:650;color:var(--gold);font-variant-numeric:tabular-nums}
 .wind-glyph{display:inline-block}
 .name{font-weight:650;margin-bottom:10px}
@@ -36,7 +34,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 @keyframes slide-up{from{opacity:0;transform:translate(-50%,14px)}}
 @container stage (max-width:700px){
   .topbar,.ride-controls{left:max(13px,var(--sl));right:max(13px,var(--sr))}.telemetry{left:max(13px,var(--sl));top:calc(max(13px,var(--st)) + 88px)}.map-wrap{right:max(13px,var(--sr));top:calc(max(13px,var(--st)) + 92px)}.telemetry{width:140px;padding:10px 11px}.session-progress{padding-top:7px;gap:2px}.status{top:calc(max(13px,var(--st)) + 94px);left:calc(50% + 21px);max-width:128px}.bar-joystick{width:76%}
-  #hud .location{top:44px}#hud .icon-button{width:44px;height:44px}.welcome{left:max(22px,var(--sl));bottom:calc(max(24px,var(--sb)) + 12px)}
+  #hud .icon-button{width:44px;height:44px}
   .round-button{width:56px;height:56px}.round-button span{font-size:8px}.round-button.jump{width:80px;height:80px}.left-control,.right-control{gap:12px;align-items:center}
   #barControl{width:calc(100% - 172px);max-width:none;height:138px}.bar-joystick{top:78px}.bar-guide{height:64px}.bar-hint{line-height:1.3}
   #tricks{width:100%;bottom:166px;grid-template-columns:repeat(4,1fr);gap:7px}.trick{min-height:48px;font-size:11px}.trick:last-child{grid-column:auto}
@@ -46,22 +44,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
   .topbar{top:max(10px,var(--st))}.round-button.jump{width:74px;height:74px}.right-control{gap:12px}#tricks{bottom:88px;width:214px;gap:6px}.trick{min-height:36px}.map-wrap{width:84px;height:84px}
   /* a phone lying down is low: the bar goes to the left thumb and the numbers into one line, so that nothing stands before the rider */
   .telemetry{display:flex;align-items:center;gap:14px;width:auto;padding:7px 14px;top:calc(max(10px,var(--st)) + 52px)}.telemetry>div{padding:0;border:0}.speed strong{font-size:26px}.speed .metric-label,.metric-track,#time{display:none}.secondary-metrics{grid-template-columns:auto auto;gap:14px;white-space:nowrap}.session-progress{display:block}#points{font-size:17px}
-  #barControl{left:0;transform:none;width:238px;height:112px}.bar-joystick{top:62px}.left-control{position:absolute;left:0;bottom:120px}.right-control{margin-left:auto}.left-control .round-button{width:46px;height:46px}.left-control .round-button svg{width:15px;height:15px}.status{top:calc(max(10px,var(--st)) + 52px)}#toast{top:calc(max(10px,var(--st)) + 90px)}.location-sub{display:none}#pop{top:20%}#chart{width:min(100%,(100cqh - 130px)*.968)}#hud .icon-button{width:44px;height:44px}
+  #barControl{left:0;transform:none;width:238px;height:112px}.bar-joystick{top:62px}.left-control{position:absolute;left:0;bottom:120px}.right-control{margin-left:auto}.left-control .round-button{width:46px;height:46px}.left-control .round-button svg{width:15px;height:15px}.status{top:calc(max(10px,var(--st)) + 52px)}#toast{top:calc(max(10px,var(--st)) + 90px)}#pop{top:20%}#chart{width:min(100%,(100cqh - 130px)*.968)}#hud .icon-button{width:44px;height:44px}
   .ride .map-wrap:has(~.ride-controls #tricks:not([hidden])){visibility:hidden}}
-@media(hover:none){.keys{display:none}}
 
-/* the loading screen: the water's edge lies 40% up, and the wind window stands on it */
-#load{--f:0;position:absolute;inset:0;z-index:4;background:linear-gradient(#0f2233,#2a7294 60%,#0d6272 60%,#0a3a4c);text-align:center;transition:opacity .5s}
-#load.gone{opacity:0;pointer-events:none}
-#load .name{position:absolute;left:0;right:0;top:calc(var(--t) + 5cqh)}
-#load svg{position:absolute;left:50%;bottom:40%;height:min(38cqh,46cqw);aspect-ratio:400/210;transform:translateX(-50%);overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.way{stroke:#ffffff40;stroke-width:2;stroke-dasharray:1 9}
-.done{stroke:var(--gold);stroke-width:3;stroke-dasharray:180;stroke-dashoffset:calc(180 - var(--f)*90);transition:stroke-dashoffset .5s}
-.kite{transform-origin:200px 210px;transform:rotate(calc((var(--f) - 1)*84deg));transition:transform .5s}
-.line{stroke:#ffffffb0;stroke-width:1}.wing{fill:var(--gold)}.stripe{fill:#f0705c}
-.man{stroke:#fff;stroke-width:4}.man circle{fill:#fff;stroke:none}.man .board{stroke:#f0705c}
-.under{position:absolute;left:24px;right:24px;top:64%;display:grid;gap:10px;justify-items:center}
-#loadText{font-size:18px;font-weight:650}#loadText b{color:var(--gold);font-variant-numeric:tabular-nums}
-#tip{max-width:34ch;text-wrap:balance;font-size:16px;color:#dcebf0}
-#again{min-height:48px;padding:0 24px;border:0;border-radius:14px;background:var(--gold);color:var(--ink);font-size:17px}
-@media (prefers-reduced-motion:reduce){#pop{animation:none!important}.kite,.done{transition:none}}
+@media (prefers-reduced-motion:reduce){#pop{animation:none!important}}
