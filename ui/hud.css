@@ -50,3 +50,5 @@
 #hud .metric-track #speedTop{position:absolute;top:-4px;width:3px;height:12px;margin-left:-1px;border-radius:2px;background:#ffb547;transition:left .2s}
 .ride-so-far{display:grid;gap:1px;margin:3px 0 4px;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums;color:#fff}.ride-so-far b{font-weight:700}
 .jet .ride-so-far,.jet #speedTop,#stage[data-hud=none] .ride-so-far{display:none}
+/* classic controls: under the bar its words, in place of the loop */
+#stage:not(.real) .hand-bar [data-p=loop],#stage:not(.real) .bar-hint{display:none}#stage:not(.real) .bar-label{position:absolute;left:14px;right:14px;bottom:4px}
