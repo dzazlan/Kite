@@ -32,7 +32,7 @@ const eye={...START},clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+Strin
 const dev=new URLSearchParams(location.search).has('dev')?await import('./dev.js'):null;let DEV=null;   // for work on the figure: see dev.js
 let mode='menu';   // menu, ride, pause (a ride that waits behind a panel), fly (looking around), wait (loading)
 try{
-  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,from:null,knots:null,size:'auto',board:'funadhoo',easy:1,tips:1,controls:'bar',sense:50,hud:'few',lose:1,line:LINE_LENGTH,park:1,dome:1,puffs:0,see:50,sticks:2,corner:'left',quality:'balanced',volume:80,look:'stay',...store.get('settings',{})};
+  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,from:null,knots:null,size:'auto',board:'funadhoo',easy:1,tips:1,controls:'bar',sense:50,hud:'few',lose:1,line:LINE_LENGTH,park:1,dome:1,follow:1,puffs:0,see:50,sticks:2,corner:'left',quality:'balanced',volume:80,look:'stay',...store.get('settings',{})};
   // settings kept before there were sliders
   if('sound' in S){if(!+S.sound)S.volume=0;delete S.sound}if('travel' in S){S.sense=senseOf(+S.travel);delete S.travel}
   // the game starts wide and from behind, with a lighter bar. Who played before gets that once too, then keeps their own choice
@@ -304,7 +304,7 @@ try{
   const kiteOf=m=>{const D=m.D||[0,1,0],L=m.line||22;return[m.X+D[0]*L,m.y+1.2+D[1]*L,m.Z+D[2]*L]},wide=()=>view.clientWidth/Math.max(1,view.clientHeight);
   const camera=dt=>{if(G.quad)return onboard(dt);if(G.ski)return chase(G.ski,dt);if(G.tow)return follow(dt);const m=G.me;if(!m)return;const l=lens();if(S.look==='back'&&m.mode!=='walk'&&!sky.size&&(real()||!fingers.size))l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;if(kites.inside)return inside(m,dt);eye.roll=eye.near=0;if(G.cam===4)return above(m,dt);
     const q=k=>G.fresh?1:Math.min(1,dt*k),C=CAMS[['behind','side','behind','above','behind','close'][G.cam]];G.side+=(m.side-G.side)*q(1.5);G.look=G.side*(1-(G.low=(G.low||0)+((m.kd?.8:0)-(G.low||0))*q(1.2)));G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);
-    stand(m,l,way(m,kites.wind[0]+G.look*C.turn,G.look,C.lag),C.far+G.up*(G.cam===5?0:.12),C.el,q,C)};
+    stand(m,l,+S.follow?way(m,kites.wind[0]+G.look*C.turn,G.look,C.lag):kites.wind[0]+G.look*C.turn,C.far+G.up*(G.cam===5?0:.12),C.el,q,C)};
   // turned and zoomed as the fingers asked, drawn back as far as the kite needs, and never under water. Looked round far, it is about the rider
   const stand=(m,l,heading,far,el,q,{both=1,low:drop}={})=>{const o={heading:heading-l.yaw,far,el:clamp(el+l.pitch-(G.cam===4?0:G.up*.02),.03,1.5),aspect:wide(),rider:[m.X,m.y+1,m.Z],kite:kiteOf(m),zoom:l.zoom,low:drop,both:both*(1-clamp((Math.abs(l.yaw)-.6)/.7,0,1))},f=frameOf(o);
     const draw=q(f.k>G.k?5:1.4);G.k+=(f.k-G.k)*draw;if(G.fresh)G.k=f.k;G.fov=G.fresh?f.fov:G.fov+(f.fov-G.fov)*draw;G.head=G.fresh?o.heading:G.head+Math.atan2(Math.sin(o.heading-G.head),Math.cos(o.heading-G.head))*q(9);
@@ -314,10 +314,10 @@ try{
   const drone=()=>$('stage').classList.toggle('drone',G.cam===4);
   const SHOTS=[[15,4.5],[24,11],[40,30],[20,66],[62,34],[95,24],[44,8],[22,2.6]],ease=t=>t*t*(3-2*t);   // metres away, metres up
   const shot=t=>{const n=SHOTS.length,k=(t/8)%n,i=k|0,f=ease(k-i),a=SHOTS[i],b=SHOTS[(i+1)%n];return a.map((v,j)=>v+(b[j]-v)*f)};
-  const above=(m,dt)=>{const q=k=>G.fresh?1:1-Math.exp(-dt*k);G.fly+=dt;const[d,h]=shot(G.fly);G.up+=(m.y-G.up)*q(2);stand(m,lens(),kites.wind[0]+Math.PI*.12+G.fly*.105,Math.hypot(d,h),Math.atan2(h,d),q)};
+  const above=(m,dt)=>{const q=k=>G.fresh?1:1-Math.exp(-dt*k);G.fly+=dt;const[d,h]=shot(G.fly);G.up+=(m.y-G.up)*q(2);const still=kites.wind[0]+Math.PI*.12;stand(m,lens(),(+S.follow?way(m,still,0,0):still)+G.fly*.105,Math.hypot(d,h),Math.atan2(h,d),q)};
   // behind the jet ski: it follows the way it runs, a little late, and sees wider the faster it goes. The six cameras are the same as with the kite
   const chase=(m,dt)=>{const l=lens(),q=k=>G.fresh?1:1-Math.exp(-dt*k),near=a=>Math.atan2(Math.sin(a),Math.cos(a)),tall=scr.upright;if(S.look==='back'&&!sky.size&&(real()||!fingers.size))l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;
-    G.back=G.fresh?m.h:G.back+near(m.h-G.back)*q(m.u<-.5?.6:2.6);const fast=clamp(m.speed/28,0,1);
+    const to=+S.follow?m.h:kites.wind[0];G.back=G.fresh?to:G.back+near(to-G.back)*q(m.u<-.5?.6:2.6);const fast=clamp(m.speed/28,0,1);
     if(G.cam===0&&m.eye){const b=m.fore??-.24;G.gaze=G.fresh?m.h:G.gaze+near(m.h+m.turn*.045-G.gaze)*q(22);const w=-Math.sin(m.roll)*1.15;eye.X=m.eye[0]+Math.sin(G.gaze)*b+Math.cos(G.gaze)*w;eye.Y=Math.max(m.eye[1]+.10,world.height(m.eye[0],m.eye[2])+.4);eye.Z=m.eye[2]-Math.cos(G.gaze)*b+Math.sin(G.gaze)*w;eye.yaw=G.gaze-l.yaw;G.nod+=((tall?-.38:-.35)+m.pitch*.45-G.nod)*q(6);eye.pitch=clamp(G.nod+l.pitch,-1.45,1.45);G.roll+=((calm?0:m.roll*.75)-G.roll)*q(6);eye.roll=G.roll;eye.near=.08;eye.fov=clamp(2*Math.atan(Math.tan((tall?44:37)/57.3)/l.zoom)*57.3,30,120);G.fresh=false;return}
     eye.roll=eye.near=0;const me=[m.X,m.y+1,m.Z],C=[0,{far:7.4,el:.10,turn:1.25},{far:7.2,el:.21,turn:0},{far:19,el:.62,turn:0},0,{far:4.7,el:.20,turn:.55}][G.cam];let far,el,head;
     if(C)({far,el}=C),far*=1+.16*fast,head=G.back+C.turn;else{G.fly+=dt;const[d,h]=shot(G.fly);far=Math.hypot(d,h);el=Math.atan2(h,d);head=G.back0??=G.back;head+=G.fly*.105}
@@ -325,9 +325,9 @@ try{
   // through his own eyes: towards the kite and where he goes, the bar in his hands below. In flips and spins the picture goes round with him, unless the device asks for less motion
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const inside=(m,dt)=>{const l=lens(),q=k=>G.fresh?1:Math.min(1,dt*k),tall=scr.upright,air=m.mode==='air',near=a=>Math.atan2(Math.sin(a),Math.cos(a)),wind=kites.wind[0],up=Math.asin(clamp(m.D[1],-1,1)),
-      ahead=m.kd?0:clamp(near(way(m,wind,0,0)-wind),-1.4,1.4),kite=m.mode==='wipe'?m.side*.5:m.kd?near(Math.atan2(m.D[0],-m.D[2])-wind):Math.atan2(m.D[0]*Math.cos(wind)+m.D[2]*Math.sin(wind),.31),part=m.kd?.8:air?.92:.6;
+      ahead=m.kd?0:+S.follow?clamp(near(way(m,wind,0,0)-wind),-1.4,1.4):m.side*.80*Math.min(1,(m.speed||0)/5),kite=m.mode==='wipe'?m.side*.5:m.kd?near(Math.atan2(m.D[0],-m.D[2])-wind):Math.atan2(m.D[0]*Math.cos(wind)+m.D[2]*Math.sin(wind),.31),part=m.kd?.8:air?.92:.6;
     // half as wide as the picture sees: the kite does not leave it to the side
-    const half=Math.atan(Math.tan(eye.fov/114.6)*wide())*.62,mid=ahead+(kite-ahead)*part,foot=m.mode==='walk'&&!m.kd,aimAt=foot?m.walkH:wind+clamp(mid,kite-half*1.35,kite+half*1.35);G.gaze+=near(aimAt-G.gaze)*q(air?5:foot?1.2:2.4);   // on foot he looks where he walks
+    const half=Math.atan(Math.tan(eye.fov/114.6)*wide())*.62,mid=ahead+(kite-ahead)*part,foot=m.mode==='walk'&&!m.kd,aimAt=foot?m.walkH:wind+clamp(mid,kite-half*(+S.follow?1.35:1),kite+half*(+S.follow?1.35:1));G.gaze+=near(aimAt-G.gaze)*q(air?5:foot?1.2:2.4);   // on foot he looks where he walks
     const back=air?0:Math.max(0,m.lb||0)*Math.min(1,(m.speed||0)/6),rest=(tall?.02:-.04)-(m.swim||0)*.22-back*.12,over=foot?-1:up-(tall?.72-.32*clamp((kite-mid)/.12,0,1):.50);G.nod+=(clamp(Math.max(rest,over),rest,.62)-G.nod)*q(4);G.roll+=((air?0:m.side*Math.min(1,(m.speed||0)/9)*.03+m.side*back*.03+clamp((m.od||0)*.08,-.10,.10))-G.roll)*q(4);
     const b=tall?.15:.12;eye.X=m.eye[0]-Math.sin(G.gaze)*b;eye.Y=Math.max(m.eye[1]+(tall?.08:.03),world.height(eye.X,eye.Z)+.25);eye.Z=m.eye[2]+Math.cos(G.gaze)*b;eye.yaw=G.gaze-l.yaw-(calm||!air?0:m.ry);eye.pitch=clamp(G.nod+l.pitch,-1.45,1.45)-(calm||!air?0:m.rx);eye.roll=G.roll;eye.near=.1;
     eye.fov=clamp(2*Math.atan(Math.tan((tall?52:39)/57.3)/l.zoom)*57.3,30,125);G.fresh=false};

@@ -204,7 +204,8 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   glance:.05,         // he looks along the way he rides and a little up to the kite
   swap:.11,           // how fast his weight goes over when he turns round: a share per picture, about half a second in all
   carve:[.80,1.45],   // turning rate (radians a second) from which the front hand lets go, and at which the arm is stretched out
-  reach:[.46,.16,.06]};// where that hand goes from the shoulder: out to the side, back, up (m)
+  reach:[.46,.16,.06],  // where that hand goes from the shoulder: out to the side, back, up (m)
+  water:[.60,.35,.72]};// riding, the way the straight free arm points: out to the side, back, down
  const bend=(a,b,l1,l2,pole)=>{const d=sub(b,a),l=min(len(d),(l1+l2)*.9985),u=unit(d),p=unit(add(pole,u,-dot(pole,u))),x=(l*l+l1*l1-l2*l2)/(2*l),h=sqrt(max(0,l1*l1-x*x));return add(add(a,u,x),p,h)};
  const about=(v,a,t)=>{const c=cos(t),s=sin(t),d=dot(a,v)*(1-c),x=cross(a,v);return[v[0]*c+x[0]*s+a[0]*d,v[1]*c+x[1]*s+a[1]*d,v[2]*c+x[2]*s+a[2]*d]};
  let BO=null,BH=null;const bind=j=>{const o={};for(const s of'LR'){o['a'+s]=unit(sub(j['fa'+s],lerp3(j['ua'+s],j['ha'+s],.5)));o['ua'+s]=fd(sub(j['fa'+s],j['ua'+s]),o['a'+s]);o['fa'+s]=fd(sub(j['ha'+s],j['fa'+s]),o['a'+s]);o['th'+s]=fd(sub(j['sh'+s],j['th'+s]),[0,0,1]);o['sh'+s]=fd(sub(j['fo'+s],j['sh'+s]),[0,0,1]);const d=unit(sub(j['kn'+s],j['ha'+s])),ax=unit(j['ax'+s]);o['ha'+s]=fd(ax,d);o.l=[len(sub(j['fa'+s],j['ua'+s])),len(sub(j['ha'+s],j['fa'+s])),len(sub(j['sh'+s],j['th'+s])),len(sub(j['fo'+s],j['sh'+s]))]}return o};
@@ -246,7 +247,10 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   const tf=dirOf(f0);
   for(const s of'LR'){const g=s==='L'?1:-1,q=5+(s==='L'?0:3),fr=H?H[s].h:s===loose?free:0,sh=go(C,'chest','ua'+s,c0);
    const ax=x2.map(v=>v*g),HR=rel(fd(ax,hd),BD['ha'+s]);let wr=add(add(bar,x2,g*wide(s)),mul(HR,sub(j['ha'+s],j['grip'+s])));let H2=HR;
-   if(fr>.01){const swim=r.me?sst(.4,.9,r.swim||0):0,o=lerp3(add(add(add(sh,C[0],g*.36),UP,-.20+.05*sin(r.ph*2.7)),dirOf(wdir+PI),.16),add(add(sh,dirOf(wdir+r.side*2.3),.52),UP,-.06),swim),k=sst(0,1,fr);const out=H?H[s].b:arm&&s===r.armS?1:0;if(out){const b=add(add(add(sh,C[0],g*STANCE.reach[0]),tf,-STANCE.reach[1]),UP,STANCE.reach[2]+.03*sin(r.ph*2.7));for(let i=0;i<3;i++)o[i]+=(b[i]-o[i])*out}wr=lerp3(wr,o,k);const d2=unit(add(sub(wr,sh),UP,.25)),a2=unit(add(tf.map(v=>-v),UP,-.35));const t=fd(unit(lerp3(ax,a2,k)),unit(lerp3(hd,d2,k)));H2=rel(t,BD['ha'+s])}
+   if(fr>.01){const swim=r.me?sst(.4,.9,r.swim||0):0,o=lerp3(add(add(add(sh,C[0],g*.36),UP,-.20+.05*sin(r.ph*2.7)),dirOf(wdir+PI),.16),add(add(sh,dirOf(wdir+r.side*2.3),.52),UP,-.06),swim),k=sst(0,1,fr);const out=H?H[s].b:arm&&s===r.armS?1:0;if(out){const b=add(add(add(sh,C[0],g*STANCE.reach[0]),tf,-STANCE.reach[1]),UP,STANCE.reach[2]+.03*sin(r.ph*2.7));for(let i=0;i<3;i++)o[i]+=(b[i]-o[i])*out}
+    // riding with one hand, the free arm is straight and reaches for the water: down, out on its own side and a little back, never across the body
+    if(own&&r.go>.01){const n=unit(add(add(C[0].map(v=>v*g*STANCE.water[0]),tf,-STANCE.water[1]),UP,-STANCE.water[2])),w=add(sh,n,(BD.l[0]+BD.l[1])*.995),q=r.go*(1-swim);for(let i=0;i<3;i++)o[i]+=(w[i]-o[i])*q}
+    wr=lerp3(wr,o,k);const d2=unit(add(sub(wr,sh),UP,.25)),a2=unit(add(tf.map(v=>-v),UP,-.35));const t=fd(unit(lerp3(ax,a2,k)),unit(lerp3(hd,d2,k)));H2=rel(t,BD['ha'+s])}
    if(wk&&!r.lost&&s==='L'){wr=add(add(add(BP,BC[2],-.15),BR[0],.05),WF,-.02);H2=rel(fd(WF.map(v=>-v),add(UP.map(v=>-v),BR[0],.3)),BD.haL)}   // his hand holds it from below
    if(H&&H[s].a>.01)wr=lerp3(wr,add(add(bar0,D,r.atK==='loop'?.14:.62),mul(HR,sub(j['ha'+s],j['grip'+s]))),sst(0,1,H[s].a));   // up to the trim, or down to the release
    if(s===rear&&r.grab>.01){const k=sst(0,1,r.grab),o=add(mul(BR,[g*.46,.04,-.12]),Bo);wr=lerp3(wr,o,k)}   // down to the back edge, by the foot
