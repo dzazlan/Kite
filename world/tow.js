@@ -1,8 +1,7 @@
-// Wakeboarding as one sees it: how the rider stands on the board and holds the handle, the rope to the jet ski, and the wake he jumps from. wakeboard.js says what happens, jetski.js draws the ski and who drives it.
+// Wakeboarding as one sees it: how the rider stands on the board and holds the handle, and the rope to the jet ski. wake.js draws the wake he jumps from, wakeboard.js says what happens, jetski.js draws the ski and who drives it.
 import * as THREE from './lib/three.module.min.js';
 import {add,sub,cross,dot,len,unit,lerp3,fy,fd,mul,rel} from './vec.js';
 import {bind,elbow} from './jetski.js';import {daylight,castShadow,place} from './player/light.js';
-import {wakeAt,crestAt} from '../wakeboard.js';
 const {sin,cos,min,max,abs,PI,hypot,random,atan2,sign}=Math,clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},UP=[0,1,0];
 /** the handle: how wide his hands hold it (m, from its middle), and where the two cords meet */
 export const HANDLE={hold:.115,half:.185,yoke:.62};
@@ -49,46 +48,23 @@ export function stance(j,BD,{h=0,side=1,lean=0,knees=.3,to=[0,0,-1],pull=0,deep=
   if(rx||ry){const mid=lerp3(pel,mul(BR,[0,0,0]),.18),fa=axis==='along'?b:cross(b,UP),t=v=>spin(spin(v,fa,axis==='along'?rx:-rx),UP,-ry),at=p=>add(mid,t(sub(p,mid)));for(const o of out){o[1]=o[1].map(t);o[3]=at(o[3])}board={F:board.F.map(t),p:at(board.p)};handle={F:handle.F,p:at(handle.p)}}
   return{bones:out,board,handle,gap}}
 
-const ROWS=64,COLS=44,STEP=.72;
-/** the wake as a surface of its own over the lagoon, along the way the ski has gone */
-function createWakeMesh(ctx){const n=(ROWS+1)*(COLS+1),P=new Float32Array(n*3),N=new Float32Array(n*3),F=new Float32Array(n*3),I=[];for(let i=0;i<ROWS;i++)for(let k=0;k<COLS;k++){const a=i*(COLS+1)+k,b=a+COLS+1;I.push(a,b,a+1,b,b+1,a+1)}
-  const g=new THREE.BufferGeometry(),A=(k,a)=>{const q=new THREE.BufferAttribute(a,3);q.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,q);return q},all=[A('position',P),A('normal',N),A('aF',F)];g.setIndex(I);
-  const m=new THREE.Mesh(g,ctx.mat({uniforms:{uGone:{value:0}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
-    vs:'attribute vec3 aF;varying vec3 vP,vN,vF;void main(){vP=position;vN=normal;vF=aF;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-    // aF: how far behind the ski, how far to the side, how much of a wave it is here
-    fs:`varying vec3 vP,vN,vF;uniform float uGone;void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float d=vF.x,q=vF.y,w=vF.z,c=${crestGlsl()},a=abs(q),run=uGone-d;
-float l1=texture(tLight,vec2(run*.8,q*1.1)/3.1).b,l2=texture(tClouds,vec2(run*.5,q*.8)/2.6).b,l3=texture(tLight,vec2(run*.23,q*.4+.3)/1.7).b,lace=l1*.45+l2*.40+l3*.25;
-N=normalize(N+vec3(l1-.5,0.,l3-.5)*.38);float nv=max(dot(N,V),.03);vec3 sun=uSunC*cloudShade(vP.xz);
-// white: the jet's own trail in the middle, and the lip of each crest while it is young
-float trail=smoothstep(c*.62,c*.12,a)*exp(-d/26.),lip=exp(-pow((a-c+.10)/.24,2.))*exp(-d/17.)*smoothstep(.5,3.,d),fo=max(trail*1.02,lip*.88),white=smoothstep(1.02-fo*.95,1.42-fo*.80,lace+.18);
-float back=pow(max(dot(-V,normalize(vec3(uSun.x,.2,uSun.z))),0.),2.);vec3 glass=vec3(.012,.30,.30)*(sun*(.42+.55*back)+uAmb*.9)*mix(.55,1.25,smoothstep(.2,1.,N.y*N.y))+env(reflect(-V,N),1.5)*(.03+.75*pow(1.-nv,4.))+sun*pow(max(dot(N,normalize(V+uSun)),0.),180.)*1.6;
-vec3 foam=uAmb*.9+sun*(.40+.42*max(dot(N,uSun),0.));float al=max(smoothstep(.03,.42,w)*.74,white*.95)*smoothstep(0.,1.2,d)*smoothstep(${(ROWS*STEP).toFixed(1)},${(ROWS*STEP*.55).toFixed(1)},d);if(al<.01)discard;
-gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),al);}`,
-    blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}));m.name='Kite_wake';m.frustumCulled=false;m.renderOrder=2;m.visible=false;ctx.scene.add(m);let gone=0;
-  return{mesh:m,update(r,dt){const s=r.ski,l=r.trail.list,v=abs(s.u),o=ctx.org;gone=(gone+s.speed*dt)%3100;m.material.uniforms.uGone.value=gone;let i=l.length-1,at=[s.X-sin(s.h)*1.7,s.Z+cos(s.h)*1.7],h=s.h,have=0;m.visible=v>1.2;if(!m.visible)return;
-    for(let n=0;n<=ROWS;n++){const d=n*STEP;while(have<d&&i>=0){const e=l[i--],q=hypot(e.X-at[0],e.Z-at[1]);const back=(e.X-s.X)*sin(s.h)-(e.Z-s.Z)*cos(s.h);if(have===0&&back>-1.9)continue;have+=q;at=[e.X,e.Z];h=mix(h,h+atan2(sin(e.h-h),cos(e.h-h)),.5)}
-      const over=have-d,X=at[0]+sin(h)*(i<0?0:over),Z=at[1]-cos(h)*(i<0?0:over),c=crestAt(d),W=c+2.0,rx=cos(h),rz=sin(h),y0=ctx.m.sea.height(X,Z);
-      for(let k=0;k<=COLS;k++){const t=k/COLS*2-1,q=W*t,e=.04,w=wakeAt(d,q,v),sl=(wakeAt(d,q+e,v)-wakeAt(d,q-e,v))/(2*e),a=(n*(COLS+1)+k)*3,nl=hypot(sl,1);P[a]=X+rx*q-o.X;P[a+1]=y0+max(-.02,w)+.035;P[a+2]=Z+rz*q-o.Z;N[a]=-sl*rx/nl;N[a+1]=1/nl;N[a+2]=-sl*rz/nl;F[a]=d;F[a+1]=q;F[a+2]=min(1,w/.40)*sst(1,.82,abs(t))}}
-    for(const q of all)q.needsUpdate=true}}}
-const crestGlsl=()=>`(${crestAt(0).toFixed(3)}+${(crestAt(1)-crestAt(0)).toFixed(4)}*d)`;
-
 /** what kitesurfers.js needs. hero, uB: the rider and his bones; plank: his board; seg(a,b,kind): a piece of rope; drop, bead, burst: water in the air */
-export function createTow(ctx,{hero,uB,plank,seg,drop,bead,burst}){const j=hero.joints,BD=bind(j),wake=createWakeMesh(ctx),o3=ctx.org;
+export function createTow(ctx,{hero,uB,plank,seg,drop,bead,burst}){const j=hero.joints,BD=bind(j),o3=ctx.org;
   const g=new THREE.CylinderGeometry(.0145,.0145,HANDLE.half*2,14,1);g.rotateZ(PI/2);const bar=new THREE.Mesh(g,daylight(ctx,new THREE.MeshStandardMaterial({color:'#101215',roughness:.8,metalness:0})));bar.name='Kite_handle';bar.frustumCulled=false;bar.matrixAutoUpdate=false;bar.visible=false;ctx.scene.add(bar);const shade=castShadow(ctx,bar);
   const st={knees:.9,lean:0,pull:0,deep:1,look:0,nose:0,to:null};let many=0,rest=[0,0,0];
   const near=(k,v,q,dt)=>st[k]+=(v-st[k])*(1-Math.exp(-dt*q));
-  return{hide(){bar.visible=false;wake.mesh.visible=false},
+  return{hide(){bar.visible=false},
     draw(r,dt,{inside=false,air=[0,0]}={}){const s=r.ski,[ex,ez]=r.hook(),dx=ex-r.X,dz=ez-r.Z,l=hypot(dx,dz)||1,to=[dx/l,0,dz/l],water=r.mode==='ready'||r.mode==='swim'||r.mode==='fall'&&r.y<.05,sea=ctx.m.sea.height(r.X,r.Z),chop=r.mode==='ride'||r.mode==='start'?clamp((ctx.m.sea.feel(r.X,r.Z,'jet')-sea)*.6,-.05,.05):0;
       near('knees',r.mode==='start'||water?1:clamp(r.knees*.85+.10+(r.sq||0)*.6+(r.mode==='air'?.12+.25*r.grab:0)),r.sq?18:14,dt);near('lean',r.lean,12,dt);near('pull',r.hold?clamp(r.pull/14):0,8,dt);near('deep',water?1:r.mode==='start'?1-r.rise:0,water?3:9,dt);near('nose',r.mode==='air'&&r.vy>1?.22:0,8,dt);near('look',r.mode==='air'&&r.wy?clamp(-r.wy*.08,-.6,.6):0,6,dt);
       if(!st.to)st.to=to;st.to=unit(lerp3(st.to,to,1-Math.exp(-dt*10)||1));
-      const pose=stance(j,BD,{h:r.h,side:r.side,lean:st.lean,knees:st.knees,to:st.to,pull:st.pull,deep:st.deep,rx:r.rx,axis:r.flip?.axis,ry:r.ry,air:r.mode==='air',grab:r.grab,limp:r.mode==='fall'?1:0,look:st.look,nose:st.nose}),y=r.y+sea+chop,at=[r.X-o3.X,y,r.Z-o3.Z];r.gap=pose.gap;
+      const pose=stance(j,BD,{h:r.h,side:r.side,lean:st.lean,knees:st.knees,to:st.to,pull:st.pull,deep:st.deep,rx:r.rx,axis:r.flip?.axis,ry:r.ry,air:r.mode==='air',grab:r.grab,limp:r.mode==='fall'?1:0,look:st.look,nose:st.nose}),y=r.y+sea+chop+(r.mode==='ride'?.085:0),at=[r.X-o3.X,y,r.Z-o3.Z];r.gap=pose.gap;
       for(const[k,R,a,b]of pose.bones){const p=mul(R,a);for(let i=0;i<3;i++)uB[k*3+i].set(R[0][i],R[1][i],R[2][i],b[i]-p[i])}
       const m=hero.mesh;m.matrix.makeTranslation(...at);m.matrixWorldNeedsUpdate=true;hero.visible=plank.visible=true;const W=sea+max(0,r.water(r.X,r.Z));hero.look({ground:W,inside,harness:false,wind:[air[0]-r.vx,r.mode==='air'?-r.vy:0,air[1]-r.vz],time:ctx.time});place(plank.mesh,pose.board.F,add(at,pose.board.p));plank.ground=W;
       const e=k=>uB[k].y*1.70+uB[k].z*.10+uB[k].w;r.eye=[r.X+e(12),y+e(13),r.Z+e(14)];
       // the rope: from the tow eye to where the handle's cords meet; slack, it hangs and lies on the water. Let go, the handle skips along behind the ski
       const F0=[ex-o3.X,s.y+.36,ez-o3.Z];let H=pose.handle,h=add(at,H.p);if(!r.hold){const b=r.trail.list,i=max(0,b.length-1-Math.round((r.rope+1)/.5)),q=b[i]||{X:r.X,Z:r.Z,h:s.h},f=[sin(q.h),0,-cos(q.h)];h=[q.X-o3.X,sea+.03+.03*sin(ctx.time*9)*min(1,s.speed/4),q.Z-o3.Z];if(r.mode==='fall')h=lerp3(add(at,H.p),h,sst(0,.8,r.t));H={F:[[cos(q.h),0,sin(q.h)],UP,f]}}
       rest=h;place(bar,H.F,h);bar.visible=true;shade.ground=sea;const d=unit(sub(F0,h)),knot=add(h,d,HANDLE.yoke);for(const g of[1,-1])seg(add(h,H.F[0],g*(HANDLE.half-.01)),knot,3);const gap=len(sub(F0,knot)),sag=r.hold?clamp((r.rope+.1-r.far)*.9,.0,1.2)+.10*(1-st.pull):.25;let p=knot;for(let i=1;i<=9;i++){const t=i/9,q=lerp3(knot,F0,t);q[1]=max(sea+.02,q[1]-sag*4*t*(1-t));seg(p,q,3);p=q}
-      wake.update(r,dt);if(!dt)return;
+      if(!dt)return;
       // ---------- water off the board: a fan from the edge that digs in, a wash behind him while he is pulled up
       const w=(x,z,y0=.03)=>[r.X+sin(r.h)*z+cos(r.h)*x,W+y0,r.Z-cos(r.h)*z+sin(r.h)*x],R=[cos(r.h),sin(r.h)],v=r.speed;
       if(r.mode==='ride'&&v>3){many+=dt*v*(3+34*abs(r.lean)*(.3+.7*st.pull));while(many>1){many--;const g=sign(r.lean||random()-.5),k=.35+random()*(1+2.4*abs(r.lean)*(.4+st.pull)),p=w(g*.18,.45-random()*1.0);const vel=[r.vx*(.35+.3*random())+R[0]*g*k*1.7,.5+k*1.25,r.vz*(.35+.3*random())+R[1]*g*k*1.7];if(random()<.12)drop(p,vel,.10+random()*.22);else bead(p,vel)}}

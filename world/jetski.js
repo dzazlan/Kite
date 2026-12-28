@@ -4,7 +4,7 @@
 import * as THREE from './lib/three.module.min.js';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {daylight,castShadow,PER_POINT} from './player/light.js';
-import {add,sub,cross,len,unit,fy,fd,mul,rel} from './vec.js';
+import {createWakeMesh} from './wake.js';import {add,sub,cross,len,unit,fy,fd,mul,rel} from './vec.js';
 const {sin,cos,abs,min,max,PI,sign,hypot,sqrt,random}=Math,TAU=PI*2,clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 /** where hands and feet belong, for the left side; the right one mirrors x. column: what the handlebar turns about, as in the file; grip: seen from there in the bar's own frame, which leans back by tilt;
     axis: along the grip, outwards; screen: the instrument, its middle, half its size and how far it leans */
@@ -37,7 +37,7 @@ export function sit(j,{steer=0,lean=0,fore=.4,rise=0,look=0},BD=bind(j)){const o
   return{bones:out,gap}}
 
 /** what kitesurfers.js needs: draw(ski, dt, {inside, air, who}) every picture, hide(). who sits on it: {mesh, joints, uB, look}; the player's own rider if nobody is named */
-export async function createJet(ctx,{hero,uB,sheet,drop,bead,burst}){const G=readJet(await new GLTFLoader().parseAsync(await ctx.bin('jetski.glb'),'')),o3=ctx.org,self={mesh:hero.mesh,joints:hero.joints,uB,look:o=>{hero.visible=true;hero.look({harness:false,...o})}},binds=new Map();
+export async function createJet(ctx,{hero,uB,sheet,drop,bead,burst}){const G=readJet(await new GLTFLoader().parseAsync(await ctx.bin('jetski.glb'),'')),o3=ctx.org,wake=createWakeMesh(ctx),self={mesh:hero.mesh,joints:hero.joints,uB,look:o=>{hero.visible=true;hero.look({harness:false,...o})}},binds=new Map();
   const mesh=(q,name)=>{const g=new THREE.BufferGeometry(),A=(k,a,n)=>g.setAttribute(k,new THREE.BufferAttribute(a,n));A('position',q.P,3);A('normal',q.N,3);A('color',q.C,3);A('aRM',q.R,2);g.setIndex(new THREE.BufferAttribute(q.I,1));
     const m=new THREE.Mesh(g,daylight(ctx,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,side:THREE.DoubleSide}),PER_POINT));m.name=name;m.frustumCulled=false;m.matrixAutoUpdate=false;m.visible=false;ctx.scene.add(m);return m},body=mesh(G.Body,'Kite_jet'),bar=mesh(G.Bar,'Kite_jetbar'),shades=[body,bar].map(m=>castShadow(ctx,m));
   // the screen: speed as large figures, and how much gas
@@ -46,18 +46,18 @@ export async function createJet(ctx,{hero,uB,sheet,drop,bead,burst}){const G=rea
   const paint=(v,gas)=>{const t=Math.round(v*3.6)+'|'+Math.round(gas*10);if(t===shown)return;shown=t;pen.fillStyle='#04161c';pen.fillRect(0,0,256,128);pen.fillStyle='#eafff8';pen.font='italic 900 84px Anton,Impact,"Arial Black",sans-serif';pen.textAlign='right';pen.textBaseline='middle';pen.fillText(String(Math.round(v*3.6)),168,56);pen.font='700 24px system-ui,sans-serif';pen.textAlign='left';pen.fillText('km/h',178,76);for(let i=0;i<10;i++){pen.fillStyle=i<gas*10?i>7?'#ff6236':'#1fd6c8':'#173a44';pen.fillRect(16+i*23,106,18,12)}tex.needsUpdate=true};
   const to=(m,F,p)=>{m.matrix.set(F[0][0],F[1][0],F[2][0],p[0],F[0][1],F[1][1],F[2][1],p[1],F[0][2],F[1][2],F[2][2],p[2],0,0,0,1);m.matrixWorldNeedsUpdate=true},st={steer:0,lean:0,fore:.4,rise:0,look:0},parts=[body,bar,dash];let own=0,gone=0,many=0,rain=0;
   const wrapX=(A,B)=>[mul(A,B[0]),mul(A,B[1]),mul(A,B[2])],near=(k,v,q,dt)=>st[k]+=(v-st[k])*(1-Math.exp(-dt*q));
-  const hide=()=>{for(const m of parts)m.visible=false;for(const m of sheet)m.visible=false;hero.visible=false};
-  const draw=(s,dt,{inside=false,air=[0,0],who=self}={})=>{const j=who.joints,uB=who.uB;if(!binds.has(who))binds.set(who,bind(j));const BD=binds.get(who);const F=frameOf(s),at=[s.X-o3.X,s.y,s.Z-o3.Z],sea=ctx.m.sea.height(s.X,s.Z),v=max(0,s.u),plane=sst(4,13,v);
+  const hide=()=>{for(const m of parts)m.visible=false;for(const m of sheet)m.visible=false;hero.visible=false;wake.hide()};
+  const draw=(s,dt,{inside=false,air=[0,0],who=self,tow=false}={})=>{const j=who.joints,uB=who.uB;if(!binds.has(who))binds.set(who,bind(j));const BD=binds.get(who);const F=frameOf(s),at=[s.X-o3.X,s.y,s.Z-o3.Z],sea=ctx.m.sea.height(s.X,s.Z),v=max(0,s.u),plane=sst(4,13,v);
     // he stands up a little in the air and when it lands hard, bends down at speed, leans into the turn and looks where it goes
     near('steer',clamp(s.steer,-1,1)*.36,14,dt);near('lean',clamp(s.turn*v*.060,-.75,.75)*(inside?.3:1),6,dt);near('fore',.25+.35*plane+.25*s.gas*(1-plane),3,dt);near('rise',s.air>.08?.75:s.slam>.3?.05:.16*plane*(.6+.4*sin(ctx.time*7.3)),s.air>.08?7:10,dt);near('look',clamp(s.turn*.75,-.8,.8),4,dt);
     const pose=sit(j,st,BD);for(const[k,R,a,b]of pose.bones){const p=mul(R,a);for(let i=0;i<3;i++)uB[k*3+i].set(R[0][i],R[1][i],R[2][i],b[i]-p[i])}
     for(const m of parts)m.visible=true;for(const q of shades)q.ground=sea;dash.material.uniforms.uSea.value=sea;who.look({ground:sea,inside,wind:[air[0]-(s.vx||0),0,air[1]-(s.vz||0)],time:ctx.time});
     to(body,F,at);to(who.mesh,F,at);to(bar,wrapX(F,turnOf(st.steer)),add(at,mul(F,PLACE.column)));const L=PLACE.screen.lean,T=[[-1,0,0],[0,cos(L),sin(L)],[0,sin(L),-cos(L)]];to(dash,wrapX(F,T),add(at,mul(F,PLACE.screen.at)));if((late-=dt)<0){late=.12;paint(s.speed,s.gas)}
     const u=uB,e=k=>u[k].y*1.70+u[k].z*.10+u[k].w,eye=mul(F,[e(12),e(13),e(14)]);s.eye=[s.X+eye[0],s.y+eye[1],s.Z+eye[2]];s.gap=pose.gap;
-    if(!dt)return;
+    wake.update(s,dt,{tow});if(!dt)return;
     // ---------- water
     const wet=s.air<.05,f=[s.vx/(s.speed||1),s.vz/(s.speed||1)],r=[cos(s.h),sin(s.h)],b=[sin(s.h),-cos(s.h)],w=(x,z,y)=>[s.X+b[0]*z+r[0]*x,y,s.Z+b[1]*z+r[1]*x];
-    if(wet&&s.speed>.6)ctx.m.sea.wake?.({X:s.X-b[0]*.25,Z:s.Z-b[1]*.25,hdg:s.h,spd:s.speed*(s.u<0?-.8:.9),push:1.5+1.2*min(1,abs(s.turn)),len:3.1,wid:1.12,id:'jet'+(own&1)});else if(!wet&&st.was)own++;st.was=wet;
+    if(wet&&s.speed>.6)ctx.m.sea.wake?.({X:s.X-b[0]*.25,Z:s.Z-b[1]*.25,hdg:s.h,spd:s.speed*(s.u<0?-.8:.9),push:.7+.7*min(1,abs(s.turn)),len:3.1,wid:1.12,id:'jet'+(own&1)});else if(!wet&&st.was)own++;st.was=wet;
     // two sheets from under the bow, the one on the outside of a turn is the big one
     gone=(gone+s.speed*dt)%310;sheet.forEach((m,i)=>{const g=i?1:-1,out=max(0,-g*s.turn*v*.055),want=wet&&v>3?sst(3,8,v)*(.13+.0035*v+.50*min(.8,out)):0;m.k=(m.k||0)+(want-(m.k||0))*min(1,dt*(want?8:12));m.visible=m.k>.02;if(!m.visible)return;const q=m.material.uniforms,L=2.1+.13*v,p=w(g*.40,.55-.75*plane,0),y=ctx.m.sea.height(p[0],p[2]);
       q.uAt.value.set(p[0]-o3.X,y-.01,p[2]-o3.Z);q.uF.value.set(f[0],f[1]);q.uO.value.set(r[0]*g,r[1]*g);q.uK.value.set(m.k,clamp(-s.turn/max(3,s.speed)*g,-.25,.25)*0,0,L);q.uGone.value=gone});
@@ -65,4 +65,4 @@ export async function createJet(ctx,{hero,uB,sheet,drop,bead,burst}){const G=rea
     if(wet){many+=dt*(s.gas*46*(.35+sst(0,6,v))+v*1.6);while(many>1){many--;const p=w((random()-.5)*.24,-1.84,s.y+.02),k=.45+.75*s.gas*random(),up=1.1+3.1*s.gas*random()*(.5+.5*plane);drop(p,[s.vx*.35-b[0]*2.6*k+(random()-.5)*1.1,up,s.vz*.35-b[1]*2.6*k+(random()-.5)*1.1],.16+random()*.34)}
       rain+=dt*(v>4?v*(4+26*min(1,abs(s.turn)*1.2)):0);while(rain>1){rain--;const g=random()<.5+.5*clamp(-s.turn*2,-1,1)?1:-1,p=w(g*.52,.4-random()*1.3-.5*plane,s.y+.03),z=.5+random()*(1.1+2.6*min(1,abs(s.turn)));bead(p,[s.vx*(.45+random()*.3)+r[0]*g*z*1.5,.7+z*1.15,s.vz*(.45+random()*.3)+r[1]*g*z*1.5])}}
     if(s.slam>.12&&!st.hit){st.hit=true;burst([s.X+b[0]*.4,0,s.Z+b[1]*.4],(40*s.slam+14)|0,.7+.8*s.slam,[s.vx,0,s.vz])}else if(s.slam<.08)st.hit=false};
-  return{draw,hide,parts}}
+  return{draw,hide,parts,wake}}

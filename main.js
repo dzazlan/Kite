@@ -11,7 +11,7 @@ import {tip} from './coach.js';
 import {handBar} from './ui/handbar.js';
 import {deck} from './ui/deck.js';
 import {Lesson,STEPS,relaunchHint,dragHint} from './lesson.js';
-import {createSki} from './ski.js';import {createWakeboard,TOW} from './wakeboard.js';
+import {createSki} from './ski.js';import {createWakeboard,basin,TOW} from './wakeboard.js';
 import {createDrone,eyeOf,MODES as FLIGHT,STICKS} from './drone.js';import {thumbOn} from './ui/thumb.js';
 import {findIslands,createFinds} from './islands.js';
 import {createKiteAudio} from './sound.js';import {LINE_LENGTH} from './world/player/lines.js';
@@ -125,13 +125,13 @@ try{
   // ---------- wakeboarding: the jet ski has a driver now and pulls him (wakeboard.js). The stick is the board, BEND his knees
   const bend={on:0},HURT={flip:'Came down in the middle of the flip. Let the stick go sooner',edge:'The board stood across: it caught an edge',hard:'Too hard. Bend your knees before you land',early:'Up too soon. Stay in a ball until the board runs',snap:'The rope came tight with a jerk. Bend your knees',slow:'No pull left: he sank',shallow:'Too shallow here',hit:'You hit something'};
   const untow=()=>{if(!G.tow)return;G.tow=null;bend.on=0;kites.park();sound.engine(0,false);$('stage').classList.remove('jet','tow')};
-  const deepWater=(X,Z)=>{const q=kites.tools.at(X,Z);return q.sd<-20&&q.depth>.8&&q.calm!==false&&!kites.tools.hit(X,.5,Z)};
+  const deepWater=(X,Z)=>{const q=kites.tools.at(X,Z);return q.sd<-20&&q.depth>.8&&q.depth<9&&q.calm!==false&&!kites.tools.hit(X,.5,Z)};
   /** near a place, where there is most room to be pulled about, and which way */
   const openWater=at=>{let b=null,bs=0;for(let i=-9;i<=9;i++)for(let k=-9;k<=9;k++){const X=at.X+i*90,Z=at.Z+k*90;if(!deepWater(X,Z))continue;let sum=0,far=0,h=0;for(let a=0;a<12;a++){const t=a/12*6.2832;let d=0;while(d<240&&deepWater(X+Math.sin(t)*(d+20),Z-Math.cos(t)*(d+20)))d+=20;sum+=d;if(d>far){far=d;h=t}}const s=sum/12-Math.hypot(i,k)*4;if(far>70&&s>bs){bs=s;b={X,Z,h}}}return b};
   const wakeboard=async({keep=false}={})=>{sound.start();panel(null);G.dirty=false;LOADING.open('Tying the rope');mode='wait';bar.setEnabled(false);grips.cancel();const was=G.tow;kites.leave();unski();G.me=G.course=G.lesson=null;card(null);world.buoys.set(null);
     try{const day=today();G.day=day;world.setWind(day);const p=placeFor(day);Object.assign(eye,{X:p.at.X,Y:4,Z:p.at.Z,yaw:day.from+Math.PI,pitch:0});world.look(eye);await world.arrive(p=>LOADING.set(p*.8));
-      const at=openWater(p.at);if(!at){LOADING.done();S.spot='auto';show('spot');tell();go('menu');spotsAgain();return toast('This lagoon is too small to be pulled in. Tap another place',3)}world.look(Object.assign(eye,{X:at.X,Z:at.Z}));await world.arrive();
-      G.tow=await kites.pull(createWakeboard({at:world.at,height:world.height,hit:kites.tools.hit},deepWater,{...at,bounds:BOUNDS,easy:!!+S.easy,kmh:was?.kmh||store.get('tow',TOW.speed.first)}));
+      const at=openWater(p.at),pool=at&&basin(deepWater,at.X,at.Z);if(!at||pool.cells<120){LOADING.done();S.spot='auto';show('spot');tell();go('menu');spotsAgain();return toast('This lagoon is too small to be pulled in. Tap another place',3)}world.look(Object.assign(eye,{X:at.X,Z:at.Z}));await world.arrive();
+      G.tow=await kites.pull(createWakeboard({at:world.at,height:world.height,hit:kites.tools.hit},pool,{...at,bounds:BOUNDS,easy:!!+S.easy,kmh:was?.kmh||store.get('tow',TOW.speed.first)}));
       Object.assign(G,keep&&was?{}:{pts:0,high:0,fast:0,time:0,way:0},{lee:1,up:0,side:1,note:'',noteFor:0,fresh:true});for(const l of lenses)l.yaw=l.pitch=l.px=l.py=0;G.stick.x=G.stick.y=0;$('stage').classList.add('jet','tow');showTow();drone();go('ride');LOADING.done();
       toast('Hold BEND: you make a ball, the driver goes\nLet go when the board runs on the water',5)}
     catch(e){console.warn('Wakeboard',e);LOADING.fail('The wakeboard could not be loaded. Check your connection.')}};

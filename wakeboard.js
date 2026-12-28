@@ -32,13 +32,19 @@ export function createTrail(gap=.5,keep=110){const l=[];return{list:l,
   find(X,Z,s){let b=null,bd=1e9,bi=0;for(let i=l.length-1;i>=0;i--){const e=l[i],m=(e.X-X)**2+(e.Z-Z)**2;if(m<bd){bd=m;b=e;bi=i}}if(!b)b={X:s.X,Z:s.Z,h:s.h};
     const f=[sin(b.h),-cos(b.h)],dx=X-b.X,dz=Z-b.Z,last=l[l.length-1]||b;let way=hypot(s.X-last.X,s.Z-last.Z);way+=(l.length-1-bi)*gap*1.0;return{d:way-(dx*f[0]+dz*f[1])-1.7,q:dx*cos(b.h)+dz*sin(b.h),h:b.h}}}}
 
-/** Who drives. He keeps to deep water, holds the speed, turns wide, and comes back for somebody who fell. free(X,Z): may one go there */
-export function createDriver(s,free){let wait=0,want=s.h;
+/** The water he may use: what hangs together with (X, Z) by way of deep water, no farther than far from there, and a cell away from every edge. Behind a reef the open sea is deep too, but one does not get there. Asked for once, then known */
+export function basin(free,X,Z,{far=340,cell=16}={}){const n=Math.ceil(far/cell),w=2*n+1,ok=new Uint8Array(w*w),seen=new Uint8Array(w*w),mid=n*w+n,list=[mid],id=(i,j)=>j*w+i;seen[mid]=1;
+  while(list.length){const k=list.pop(),i=k%w,j=(k-i)/w,x=(i-n)*cell,z=(j-n)*cell;if(k!==mid&&(hypot(x,z)>far||!free(X+x,Z+z)))continue;ok[k]=1;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const p=i+a,q=j+b;if(p<0||q<0||p>=w||q>=w||seen[id(p,q)])continue;seen[id(p,q)]=1;list.push(id(p,q))}}
+  const inner=new Uint8Array(w*w);for(let j=1;j<w-1;j++)for(let i=1;i<w-1;i++){let all=1;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)all&=ok[id(i+a,j+b)];inner[id(i,j)]=all}
+  const inside=(x,z)=>{const i=Math.round((x-X)/cell)+n,j=Math.round((z-Z)/cell)+n;return i>=0&&j>=0&&i<w&&j<w&&!!inner[id(i,j)]};inside.home=[X,Z];inside.cells=inner.reduce((a,b)=>a+b,0);return inside}
+
+/** Who drives. He keeps to deep water, holds the speed, turns wide and in good time, goes round and round the place where it began, and comes back for somebody who fell. free(X,Z): may one go there */
+export function createDriver(s,free){let wait=0,want=s.h;const home=free.home||[s.X,s.Z];
   const clear=h=>{let d=0;for(let k=12;k<=190;k+=k<60?8:16){if(!free(s.X+sin(h)*k,s.Z-cos(h)*k))return d;d=k}return d};
   const D={want,clear,
     /** speed in m/s; sharp: turns as tight as it goes */
-    tow(dt,speed,far=1){if((wait-=dt)<=0){wait=.3;let b=-1e9;for(let i=-10;i<=10;i++){const t=i*.16,l=clear(s.h+t),q=min(l,150)-abs(t)*26-abs(wrap(s.h+t-want))*9+(i?0:14);if(q>b){b=q;D.next=s.h+t}}want=D.next}
-      const near=clear(s.h);D.to(dt,want,speed,near<45?.75:.30*far)},
+    tow(dt,speed,far=1){if((wait-=dt)<=0){wait=.3;let b=-1e9;for(let i=-16;i<=16;i++){const t=i*.19,l=clear(s.h+t),away=max(0,hypot(s.X+sin(s.h+t)*90-home[0],s.Z-cos(s.h+t)*90-home[1])-200),q=min(l,150)-away*.55-abs(t)*22-abs(wrap(s.h+t-want))*11+(i?0:14);if(q>b){b=q;D.next=s.h+t}}want=D.next}
+      const near=clear(s.h);D.to(dt,want,speed,near<30?1:near<60?.62:near<100?.42:.30*far)},
     to(dt,h,speed,most=1){const e=wrap(h-s.h);s.in.steer=clamp(e*2.2-s.turn*.5,-most,most);const u=speed-s.u;s.in.gas=speed<.2?0:clamp(.12+speed*.018+speed*speed*.0008+u*.55,0,1);s.in.brake=speed<.2&&s.u>.7?.35:u<-2.5?.4:0;s.step(dt)}};
   return D}
 

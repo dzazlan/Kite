@@ -37,7 +37,8 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
   - How it answers to riding is in four small tables at the top: `JUMP` (from which height he counts as in the air), `LAND` (the splash), `BOARD` (how much the board's angle changes the spray, and the whoosh) and `SPEED`.
   - Take-off, landing, crash and a quick change of the board's angle are soft swells of the same noises.
 - `ski.js`: the rules of the jet ski (gas, steering, sliding, beaches, waves), no drawing. `world/jetski.js` draws it: the hull and handlebar from `world/data/jetski.glb` (made by `tools/blender/build_jetski.py`), the seated rider, wake and spray.
-- `wakeboard.js`: the rules of wakeboarding (the driver, the rope, the wake, edge, pop, tricks, falls), no drawing. `world/tow.js` draws the wake, rope, handle and the standing rider. `world/vec.js`: the vector helpers both riders use.
+- `world/wake.js`: the wake of the jet ski, some 250 m long. Its V gets narrower the faster the ski goes, as measured on real boats ([Rabaud and Moisy 2013](https://arxiv.org/abs/1304.2653)); `WAKE` at the top has the numbers.
+- `wakeboard.js`: the rules of wakeboarding (the driver, the rope, the wake, edge, pop, tricks, falls), no drawing. `world/tow.js` draws the rope, handle and the standing rider. `world/vec.js`: the vector helpers both riders use.
 - `islands.js`: finds the islands in the atoll's chart and remembers which ones were visited.
 - `world.js`: puts the riders and the wind into the world. `world/stage.js` gives the riders this world's light, shadows, gusts and wakes.
 - `world/sky.js`: the sky picture that the rider, his bar and his kite mirror, made when the game starts.
@@ -77,7 +78,7 @@ The jet ski has a driver and pulls you on a 15 m rope, short because its wake is
 - **Jump**: ride out wide over the wake, hold BEND, turn back and lean harder and harder. Let go on top of the wake (BEND lights up). A loaded rope and a late, tall stand give height, a flat approach gives none. About 1.8 m and wake to wake at 30 km/h.
 - **In the air**: stick to the middle first, then sideways spins, down or up flips. BEND grabs the board. Stop turning before you land, and bend your knees.
 - **Falls** have reasons, and the game says which: up too soon, a jerk of the slack rope, an edge across the way, too hard, in the middle of a flip. The driver then comes round with the rope.
-- **Driver**: thumb up and down, 20 to 38 km/h. Slow is soft and low, fast is firm.
+- **Driver**: he does laps in the lagoon and never leaves it (`basin` in `wakeboard.js` finds the water that hangs together). Thumb up and down, 20 to 38 km/h. Slow is soft and low, fast is firm.
 - Keys: A and D, W and S or arrows, Space to bend, E and Q for the thumbs.
 
 ### Drone
