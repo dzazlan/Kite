@@ -59,7 +59,8 @@ try{
   let charts=null,under=[];   // under: the panels that come back when the one over them is closed
   const menu=createMenu($('menu'),{shown:p=>{if(charts)p==='setup'?tabs.show(tabs.now||'spots'):charts.spot.close()}}),setup=createSetup($('hud'));
   const tabs=createTabs(document.querySelector('.setup'),{shown:id=>{if(id==='spots')charts?.spot.open(placeFor(day).at);else charts?.spot.close()}});
-  const go=m=>{mode=m;G.edge=false;bar.jump=false;$('hud').className=m==='pause'?'ride':m;$('backBtn').hidden=m!=='fly';bar.setEnabled(m==='ride');if(m==='menu'){G.fresh=true;G.film=0;$('records').hidden=!G.best&&!G.top;$('records').textContent=`Best trick ${G.best} points, highest jump ${G.top.toFixed(1)} m`}if(m==='ride'){G.fresh=G.fresh||false;hud()}document.activeElement?.blur?.()};
+  let letGo=()=>{};   // the thumb off the board's stick
+  const go=m=>{mode=m;letGo();G.edge=false;bar.jump=false;$('hud').className=m==='pause'?'ride':m;$('backBtn').hidden=m!=='fly';bar.setEnabled(m==='ride');if(m==='menu'){G.fresh=true;G.film=0;$('records').hidden=!G.best&&!G.top;$('records').textContent=`Best trick ${G.best} points, highest jump ${G.top.toFixed(1)} m`}if(m==='ride'){G.fresh=G.fresh||false;hud()}document.activeElement?.blur?.()};
   const panel=(id,keep=[])=>{const open=!!id;under=keep;if(open&&mode==='ride')go('pause');for(const p of document.querySelectorAll('.panel'))p.hidden=p.id!==id;$('panelShade').hidden=!open;if(id==='pausePanel')session();if(id==='settingsPanel')paceNote();if(id==='mapPanel')charts.ride.start();else charts?.ride.close();if(open)document.querySelector('.panel:not([hidden]) [data-close]').focus({preventScroll:true})};
   const close=()=>{if(under.length)return panel(under[under.length-1],under.slice(0,-1));panel(null);if(mode==='pause'){if(G.dirty&&G.ski)explore({keep:true});else if(G.dirty)ride({course:!!G.course,lesson:!!G.lesson,keep:true});else go('ride')}G.dirty=false};
   const session=()=>{const rows=G.ski?[['Time',clock(G.time)],['Way',(G.way/1000).toFixed(1)+' km'],['Top speed',Math.round(G.fast*3.6)+' km/h'],['Islands found',finds.count+' of '+finds.list.length]]:[['Time',clock(G.time)],['Points',G.pts],['Highest jump',G.high.toFixed(1)+' m'],['Top speed',Math.round(G.fast*3.6)+' km/h'],['Distance',(G.dist/1000).toFixed(1)+' km'],['Best trick ever',G.best+' points'],['Highest jump ever',G.top.toFixed(1)+' m']];const c=store.get('course',0);if(c&&!G.ski)rows.push(['Best buoy course',clock(c)]);$('session').innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')};
@@ -184,9 +185,12 @@ try{
     const show=()=>{p.style.setProperty('--x',G.stick.x);p.style.setProperty('--y',G.stick.y)},off=()=>{at=null;G.stick.x=G.stick.y=0;p.classList.remove('on');show()};
     const to=e=>{let[x,y]=turned(e.clientX-at.x,e.clientY-at.y);x/=FULL;y/=FULL;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
       G.stick.x=soft(x);G.stick.y=soft(y);show()};
-    p.addEventListener('pointerdown',e=>{if(!holds()||at)return;e.preventDefault();p.setPointerCapture(e.pointerId);at={id:e.pointerId,x:e.clientX,y:e.clientY};p.classList.add('on');if(G.me)grips.middle()});
-    p.addEventListener('pointermove',e=>{if(at?.id===e.pointerId)to(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])p.addEventListener(n,e=>{if(at?.id===e.pointerId)off()})}
-  const taken=()=>{grips.cancel();sky.clear();taps.clear()};view.addEventListener('pointercancel',taken);addEventListener('blur',taken);screen.orientation?.addEventListener?.('change',taken);
+    p.addEventListener('pointerdown',e=>{if(!holds())return;e.preventDefault();p.setPointerCapture(e.pointerId);at={id:e.pointerId,x:e.clientX,y:e.clientY};p.classList.add('on');if(G.me)grips.middle()});
+    p.addEventListener('pointermove',e=>{if(at?.id===e.pointerId)to(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])p.addEventListener(n,e=>{if(at?.id===e.pointerId)off()});
+    letGo=off;for(const n of['touchend','touchcancel'])addEventListener(n,e=>{if(at&&![...e.touches].some(t=>p.contains(t.target)))off()},{capture:true,passive:true})}
+  const taken=()=>{grips.cancel();sky.clear();taps.clear()},all=()=>{taken();letGo()};view.addEventListener('pointercancel',taken);addEventListener('blur',all);screen.orientation?.addEventListener?.('change',all);
+  // the phone can take a finger away without a word (a swipe from the edge, a call). When the next one comes and is the only one on the glass, nothing else can still be held
+  addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary)all()},true);
   view.addEventListener('pointerdown',e=>{fingers.set(e.pointerId,[e.clientX,e.clientY,e.clientX,e.clientY]);view.setPointerCapture(e.pointerId);if(mode==='ride'&&G.me&&kites.inside&&!real()&&!sky.has(e.pointerId))bar.grab(e.pointerId)});
   view.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;const[dx,dy]=turned(e.clientX-f[0],e.clientY-f[1]);fingers.set(e.pointerId,[e.clientX,e.clientY,f[2],f[3]]);
     if(holds()||sky.has(e.pointerId))return;
