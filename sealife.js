@@ -48,21 +48,23 @@ const EDGE=    [.14,  .08,  .16,   .20,  .14,  .15,    .04, .03,     .06],   // 
       FLAT=    [.17,  .12,  .08,   .04,  .24,  .10,    .11, .07,     .07],   // the flat behind it
       HEADS=   [.24,  .14,  .03,   .01,  .36,  .08,    .08, .06,     0  ];   // single heads in the lagoon
 const pick=(w,q)=>{let i=0;while(i<w.length-1&&(q-=w[i])>0)i++;return i};
+/** Corals stand only where the satellite's picture is really dark (at().dark), and so do the reef's fish. White sand stays white: Jazlan's rule. From where they begin, and where they are as thick as they get */
+export const DARK=[.50,.80];
 /** the corals within r of a place: {k kind, X, Z, y the ground there, s size, a turned by, c colour 0 to 1, top}. The same ones every time: they are worked out from the place itself */
 export function corals({at,X,Z,r=40,most=90,cell=2.6}){const out=[],h=(i,j,k)=>noise(i*17.13+k*5.7+.31,j*13.77+k*3.1+.77),die=(i,j,k)=>{let n=Math.imul(i,73856093)^Math.imul(j,19349663)^Math.imul(k,83492791);n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296},i0=floor((X-r)/cell),i1=floor((X+r)/cell),j0=floor((Z-r)/cell),j1=floor((Z+r)/cell);
-  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+.15+.7*h(i,j,1))*cell,z=(j+.15+.7*h(i,j,2))*cell,d=hypot(x-X,z-Z);if(d>r)continue;const p=h(i,j,3),patch=noise(x/26+9,z/26+4),slug=die(i,j,9)<.014;if(p<.35&&!slug)continue;
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+.15+.7*h(i,j,1))*cell,z=(j+.15+.7*h(i,j,2))*cell,d=hypot(x-X,z-Z);if(d>r)continue;const p=h(i,j,3),slug=die(i,j,9)<.014;if(p<.35&&!slug)continue;
     const g=at(x,z);if(g.depth<.55||g.depth>11||g.sd>-16)continue;
-    // thick along the reef, thinner on the flat behind it, and in the lagoon only here and there a head of coral with others round it
-    const share=g.e<150?(band(g.e,-120,-30,60,150)*.9+.08)*sst(.30,.68,noise(x/8.5+3,z/8.5+7)):0,want=max(share,sst(.80,.88,patch)*.7);let k;
-    if(p>=1-want*.74)k=pick(g.e<60?EDGE:g.e<150?FLAT:HEADS,die(i,j,4));else if(slug&&g.e>100&&g.depth<6)k=9;else continue;      // a sea cucumber on bare sand
+    // thick on the reef and on the dark heads in the lagoon, nothing on the sand between
+    const d_=g.dark||0,rim=g.e<150?band(g.e,-120,-30,60,150)*.45+.55:.8,want=d_<DARK[0]?0:(.35+.65*sst(...DARK,d_))*rim*(.45+.55*sst(.30,.68,noise(x/8.5+3,z/8.5+7)));let k;
+    if(p>=1-want*.74)k=pick(g.e<60?EDGE:g.e<150?FLAT:HEADS,die(i,j,4));else if(slug&&g.e>100&&g.depth<6&&d_>.2)k=9;else continue;      // a sea cucumber beside the dark patches
     const K=CORALS[k],[a,b]=K.size,s=min(a+(b-a)*die(i,j,5)**1.8,(g.depth-.2)/(K.high+.05)),top=K.high*s;if(s<.45)continue;out.push({k,X:x,Z:z,y:g.y,s,a:h(i,j,6)*TAU*2,c:h(i,j,7),top,d})}
   out.sort((a,b)=>a.d-b.d);return out.slice(0,most)}
 
 /** the small fish that belong to a place. many: in one school; wide: how far apart they swim; up: how high over the ground */
 export const FISH={Convict:{many:[8,15],wide:.30,up:.40},Powder:{many:[3,7],wide:.55,up:.55},Snapper:{many:[8,14],wide:.27,up:.45},Fusilier:{many:[10,18],wide:.34,up:1.5},Idol:{many:[1,3],wide:.45,up:.60},Parrot:{many:[1,3],wide:.90,up:.45}};
-/** the schools within r of a place, the same ones every time: on the reef one every 25 m or so, in the lagoon now and then some convicts */
+/** the schools within r of a place, the same ones every time: on the reef one every 25 m or so, over the dark heads of the lagoon now and then some convicts */
 export function schools({at,X,Z,r=40,most=70,cell=17}){const out=[],die=(i,j,k)=>{let n=Math.imul(i,73856093)^Math.imul(j,19349663)^Math.imul(k+31,83492791);n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
-  for(let j=floor((Z-r)/cell);j<=floor((Z+r)/cell);j++)for(let i=floor((X-r)/cell);i<=floor((X+r)/cell);i++){const p=die(i,j,1);if(p>.5)continue;const x=(i+.2+.6*die(i,j,2))*cell,z=(j+.2+.6*die(i,j,3))*cell,d=hypot(x-X,z-Z);if(d>r)continue;const g=at(x,z);if(g.depth<.9||g.depth>12||g.sd>-14)continue;
+  for(let j=floor((Z-r)/cell);j<=floor((Z+r)/cell);j++)for(let i=floor((X-r)/cell);i<=floor((X+r)/cell);i++){const p=die(i,j,1);if(p>.5)continue;const x=(i+.2+.6*die(i,j,2))*cell,z=(j+.2+.6*die(i,j,3))*cell,d=hypot(x-X,z-Z);if(d>r)continue;const g=at(x,z);if(g.depth<.9||g.depth>12||g.sd>-14||!(g.dark>=DARK[0]))continue;
     const q=die(i,j,4),reef=g.e>-120&&g.e<150;if(!reef&&(p>.07||g.depth>4))continue;const kind=!reef?'Convict':g.depth>3.5&&q>.62?'Fusilier':q<.30?'Convict':q<.52?'Powder':q<.72?'Snapper':q<.86?'Idol':'Parrot',[a,b]=FISH[kind].many;out.push({id:i+'_'+j,kind,X:x,Z:z,y:g.y,depth:g.depth,n:Math.round(a+(b-a)*die(i,j,5)),a:die(i,j,6)*TAU,d,push:[0,0],scare:0})}
   out.sort((a,b)=>a.d-b.d);let n=0;return out.filter(s=>(n+=s.n)<=most)}
 /** a school a moment later: whoever comes near drives it aside, and it spreads and swims back after a while */

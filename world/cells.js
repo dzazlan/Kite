@@ -44,7 +44,7 @@ export async function openMap({file}){
     if(near(x0,z0,x0+S,z0+S)&&!home){callHome();if(l<2)ok=false}return ok};
   // ---------- a square: what the graphics card gets, and numbers for questions. rough: only from the picture of the whole atoll
   const M=CELL+1;
-  function make(l,ci,cj,rough){const mpp=LEVELS[l],i0=ci*CELL,j0=cj*CELL,useT=l<2&&!rough,Hs=new Float32Array(M*M),SD=new Int8Array(M*M),shape=new Uint16Array(CELL*CELL*4),look=new Uint8Array(CELL*CELL*4),kind=new Uint8Array(CELL*CELL*4),wave=new Uint8Array(M*M),veg=new Uint8Array(M*M),edge=new Uint8Array(M*M),wet=new Uint8Array(M*M),open=new Uint8Array(M*M),mine=new Uint8Array(M*M);TI=TJ=NaN;let any=false,top=-60;
+  function make(l,ci,cj,rough){const mpp=LEVELS[l],i0=ci*CELL,j0=cj*CELL,useT=l<2&&!rough,Hs=new Float32Array(M*M),SD=new Int8Array(M*M),shape=new Uint16Array(CELL*CELL*4),look=new Uint8Array(CELL*CELL*4),kind=new Uint8Array(CELL*CELL*4),wave=new Uint8Array(M*M),veg=new Uint8Array(M*M),edge=new Uint8Array(M*M),wet=new Uint8Array(M*M),open=new Uint8Array(M*M),mine=new Uint8Array(M*M),dark=new Uint8Array(M*M);TI=TJ=NaN;let any=false,top=-60;
     for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=(i0+i+.5)*mpp,z=(j0+j+.5)*mpp,o=j*M+i,q=(j*CELL+i)*4,inn=i<CELL&&j<CELL;let y=-60,sd,stl=0,sea,L0,L1,L2,pl=0,wv,ee,dk=0,bs=0,own=false;
       if(home&&x>HB.X0&&z>HB.Z0&&x<hx1&&z<hz1){const h=floor((z-HB.Z0)/5)*HB.nx+floor((x-HB.X0)/5),k=h*3,hy=(home.s[k]*256+home.s[k+1])/65535*70-60;if(hy>-59.4){own=true;y=hy;sd=home.s[k+2]-128;const m=home.m,kk=home.k,ll=home.l;bs=m[k]/255;stl=m[k+1]/255;dk=m[k+2];pl=kk[k];wv=kk[k+1];ee=kk[k+2];L0=ll[k];L1=ll[k+1];L2=ll[k+2];sea=step(-500,900,x+26700+(z+218910)*.13)}}
       if(!own){useT?fromTiles(x,z):fromOver(x,z);ee=V[3];const e=(ee-100)*2,ins=(V[4]-128)*40;sd=(V[0]-128)*.8;
@@ -56,9 +56,9 @@ export async function openMap({file}){
           const v=V[2];if(sd>0){y=1.52*(1-exp(-sd/13))+(n2-.5)*.5*step(12,40,sd);const w=clamp(v*(1+(n1-.5)*.3),0,255)|0;pl=TALL[w]*(.78+.44*n2);if(sd<7)pl*=sd/7;const g=.95+.10*n3;const wh=1+.15*step(34,12,sd)*step(110,30,w);L0=min(236,SOIL[w*3]*g*wh);L1=min(233,SOIL[w*3+1]*g*wh*1.012);L2=min(222,SOIL[w*3+2]*g*wh*1.045)}
           else{const D=max(DEEP[V[1]|0]*(.93+.14*n2),DROP(e)),bank=-sd*.045+max(0,-sd-18)*.12+max(0,-sd-55)*3;y=-min(D,bank);if(stl>.4)y=max(y,-1.1);dk=v*step(-6,-26,sd)*step(3.4,2.2,D);
             const t=step(1.2,3.2,D),g=(.955+.11*n3)*(1-.06*(n1-.5)),r=step(70,10,e),d=dk/255;L0=mix(mix(186,150,max(t,r)),70,d*.55)*g;L1=mix(mix(182,146,max(t,r)),84,d*.55)*g;L2=mix(mix(160,122,max(t,r)),58,d*.55)*g;const s=step(-40,-6,sd);L0=mix(L0,206,s);L1=mix(L1,202,s);L2=mix(L2,186,s);if(D>14){L0=134;L1=130;L2=103}}}}
-      Hs[o]=y;SD[o]=clamp(sd,-128,127);wave[o]=wv;edge[o]=ee;wet[o]=stl*255;open[o]=sea*255;veg[o]=own?0:V[2]*(sd>0?1:0);mine[o]=own?1:0;if(y>-59)any=true;if(y>top)top=y;
+      Hs[o]=y;SD[o]=clamp(sd,-128,127);wave[o]=wv;edge[o]=ee;wet[o]=stl*255;open[o]=sea*255;dark[o]=y<0?dk:0;veg[o]=own?0:V[2]*(sd>0?1:0);mine[o]=own?1:0;if(y>-59)any=true;if(y>top)top=y;
       if(inn){shape[q]=half(y);shape[q+1]=half(clamp(sd,-127,127));shape[q+2]=half(sea);shape[q+3]=half(stl>.004?stl:-bs);look[q]=L0;look[q+1]=L1;look[q+2]=L2;look[q+3]=255;kind[q]=pl;kind[q+1]=wv;kind[q+2]=clamp(ee,0,255);kind[q+3]=dk}}
-    return{l,ci,cj,rough:!!rough,H:Hs,SD,shape,look,kind,wave,veg,edge,wet,open,mine,any,top}}
+    return{l,ci,cj,rough:!!rough,H:Hs,SD,shape,look,kind,wave,veg,edge,wet,open,mine,dark,any,top}}
   // the atoll from above, for the page: land, reef, sea
   const chart=()=>{const d=new Uint8ClampedArray(on*4);for(let i=0;i<on;i++){const l=over[i]>127,dp=over[on+i],e=(over[3*on+i]-100)*2,q=i*4,t=clamp(dp/110,0,1),c=l?(over[2*on+i]>110?[74,122,66]:[238,226,190]):e>-20?[mix(150,40,t),mix(226,150,t),mix(214,170,t)]:[12,62,92];d[q]=c[0];d[q+1]=c[1];d[q+2]=c[2];d[q+3]=255}
     // the land nearest to a place, up to 4 km away; or the place itself
