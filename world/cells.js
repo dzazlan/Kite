@@ -64,7 +64,10 @@ export async function openMap({file}){
     // the land nearest to a place, up to 4 km away; or the place itself
     const near=(X,Z)=>{const a=round((X-O.X0)/O.mpp-.5),b=round((Z-O.Z0)/O.mpp-.5);let q=null,m=51;for(let j=max(0,b-50);j<=min(O.nz-1,b+50);j++)for(let i=max(0,a-50);i<=min(O.nx-1,a+50);i++)if(over[j*O.nx+i]>150){const h=hypot(i-a,j-b);if(h<m){m=h;q=[i,j]}}return q?[O.X0+(q[0]+.5)*O.mpp,O.Z0+(q[1]+.5)*O.mpp]:[X,Z]};
     return{data:d,near,...O}};
-  return{info,HB,chart,ready,make,tidy,leave,near,get home(){return home},stats:()=>({tiles:tiles.size,home:!!home})}}
+  // one square of 5 km close up, for the page's map: 10 m a dot, 512 dots a side. undefined: not here yet, null: only ocean
+  const sheet=(i,j)=>{const t=tile(i,j);if(!t)return null;if(!t.d)return;const K=info.n,D=t.d,p=new Uint8ClampedArray(K*K*4);for(let k=0;k<K*K;k++){const sd=(D[k]-128)*.8,q=k*4;let c;if(sd>0)c=D[2*K*K+k]>70&&sd>6?[mix(104,58,clamp(D[2*K*K+k]/220,0,1)),mix(146,104,clamp(D[2*K*K+k]/220,0,1)),78]:[240,229,196];
+      else{const d=DEEP[D[K*K+k]],t=clamp(d/5,0,1),u=clamp((d-5)/30,0,1);c=[mix(mix(150,46,t),12,u),mix(mix(226,164,t),62,u),mix(mix(214,184,t),92,u)]}p[q]=c[0];p[q+1]=c[1];p[q+2]=c[2];p[q+3]=255}return{data:p,n:K,size:info.tile}};
+  return{info,HB,chart,sheet,ready,make,tidy,leave,near,get home(){return home},stats:()=>({tiles:tiles.size,home:!!home})}}
 
 // ---------- ground above the water, as triangles. part: which part of the square, in dots; lowest line of dots that counts
 export function ground(c,a0,b0,n,CX,CZ){const mpp=LEVELS[c.l],id=new Int32Array((n+1)*(n+1)).fill(-1),P=[],I=[],H=c.H,x0=c.ci*CELL+a0,z0=c.cj*CELL+b0;

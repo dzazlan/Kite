@@ -17,7 +17,6 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .name{font-weight:650;margin-bottom:10px}
 .choice{min-height:44px}.close{width:44px;height:44px}.wide{width:100%;margin-top:8px}
 #session{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0;font-variant-numeric:tabular-nums}#session dt{color:#c4dce0}#session dd{margin:0;font-weight:700}
-#chart{display:block;margin:0 auto;width:min(100%,(100cqh - 250px)*.968);aspect-ratio:581/600;border-radius:14px;cursor:pointer}
 #backBtn{position:absolute;left:max(24px,var(--sl));bottom:max(24px,var(--sb))}
 /* JUMP is the biggest one, at the thumb's end; the ring shows how far the kite has climbed */
 .round-button.jump{--ch:0;width:86px;height:86px;background:#bcffe8e6;color:#123b3f;border-color:#eafff8}.round-button.jump span{color:inherit;font-size:11px}
@@ -44,7 +43,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
   .topbar{top:max(10px,var(--st))}.round-button.jump{width:74px;height:74px}.right-control{gap:12px}#tricks{bottom:88px;width:214px;gap:6px}.trick{min-height:36px}.map-wrap{width:84px;height:84px}
   /* a phone lying down is low: the bar goes to the left thumb and the numbers into one line, so that nothing stands before the rider */
   .telemetry{display:flex;align-items:center;gap:14px;width:auto;padding:7px 14px;top:calc(max(10px,var(--st)) + 52px)}.telemetry>div{padding:0;border:0}.speed strong{font-size:26px}.speed .metric-label,.metric-track,#time{display:none}.secondary-metrics{grid-template-columns:auto auto;gap:14px;white-space:nowrap}.session-progress{display:block}#points{font-size:17px}
-  #barControl{left:0;transform:none;width:238px;height:112px}.bar-joystick{top:62px}.left-control{position:absolute;left:0;bottom:120px}.right-control{margin-left:auto}.left-control .round-button{width:46px;height:46px}.left-control .round-button svg{width:15px;height:15px}.status{top:calc(max(10px,var(--st)) + 52px)}#toast{top:calc(max(10px,var(--st)) + 90px)}#pop{top:20%}#chart{width:min(100%,(100cqh - 130px)*.968)}#hud .icon-button{width:44px;height:44px}
+  #barControl{left:0;transform:none;width:238px;height:112px}.bar-joystick{top:62px}.left-control{position:absolute;left:0;bottom:120px}.right-control{margin-left:auto}.left-control .round-button{width:46px;height:46px}.left-control .round-button svg{width:15px;height:15px}.status{top:calc(max(10px,var(--st)) + 52px)}#toast{top:calc(max(10px,var(--st)) + 90px)}#pop{top:20%}#hud .icon-button{width:44px;height:44px}
   .ride .map-wrap:has(~.ride-controls #tricks:not([hidden])){visibility:hidden}}
 
 @media (prefers-reduced-motion:reduce){#pop{animation:none!important}}

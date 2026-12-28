@@ -6,13 +6,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Kiteboarding Funadhoo</title>
-<meta name="theme-color" content="#061a2b">
+<meta name="theme-color" content="#08293a">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="ui/kit.css">
 <link rel="stylesheet" href="ui/game.css">
 <link rel="stylesheet" href="ui/film.css">
 <link rel="stylesheet" href="ui/menu.css">
-<link rel="preload" href="ui/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="ui/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="ui/art/rider.webp" as="image">
 <script src="ui/theme.js"></script>
 <script src="ui/rose.js"></script>
 </head>
@@ -40,23 +41,59 @@
   <div id="pop" role="status" hidden><b></b><span></span></div>
 
   <section id="menu" data-page="home">
-    <div class="rose"></div>
-    <header><h1 class="title"></h1><p><i class="blow" aria-hidden="true"></i><span id="today"></span></p></header>
-    <nav class="page" data-page="home" aria-label="Main menu">
-      <button class="play" type="button" data-page-to="play"><b>Play</b></button>
-      <button class="entry" type="button" data-panel="settings">Settings</button>
-      <button class="entry" type="button" data-panel="credits">Credits</button>
+    <div class="page home" data-page="home">
+      <header class="brand"><span class="logo"></span><h1><small>Kiteboarding</small>Funadhoo<em>Shaviyani, Maldives</em></h1></header>
+      <nav class="glass nav" aria-label="Main menu">
+        <button class="on" id="startBtn" type="button">Launch session</button>
+        <button type="button" data-page-to="setup" data-open-tab="boards">Kite &amp; board gear</button>
+        <button type="button" data-page-to="setup" data-open-tab="spots">Choose spot</button>
+        <button type="button" data-page-to="play">Challenges</button>
+        <button type="button" data-panel="settings">Settings</button>
+      </nav>
+      <section class="glass spot" aria-label="Today at this spot">
+        <div class="facts"><p class="label">Spot</p><h2 data-say="spot"></h2>
+          <p><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h11.5a3 3 0 1 0-2.8-4M2 13h16a3 3 0 1 1-2.8 4M2 17h7.5a2.4 2.4 0 1 1-2.2 3.3"/></svg><span data-say="wind"></span></p><p><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7c2.5-2.4 4.200-2.4 6.700 0s4.200 2.400 6.600 0 4.200-2.400 6.700 0M2 13c2.500-2.400 4.200-2.400 6.700 0s4.200 2.400 6.600 0 4.200-2.400 6.700 0M2 19c2.500-2.400 4.200-2.400 6.700 0s4.200 2.400 6.600 0 4.200-2.400 6.700 0"/></svg><span>Chop: <span data-say="chop"></span></span></p><p><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.600 4.600 6 7.700 6 11a6 6 0 0 1-12 0c0-3.300 2.400-6.400 6-11z"/></svg><span>Water: <span data-say="water"></span></span></p>
+          <button class="link" type="button" data-real-wind hidden>Back to the real wind</button></div>
+        <div class="compass" role="slider" tabindex="0" aria-label="Wind direction" aria-valuemin="0" aria-valuemax="359"></div>
+      </section>
+      <button class="launch" id="launchBtn" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h11.5a3 3 0 1 0-2.8-4M2 13h16a3 3 0 1 1-2.8 4M2 17h7.5a2.4 2.4 0 1 1-2.2 3.3"/></svg><span>Launch kite</span></button>
+    </div>
+
+    <div class="page setup" data-page="setup" hidden>
+      <div class="top"><button class="back" type="button" data-page-back>Back</button><div class="tabs" role="tablist" aria-label="Gear and spot"><button type="button" role="tab" data-tab="spots">Spots</button><button type="button" role="tab" data-tab="boards">Boards</button><button type="button" role="tab" data-tab="kites">Kites</button><button type="button" role="tab" data-tab="weather">Weather<span> setup</span></button><i></i></div></div>
+      <div class="glass main">
+        <section data-tab-page="spots" role="tabpanel" aria-label="Spots">
+          <div class="map" id="spotMap"><canvas tabindex="0" role="img" aria-label="Map of Shaviyani Atoll. Drag to move, pinch to zoom, tap a green point to ride there"></canvas><div class="zoom" role="group" aria-label="Zoom the map"><button type="button" data-zoom="1.8" aria-label="Zoom in">+</button><button type="button" data-zoom=".5556" aria-label="Zoom out">−</button><button type="button" data-zoom="all" aria-label="Show the whole atoll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+            <div class="here"><p class="label">Spot</p><h2 data-say="spot"></h2><p data-say="line"></p></div></div>
+          <div class="foot"><p>Tap a green point, or any lagoon for a spot of your own.</p><button class="chip" id="bestBtn" type="button">Best for the wind</button></div>
+        </section>
+        <section data-tab-page="boards" role="tabpanel" aria-label="Boards" hidden><div class="list" id="boards" data-set="board"></div></section>
+        <section data-tab-page="kites" role="tabpanel" aria-label="Kites" hidden><div class="list" id="kites" data-set="size"></div></section>
+        <section class="weather" data-tab-page="weather" role="tabpanel" aria-label="Weather setup" hidden>
+          <div class="dialside"><div class="compass" role="slider" tabindex="0" aria-label="Wind direction" aria-valuemin="0" aria-valuemax="359"></div><p>Drag the arrow to turn the wind.</p><button class="chip" type="button" data-real-wind hidden>Real wind for <span data-say="month"></span></button></div>
+          <div class="sets"><h3>Month</h3><div class="choices months" id="months" data-set="month"></div>
+            <h3>Wind strength</h3><div class="choices" data-set="strength"><button class="choice" type="button" data-value="light">Light</button><button class="choice" type="button" data-value="good">Good</button><button class="choice" type="button" data-value="strong">Strong</button></div>
+            <h3>Gusts</h3><div class="choices" data-set="gusts"><button class="choice" type="button" data-value="0">Steady</button><button class="choice" type="button" data-value="1">Gusty</button></div>
+            <p class="fore" data-say="forecast"></p></div>
+        </section>
+      </div>
+      <aside aria-label="Your setup">
+        <button class="glass now" id="nowBoard" type="button" data-open-tab="boards"><img src="ui/art/board-funadhoo.webp" alt=""><span class="what"><strong data-say="board"></strong><small data-say="boardkind"></small><span class="bars"></span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19z"/></svg></button>
+        <button class="glass now" id="nowKite" type="button" data-open-tab="kites"><img src="ui/art/kite.webp" alt=""><span class="what"><strong data-say="kite"></strong><small data-say="kitefit"></small><span class="bars"></span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19z"/></svg></button>
+        <div class="glass now wind"><button type="button" id="nowWind" data-open-tab="weather" aria-label="Weather setup"><span class="compass"></span><span class="what"><small>Wind speed</small><strong><span data-say="range"></span> <u>KTS</u></strong><small>From <span data-say="point"></span> · Water <span data-say="water"></span></small></span></button><button class="launch" id="launch2Btn" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h11.5a3 3 0 1 0-2.8-4M2 13h16a3 3 0 1 1-2.8 4M2 17h7.5a2.4 2.4 0 1 1-2.2 3.3"/></svg><span>Launch</span></button></div>
+      </aside>
+    </div>
+
+    <div class="page play" data-page="play" hidden>
+      <div class="top"><button class="back" type="button" data-page-back>Back</button><h2>Challenges</h2></div>
+      <nav class="modes" aria-label="Challenges">
+        <button class="glass mode" id="learnBtn" type="button"><b>Learn to kite</b><span>Your first ride in twelve steps</span></button>
+        <button class="glass mode" id="courseBtn" type="button"><b>Buoy course</b><span>Against the clock</span></button>
+        <button class="glass mode" id="jetBtn" type="button"><b>Jet ski</b><span>Find the islands of the atoll</span></button>
+        <button class="glass mode" id="flyBtn" type="button"><b>Fly around</b><span>The drone and the scenery</span></button>
+      </nav>
       <p id="records" hidden></p>
-    </nav>
-    <nav class="page" data-page="play" aria-label="How to ride" hidden>
-      <div class="row"><button class="back" type="button" data-page-back>Back</button><button class="where" id="place" type="button" aria-label="Choose where to ride on the map"><span id="spotLabel">Funadhoo</span><u>Map</u></button></div>
-      <button class="mode first" id="startBtn" type="button"><b>Free ride</b><span>Jumps, tricks and points</span></button>
-      <button class="mode" id="learnBtn" type="button"><b>Learn to kite</b><span>Your first ride in twelve steps</span></button>
-      <button class="mode" id="courseBtn" type="button"><b>Buoy course</b><span>Against the clock</span></button>
-      <button class="mode" id="jetBtn" type="button"><b>Jet ski</b><span>Find the islands of the atoll</span></button>
-      <button class="mode" id="flyBtn" type="button"><b>Fly around</b><span>The drone and the scenery</span></button>
-      <button class="mode" id="guideBtn" type="button"><b>Controls</b><span>What each hand does</span></button>
-    </nav>
+    </div>
   </section>
 
   <div class="ride-controls riding">
@@ -85,11 +122,12 @@
     </section>
     <section class="panel" id="settingsPanel" aria-modal="true" role="dialog" aria-labelledby="setTitle" hidden>
       <div class="panel-heading"><button class="back" data-close type="button">Back</button><h2 id="setTitle">Settings</h2></div>
+      <div class="panel-buttons"><button class="secondary" id="guideBtn" data-panel="guide" type="button">Controls</button><button class="secondary" data-panel="credits" type="button">Credits</button></div>
       <div class="setting"><label for="volume">Sound volume<output></output></label><input id="volume" type="range" min="0" max="100" step="5"></div>
       <div class="setting"><div class="name">Graphics</div><div class="choices" data-set="quality"><button class="choice" type="button" data-value="low">Low</button><button class="choice" type="button" data-value="balanced">Medium</button><button class="choice" type="button" data-value="high">High</button></div><small id="paceNote"></small></div>
       <div class="setting"><label for="sense">Control sensitivity<output></output></label><input id="sense" type="range" min="0" max="100" step="5"><small>Higher: the bar answers to smaller movements of your thumbs.</small></div>
       <details><summary>Place and wind</summary>
-      <div class="setting"><label for="spot">Riding place</label><select id="spot"></select><button class="secondary wide" id="mapPick" type="button">Choose on the map</button></div>
+      <div class="setting"><label for="spot">Riding place</label><select id="spot"></select></div>
       <div class="setting"><label for="month">Month</label><select id="month"></select></div>
       <div class="setting"><div class="name">Wind strength</div><div class="choices" data-set="strength"><button class="choice" type="button" data-value="light">Light</button><button class="choice" type="button" data-value="good">Good</button><button class="choice" type="button" data-value="strong">Strong</button></div></div>
       <div class="setting"><div class="name">Wind</div><div class="choices" data-set="gusts"><button class="choice" type="button" data-value="0">Steady</button><button class="choice" type="button" data-value="1">Gusty</button></div></div>
@@ -137,22 +175,25 @@
         <dt>Satellite data</dt><dd>Contains modified Copernicus Sentinel data 2023-2026</dd>
         <dt>Kite</dt><dd>Based on “Kitesurf” by gustavodillv (sketchfab.com), licence CC BY 4.0, changed for this game</dd>
         <dt>Riders' bodies</dt><dd>MakeHuman team, CC0</dd>
-        <dt>Lettering</dt><dd>Anton, SIL Open Font License</dd>
+        <dt>Island names</dt><dd>Wikipedia and Atolls of Maldives (atollsofmaldives.gov.mv)</dd>
+        <dt>Lettering</dt><dd>Figtree, Noto Sans Thaana and Anton, SIL Open Font License</dd>
         <dt>3D engine</dt><dd>three.js, MIT licence</dd>
       </dl>
     </section>
     <section class="panel" id="mapPanel" aria-modal="true" role="dialog" aria-labelledby="mapTitle" hidden>
-      <div class="panel-heading"><button class="back" data-close type="button">Back</button><h2 id="mapTitle">Tap a lagoon</h2></div>
-      <canvas id="chart" role="img" aria-label="Map of Shaviyani Atoll with your place on it"></canvas>
-      <div class="panel-buttons"><button class="secondary" id="bestBtn" type="button">Best lagoon for the wind</button></div>
+      <div class="panel-heading"><button class="back" data-close type="button">Back</button><h2 id="mapTitle">Map</h2></div>
+      <div class="map" id="rideMap"><canvas id="chart" tabindex="0" role="img" aria-label="Map of Shaviyani Atoll with your place on it. Drag to move, pinch to zoom"></canvas><div class="zoom" role="group" aria-label="Zoom the map"><button type="button" data-zoom="1.8" aria-label="Zoom in">+</button><button type="button" data-zoom=".5556" aria-label="Zoom out">−</button><button type="button" data-zoom="all" aria-label="Show the whole atoll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
+      <p id="mapSay" role="status"></p>
+      <div class="panel-buttons"><button class="secondary" id="mapMe" type="button">Where am I</button><button class="primary" id="mapGo" type="button" disabled>Ride here</button></div>
     </section>
   </div>
 </div>
 <!-- data-bytes: the size of all that is loaded, unpacked, as measured in a browser; about right is enough -->
-<div id="load" data-bytes="5720000">
-  <div class="rose"></div>
-  <div class="name"><p class="title"></p><p id="tip"></p></div>
-  <div class="under"><div class="deck" aria-hidden="true"><div><i></i></div></div><p id="loadText" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><span>Loading</span> <b>0%</b></p><button id="again" type="button" hidden>Try again</button></div>
+<div id="load" data-bytes="5940000">
+  <header><h1 id="loadName"></h1><p id="loadPlace"></p></header>
+  <div class="dial" aria-hidden="true"></div>
+  <footer><p id="thaana" lang="dv" dir="rtl"></p><p id="loadText" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"></p><p id="tip"></p>
+    <button id="tap" type="button" hidden><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button><button id="again" type="button" hidden>Try again</button></footer>
 </div>
 </div>
 <script src="loading.js"></script>

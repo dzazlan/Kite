@@ -1,6 +1,4 @@
-// The maps, on 2D canvases: a round one of the near waters while riding, and the whole atoll.
-import {BOUNDS} from './world.js';
-import {within} from './ui/screen.js';
+// The round map of the near waters while riding, on a 2D canvas. The large one to choose on is ui/chart.js.
 const N=128,DOT=20,mix=(a,b,t)=>a+(b-a)*t;
 // colours by what is there: sand, plants, and water that gets bluer with its depth
 const DEEP=[[0,[214,232,206]],[1.2,[120,212,204]],[4,[54,170,184]],[12,[24,112,146]],[40,[12,62,92]]];
@@ -8,7 +6,6 @@ const colour=g=>{if(g.sd>0||g.y>.15)return g.veg>.3?[74,122,66]:[238,226,190];fo
 
 export function createMaps(world){
   const picture=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),SEA='rgb(12,62,92)';
-  const c=world.chart(),whole=picture(c.nx,c.nz);whole.getContext('2d').putImageData(new ImageData(c.data,c.nx,c.nz),0,0);
   // the near map is drawn a few lines a picture, and again when one has gone some way
   const near=picture(N,N),pen=near.getContext('2d'),im=new ImageData(N,N);let shown=null,next=null,row=0;
   const survey=(X,Z)=>{if(!next&&(!shown||Math.hypot(X-shown.X,Z-shown.Z)>220)){next={X,Z};row=0}if(!next)return;
@@ -41,9 +38,4 @@ export function createMaps(world){
         const now=kite.down?9:Math.round(Math.max(-1.57,Math.min(1.57,kite.ka))/(P/6));g.shadowColor='#03202e';g.shadowBlur=w*.03;for(let i=-3;i<4;i++){const a=i*P/6,on=i===now;g.font=`800 ${w*(on?.098:.080)}px system-ui,sans-serif`;g.fillStyle=on?'#ffd23f':'#fff';const x=Math.sin(a)*w*.456,y=-Math.cos(a)*w*.456+w*(Math.abs(i)===3?.012:0);for(let n=0;n<2;n++)g.fillText(String(i>0?i:12+i),x,y)}g.shadowBlur=0;
         // the kite itself, a little further in when it is deep in the wind
         const a=Math.max(-1.57,Math.min(1.57,kite.ka)),k=w*.070;g.rotate(a);g.translate(0,-Q+W*(.75+.9*(kite.low||0)));g.beginPath();g.moveTo(-k,k*.62);g.quadraticCurveTo(-k*.8,-k*.75,0,-k*.8);g.quadraticCurveTo(k*.8,-k*.75,k,k*.62);g.quadraticCurveTo(k*.45,-k*.05,0,-k*.08);g.quadraticCurveTo(-k*.45,-k*.05,-k,k*.62);g.closePath();g.fillStyle=kite.down?'#8fa3ad':'#ff6236';g.strokeStyle='#fff';g.lineWidth=1.8;g.lineJoin='round';g.stroke();g.fill()}
-      g.restore()},
-    atoll(el,{X,Z,turn},finds){if(!el.clientWidth)return;const{g,w}=fit(el),s=w/(BOUNDS.X1-BOUNDS.X0);g.drawImage(whole,(c.X0-BOUNDS.X0)*s,(c.Z0-BOUNDS.Z0)*s,c.nx*c.mpp*s,c.nz*c.mpp*s);// the islands one has been to with the jet ski, and in rings those still to find
-      for(const q of finds?.list||[]){const been=finds.has(q);g.beginPath();g.arc((q.X-BOUNDS.X0)*s,(q.Z-BOUNDS.Z0)*s,been?3.4:3,0,7);g.lineWidth=1.4;g.strokeStyle=been?'#0b3a2a':'#ff8a5c';g.fillStyle='#3fe08f';if(been)g.fill();g.stroke()}
-      arrow(g,(X-BOUNDS.X0)*s,(Z-BOUNDS.Z0)*s,turn,1.3)},
-    /** the place under a finger on the map of the atoll */
-    place(el,e){const p=within(el,e);return{X:BOUNDS.X0+p.x*(BOUNDS.X1-BOUNDS.X0),Z:BOUNDS.Z0+p.y*(BOUNDS.Z1-BOUNDS.Z0)}}}}
+      g.restore()}}}

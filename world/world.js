@@ -96,7 +96,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   // all that is wanted here, before the first picture
   const arrive=async say=>{follow();const all=todo.length;for(let n=0;;n++){let t=performance.now();while(todo.length&&performance.now()-t<40)if(!work())break;say?.(1-todo.length/all);if(!todo.length&&!(map.home&&!extra&&map.near(view.X,view.Z,view.X,view.Z,2600)))break;if(n>1500)break;follow();await new Promise(f=>setTimeout(f,8))}mips();reach()};
   // the whole atoll as a small picture, for the map one flies by
-  const chart=()=>map.chart();
+  const chart=()=>map.chart(),sheet=(i,j)=>map.sheet(i,j);
   // ---------- size of the picture follows how fast the device is
   let scale=1;const size=()=>{const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,d=Math.min(devicePixelRatio||1,2,Math.sqrt(maxPixels*share/(w*h)))*scale;R.setPixelRatio(d);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};size();
   // 60 pictures a second is the aim. Too slow: a coarser picture, step by step. If that does not help or is not enough, every second one is left out: 30 a second at even steps look calm, 40 at uneven ones
@@ -115,4 +115,4 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   setClouds(.3);setWind({from:Math.PI/3,ms:7});
   return{look,at,height,
     /** how many dots the picture may have, against the usual 1 */
-    sharpness(k){share=k;most=scale=1;half=false;before=tries=good=sum=num=0;size()},get half(){return half},speed:()=>({rate,scale,half,dots:[canvas.width,canvas.height]}),get boats(){return boats},cam,advance,scene,movers,trees,origin:{X:CX,Z:CZ},setWind,setSun,setBasin:m=>{U.uBasin.value=m},setSwell,setTide:m=>{U.uTide.value=m},get tide(){return U.uTide.value},setClouds,render,size,pace,view,U,renderer:R,arrive,chart,bounds:{X0:O.X0,Z0:O.Z0,X1:O.X0+O.nx*O.mpp,Z1:O.Z0+O.nz*O.mpp},lite,stats:()=>({lite,tris,scale,calls:R.info.render.calls,trees:trees.count,rocks:rocks.count,todo:todo.length,win:U.uWin.value.map(w=>Math.round(w.z)),...map.stats(),geo:R.info.memory.geometries})}}
+    sharpness(k){share=k;most=scale=1;half=false;before=tries=good=sum=num=0;size()},get half(){return half},speed:()=>({rate,scale,half,dots:[canvas.width,canvas.height]}),get boats(){return boats},cam,advance,scene,movers,trees,origin:{X:CX,Z:CZ},setWind,setSun,setBasin:m=>{U.uBasin.value=m},setSwell,setTide:m=>{U.uTide.value=m},get tide(){return U.uTide.value},setClouds,render,size,pace,view,U,renderer:R,arrive,chart,sheet,bounds:{X0:O.X0,Z0:O.Z0,X1:O.X0+O.nx*O.mpp,Z1:O.Z0+O.nz*O.mpp},lite,stats:()=>({lite,tris,scale,calls:R.info.render.calls,trees:trees.count,rocks:rocks.count,todo:todo.length,win:U.uWin.value.map(w=>Math.round(w.z)),...map.stats(),geo:R.info.memory.geometries})}}

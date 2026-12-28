@@ -12,6 +12,9 @@ const POINTS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W'
 export const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 /** the compass point of a heading in radians */
 export const pointOf=h=>POINTS[Math.round((h/(2*Math.PI)*16+16)%16)%16];
+/** How the lagoon is on such a day, for the card: the gusts give the word for the water. water: about how warm the sea is here in that month (C), a rough table, not a measurement */
+const WATER=[28,28,29,30,30,29,29,29,28,29,29,28];
+export const conditions=(day,m)=>({knots:Math.round(day.knots),low:Math.round(day.knots*(1-day.gust*.5)),high:Math.round(day.knots*(1+day.gust*.5)),point:pointOf(day.from),gusts:day.gust>.1,chop:day.knots<16.5?'Low':day.knots<21?'Medium':'High',water:WATER[m]});
 export const STRENGTHS=['light','good','strong'];
 /** what the four years say about a month (0 to 11): the directions, and the mean speed in knots over day and night */
 export const month=m=>{const l=Object.values(YEARS).map(y=>y[m]);return{from:l.map(q=>q[0]),mean:l.reduce((a,q)=>a+q[1],0)/l.length*.868976}};

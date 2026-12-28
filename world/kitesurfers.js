@@ -53,7 +53,7 @@ export function kite(){const p=[],n=[],u=[],t=[],ab=[],R=2.95,A=ARCH,S=[-.80,-.4
  return{g,front:[-1,1].map(s=>({k:knot(s),a:s*.34,to:[.10,.30,.52,.74].map(x=>({q:low(s*x),a:s*x}))})),back:[-1,1].map(s=>({q:at(s,.84),a:s,c:.84})),at}}
 
 export function kitesurfers(ctx,rnd=random){
- const V=ctx.view,ch={},wv=new THREE.Vector3(),old=[];let state=0,J=null,riders=[],spot=null,wait=0,mesh=null,lines=null,spray=null,beads=null,sheet=null,gear=null,hero=null,plank=null,wing=null,wire=null,tick=0,shown=false,KT=null,wdir=null,wspd=6,clock=0;const o3=ctx.org;
+ const V=ctx.view,ch={},wv=new THREE.Vector3(),old=[];let print=null,state=0,J=null,riders=[],spot=null,wait=0,mesh=null,lines=null,spray=null,beads=null,sheet=null,gear=null,hero=null,plank=null,wing=null,wire=null,tick=0,shown=false,KT=null,wdir=null,wspd=6,clock=0;const o3=ctx.org;
  const inBox=(s,X,Z,k=1)=>{const x=X-s.X,z=Z-s.Z,a=x*sin(s.h)-z*cos(s.h),c=x*cos(s.h)+z*sin(s.h);return abs(a)<s.L*k&&abs(c)<s.W*k};
  // water one may ride in: inside the lagoon, off the beach, not too shallow, not out over the reef's edge
  const fit=(X,Z)=>{if(!inBox(spot,X,Z))return false;ctx.chart.at(X,Z,ch);return ch.sd<-17&&ch.depth>.3&&ch.depth<40&&ch.calm!==false};
@@ -122,7 +122,7 @@ vec3 glass=vec3(.015,.21,.20)*(sun*(.34+.5*thru*thru)+uAmb*.8)+env(reflect(-V,N)
 gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}`,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}));m.name='Kite_sheet';m.frustumCulled=false;m.visible=false;m.renderOrder=3;ctx.scene.add(m);return m})}
   for(const o of[lines.m,spray.m,beads.m]){o.frustumCulled=false;o.visible=false;ctx.scene.add(o)}lines.m.name='Kite_lines';spray.m.name='Kite_spray';lines.m.renderOrder=4;spray.m.renderOrder=4;
   // the player: four assets of his own (world/player). If one cannot be loaded he looks like the others
-  if(ctx.tex)try{hero=await createRider(ctx,{uB:mesh[ME].uB});plank=createBoard(ctx);gear=createBarAndLines(ctx);wing=await createKite(ctx);wire=api.rig=createKiteRig(wing,gear)}catch(e){console.warn('Rider',e);hero=null}
+  if(ctx.tex)try{hero=await createRider(ctx,{uB:mesh[ME].uB});plank=createBoard(ctx);if(print)plank.paint(print);gear=createBarAndLines(ctx);wing=await createKite(ctx);wire=api.rig=createKiteRig(wing,gear)}catch(e){console.warn('Rider',e);hero=null}
   state=2}
  const drop=(p,v,size,late=0)=>{const s=spray,i=s.i=(s.i+1)%SPRAY;s.A.array.set([p[0]-s.base.X,p[1],p[2]-s.base.Z,ctx.time+late],i*4);s.B.array.set([...v,Math.floor(size*50)+rnd()*.98],i*4);s.end=ctx.time+2;s.dirty=true};
  const bead=(p,v)=>{const s=beads,i=s.i=(s.i+1)%BEADS;s.A.array.set([p[0]-spray.base.X,p[1],p[2]-spray.base.Z,ctx.time],i*4);s.B.array.set([...v,rnd()],i*4);s.end=ctx.time+1.6;s.dirty=true};
@@ -341,4 +341,4 @@ const own=v=>{if(hero)hero.visible=plank.visible=gear.visible=wing.visible=v};
  const park=()=>{jetOn=null;jet?.hide();own(false)};
  const api=dt=>{ctx.follow?.();crowd(dt);if(!jetOn)return;dt=clamp(dt,0,.05);if(!spot){const w=ctx.m.sky.wind(jetOn.X,8,jetOn.Z,wv);wdir=atan2(w.x,-w.z);wspd=hypot(w.x,w.z)}if(dt)jetOn.step(dt);jet.draw(jetOn,dt,api.inside,[sin(wdir)*wspd,-cos(wdir)*wspd]);upload()};
  ctx.on('org',()=>{if(!spray)return;const dx=o3.X-spray.base.X,dz=o3.Z-spray.base.Z,a=spray.A.array;for(let i=0;i<SPRAY;i++){a[i*4]-=dx;a[i*4+2]-=dz}for(let i=0,b=beads.A.array;i<BEADS;i++){b[i*4]-=dx;b[i*4+2]-=dz}beads.dirty=true;spray.base.X=o3.X;spray.base.Z=o3.Z;spray.dirty=true});
- Object.defineProperties(api,{meshes:{get:()=>mesh},riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;api.drive=drive;api.park=park;api.leave=leave;api.trick=trick;api.tools={wind:()=>[wdir,wspd],axis,wet,pfit,burst,hit:(X,Y,Z)=>ctx.m.isles?.hit?.(X,Y,Z),riders:()=>riders};Object.defineProperties(api,{me:{get:()=>me}});return api}
+ Object.defineProperties(api,{meshes:{get:()=>mesh},riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});api.paint=look=>{print=look;plank?.paint(look)};api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;api.drive=drive;api.park=park;api.leave=leave;api.trick=trick;api.tools={wind:()=>[wdir,wspd],axis,wet,pfit,burst,hit:(X,Y,Z)=>ctx.m.isles?.hit?.(X,Y,Z),riders:()=>riders};Object.defineProperties(api,{me:{get:()=>me}});return api}

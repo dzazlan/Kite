@@ -41,7 +41,7 @@ export function buildBoard(){const P=[],N=[],M=[],I=[];
   return{P,N,M,I}}
 /** What is printed on it. Upper half of the picture: the deck; lower half: the underside. A strip at the right keeps plain colours for everything else */
 const WIDE=1024,HIGH=608,PLAIN=16;
-function art(){const c=document.createElement('canvas');c.width=WIDE+PLAIN;c.height=HIGH;const g=c.getContext('2d'),B=BOARD,h=HIGH/2,poly=(f,...p)=>{g.fillStyle=f;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()};
+function art(look){const c=document.createElement('canvas');c.width=WIDE+PLAIN;c.height=HIGH;const g=c.getContext('2d'),B={...BOARD,...look&&{orange:look.deck,navy:look.dark,under:look.under,underBlue:look.tint}},h=HIGH/2,poly=(f,...p)=>{g.fillStyle=f;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()};
   // the deck: orange, with navy blocks at the rails and tips. Drawn for one half and turned round for the other
   g.fillStyle=B.orange;g.fillRect(0,0,WIDE,h);
   for(const s of[0,1]){g.save();if(s){g.translate(WIDE,h);g.scale(-1,-1)}
@@ -49,7 +49,7 @@ function art(){const c=document.createElement('canvas');c.width=WIDE+PLAIN;c.hei
     poly(B.navy,[352,0],[512,0],[512,52],[338,52]);poly(B.navy,[330,h],[346,h-58],[512,h-58],[512,h]);
     poly(B.white,[96,0],[104,0],[70,h],[62,h]);poly(B.white,[300,0],[308,0],[290,56],[282,56]);poly(B.white,[318,h],[326,h],[340,h-48],[332,h-48]);
     g.fillStyle=B.white;g.font='italic 900 58px Anton,Impact,"Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';g.save();g.translate(34,h/2);g.rotate(-PI/2);g.fillText('KITE',0,0,170);g.restore();
-    g.font='800 15px "Arial Black",Arial,sans-serif';g.fillText('138 x 41',186,38);g.fillText('SHAVIYANI',430,27);g.restore()}
+    g.font='800 15px "Arial Black",Arial,sans-serif';g.fillText(look?.size||'138 x 41',186,38);g.fillText(look?.name||'SHAVIYANI',430,27);g.restore()}
   g.fillStyle='#0b0f16';g.fillRect(0,0,WIDE,5);g.fillRect(0,h-5,WIDE,5);   // the rails
   // the underside: white, pale blue towards the ends
   g.save();g.translate(0,h);g.fillStyle=B.under;g.fillRect(0,0,WIDE,h);for(const s of[0,1]){g.save();if(s){g.translate(WIDE,h);g.scale(-1,-1)}poly(B.underBlue,[0,0],[250,0],[140,h],[0,h]);poly(B.orange,[262,0],[276,0],[166,h],[152,h]);g.restore()}
@@ -66,4 +66,4 @@ export function createBoard(ctx){
   A('position',new Float32Array(b.P),3);A('normal',new Float32Array(b.N),3);A('uv',uv,2);A('color',col,3);A('aRM',rm,2);g.setIndex(b.I);
   const m=daylight(ctx,new THREE.MeshStandardMaterial({map:art(),vertexColors:true,roughness:1,metalness:1,side:THREE.DoubleSide}),PER_POINT),mesh=new THREE.Mesh(g,m);
   mesh.name='Kite_board';mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.visible=false;ctx.scene.add(mesh);const shade=castShadow(ctx,mesh);
-  return{mesh,/** height of the water under it */set ground(y){shade.ground=y},get visible(){return mesh.visible},set visible(v){mesh.visible=v},triangles:b.I.length/3}}
+  return{mesh,/** another print: {deck, dark, under, tint, name, size}, see gear.js */paint(look){m.map.dispose();m.map=art(look)},/** height of the water under it */set ground(y){shade.ground=y},get visible(){return mesh.visible},set visible(v){mesh.visible=v},triangles:b.I.length/3}}
