@@ -1,0 +1,7 @@
+// The depower trim over the bar: pulled down it shortens the front lines, and the kite pulls less at every place of the bar (rider.js, in.trim)
+import test from 'node:test';import assert from 'node:assert/strict';import {lagoon} from './lagoon.mjs';
+const ride=async(o,c,s=12)=>{const L=await lagoon(o);L.run(s,{x:.4,...c});return L};
+test('pulled down he has less pull and rides slower, half of it lies between',async()=>{const v=[];for(const trim of[0,.5,1])v.push((await ride({kn:18,size:12},{trim})).r);assert.ok(v[0].E>v[1].E*1.2&&v[1].E>v[2].E*1.2,v.map(r=>r.E).join());assert.ok(v[0].speed>v[2].speed+1,v.map(r=>r.speed).join())});
+test('a kite too big for the wind can be held with it',async()=>{const L=await ride({kn:24,size:15},{trim:0}),T=await ride({kn:24,size:15},{trim:1},20);assert.ok(L.log.some(e=>e.why==='thrown'));assert.ok(!T.has('wipe')&&T.r.speed>5,JSON.stringify(T.log))});
+test('in too little wind it ends the stall of a bar held in',async()=>{const f=async trim=>!!(await ride({kn:12,size:12},{pow:1,trim})).has('stall');assert.equal(await f(0),true);assert.equal(await f(1),false)});
+test('without the board too: overhead and the bar in, he is not lifted out so far',async()=>{const f=async trim=>{const L=await lagoon({kn:20,size:12});L.r.mode='sit';L.R.layBoard(L.r,L.r.X+90,L.r.Z-60);let h=0;L.run(6,()=>{h=Math.max(h,L.r.hoist||0);return{x:-L.r.ka,pow:1,trim}});return h};const a=await f(0),b=await f(1);assert.ok(a>b+.3,`${a} ${b}`)});

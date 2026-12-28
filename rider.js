@@ -45,11 +45,13 @@ export function createRules(t){
     const X=b.X+(b.vx)*dt,Z=b.Z+(b.vz)*dt;if(t.wet(X,Z)){b.X=X;b.Z=Z}else b.vx=b.vz=0;
     const gap=hypot(b.X-r.X,b.Z-r.Z);b.gap=gap;if(b.t>1.6&&gap<1.7&&r.mode==='sit'){r.lost=null;r.t=0;say(r,'board')}
     else if(r.easy&&b.t>75||gap>160||gap>12&&r.boat){r.boat=false;b.X=r.X+sin(to)*1.2;b.Z=r.Z-cos(to)*1.2;b.vx=b.vz=0;say(r,'boardback')}};
+  /** the depower trim over the bar (in.trim, 0 let out to 1 pulled down): shorter front lines, so at every place of the bar the kite lies flatter in the wind */
+  const trimmed=r=>1-.5*clamp(r.in.trim||0);
   /** what is left of the pull with the bar pushed out: the lines at the ends go slack, the kite lies flat in the wind and only flutters. From about a third of the way in it has all of it */
   const bite=pow=>mix(.40,1,sst(0,.32,pow));
   // LIFTED. In the water he weighs next to nothing, so a kite overhead with the bar in pulls him out to the waist, straight up. Let the bar out and he sinks back. Swung through the wind with the bar in, in a lot
   // of wind, it carries him clear of the water for a moment; without a board under him he just drops in again. hoist: how far he is out, 0 to 1. hopY: how high he hangs over the water (m)
-  const lifted=(r,dt,o,wind)=>{const pow=clamp(r.in.pow??.6),F=r.kd||r.released?0:min(2.6,pullOf(wind,r.size,pow))*bite(pow)*mix(.35,1,sst(.2,.55,pow)),T=min(2,F*max(0,cos(r.ka))*(.38+.62*(r.dash||0)+.22*min(1,abs(r.kr)/1.3))),up=r.hopY||0,air=up>0;
+  const lifted=(r,dt,o,wind)=>{const pow=clamp(r.in.pow??.6),F=r.kd||r.released?0:min(2.6,pullOf(wind,r.size,pow))*trimmed(r)*bite(pow)*mix(.35,1,sst(.2,.55,pow)),T=min(2,F*max(0,cos(r.ka))*(.38+.62*(r.dash||0)+.22*min(1,abs(r.kr)/1.3))),up=r.hopY||0,air=up>0;
     r.hoist=(r.hoist||0)+(clamp((T-.38)/.3)-(r.hoist||0))*min(1,dt*(T>.38?3.2:4.5));
     // only with nothing on his feet: the board, across the pull, holds him down
     if(air||T>1&&r.hoist>.85&&r.lost){r.hopV=(r.hopV||0)+(T*Math.exp(-up*.16)-1)*9.8*dt;r.hopY=up+r.hopV*dt;if(!air)say(r,'lift');
@@ -108,7 +110,7 @@ export function createRules(t){
     // on the water the kite says where he goes; with the kite in the water, the bar says which end he pulls
     const want=r.kd?(abs(I.x)>.22?sign(I.x):0):abs(r.ka)>.2?sign(r.ka):0,lie=r.mode==='wipe'||r.kd||r.lp;if(!lie){place(r,o);if(r.mode==='load')o.steer=-r.side*.7;else if(r.force)o.steer=r.force*.6}
     // ---------- the kite's pull. With help the bar goes out by itself in a gust
-    let E=pullOf(wind,r.size,clamp(I.pow))*bite(clamp(I.pow));if(easy)E=min(E,max(1.3,.4*pullOf(wind,r.size,.6)));if(r.kd||r.released)E=0;r.E=E;r.age=(r.age||0)+dt;r.day=(r.day||wind)+(wind-(r.day||wind))*min(1,dt/min(40,.5+r.age*.6));
+    let E=pullOf(wind,r.size,clamp(I.pow))*bite(clamp(I.pow));if(easy)E=min(E,max(1.3,.4*pullOf(wind,r.size,.6)));E*=trimmed(r);if(r.kd||r.released)E=0;r.E=E;r.age=(r.age||0)+dt;r.day=(r.day||wind)+(wind-(r.day||wind))*min(1,dt/min(40,.5+r.age*.6));
     if(r.released&&!r.kd&&r.mode!=='air'&&r.mode!=='wipe')kiteDown(r,'release');
     r.lb+=(clamp(I.lean||0,-1,1)-r.lb)*min(1,dt*10);const plane=E>.3?1:.25,top=clamp(wind*1.2*sqrt(clamp(E,0,1.5)),0,13.5)*plane*(r.board?.speed||1);
     const high=mix(.06,.44,sst(1.5,6.2,vh))*sst(.25,.8,E),
@@ -119,7 +121,7 @@ export function createRules(t){
     // the weight on his feet: 0 on the front one with the board flat, .5 riding along, 1 on the back heel
     r.edg+=(sst(3,6,vh)*clamp(.5+.5*(r.force?0:clamp((I.y||0)*.6+r.lb,-1,1))-.5*r.bear)-r.edg)*min(1,dt*10);
     // too much bar for the wind holds the kite back until it stalls
-    r.stall=!r.kd&&r.mode!=='air'&&I.pow>.93&&pullOf(wind,r.size,.6)<.72?r.stall+dt:max(0,min(1.6,r.stall)-dt*1.5);if(r.stall>1&&!r.stalled){r.stalled=true;say(r,'stall')}if(!r.stall)r.stalled=false;
+    r.stall=!r.kd&&r.mode!=='air'&&I.pow>.93&&(I.trim||0)<.5&&pullOf(wind,r.size,.6)<.72?r.stall+dt:max(0,min(1.6,r.stall)-dt*1.5);if(r.stall>1&&!r.stalled){r.stalled=true;say(r,'stall')}if(!r.stall)r.stalled=false;
     // and if he still holds on, it falls back into the water. With help it does not come to that
     if(r.stall>1&&!easy&&I.pow>.93){if((r.fall=(r.fall||0)+dt)>4){r.fall=r.stall=0;kiteDown(r,'stall');E=r.E=0}}else r.fall=0;
     if(r.park===false&&!r.kd&&!(r.rise>0)&&abs(r.ka)>=1.555&&r.mode!=='wipe'){kiteDown(r,'flown');E=r.E=0}
@@ -151,7 +153,7 @@ export function createRules(t){
       // much pull, in a gust or with the bar right in: the edge slips and he slides down the wind, but he stays on the board. Only a kite far too big for the day throws him over it, and only without help:
       // first the warning, then three seconds and more to push the bar up
       if(E>1.7&&vh>4){const st=r.board?.stable||1;drift(r,min(3,(E-1.5)*2.6)/st,dt,to);o.lean+=.12;
-        if(!easy&&E>2&&pullOf(r.day,r.size,.6)>1.8)r.over+=dt*clamp(E-1.2,.5,1)*(1-.6*max(0,r.lb))/max(1,st);else r.over=max(0,r.over-dt*2);
+        if(!easy&&E>2&&pullOf(r.day,r.size,.6)*trimmed(r)>1.8)r.over+=dt*clamp(E-1.2,.5,1)*(1-.6*max(0,r.lb))/max(1,st);else r.over=max(0,r.over-dt*2);
         if(r.over>.5&&!r.warned){r.warned=true;say(r,'over')}if(r.over>4){r.warned=false;t.burst([r.X,0,r.Z],60,1.1,[r.vx,0,r.vz]);r.rx=2.6;wipe(r,'thrown',7);r.u*=.3;return o}}else{r.over=max(0,r.over-dt*2);if(!r.over)r.warned=false}
       let out=!t.pfit(r.X+sin(vel)*far,r.Z-cos(vel)*far)||!t.pfit(r.X+sin(vel)*far*.5,r.Z-cos(vel)*far*.5);
       if(easy&&out&&vh>1){let u=null;for(const c of[.25,.44,-.45,-.75]){const q=head(r.side,c);if(t.pfit(r.X+sin(q)*far,r.Z-cos(q)*far)&&t.pfit(r.X+sin(q)*far*2,r.Z-cos(q)*far*2)){u=c;break}}

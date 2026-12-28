@@ -1,9 +1,9 @@
 // The picture of the control bar: the one in his hands (world/player/bar.js) seen from where he looks, with the kite up the screen. The loop at the bottom, in his harness, is the safety release and a button of its own (index.html); the depower line runs up
-// from it through the middle of the bar, and from both ends the leaders with their floats go up to the kite. Nothing of it is stiff: the bar slides, tilts and swings after the hands as a thing with weight
+// from it through the middle of the bar to the cleat with the depower trim, and from both ends the leaders with their floats go up to the kite. Nothing of it is stiff: the bar slides, tilts and swings after the hands as a thing with weight
 // on lines, a little further than it should and back, and the lines point to where the kite is. `Swing` is the movement and knows nothing of the page. Test: node --test tests/handbar.test.mjs
 const {sin,cos,PI,min,max,abs}=Math,mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>max(a,min(b,v));
 /** sizes in pixels, the tilt in radians. half: from the middle of the bar to its end */
-export const SHAPE={half:92,travel:84,aside:64,tilt:.66,lean:46};
+export const SHAPE={half:92,travel:78,aside:64,tilt:.66,lean:46};
 export class Swing{
   constructor(){Object.assign(this,{s:.6,a:0,r:0,k:0,vs:0,va:0,vr:0,vk:0,t:0})}
   /** to: {sheet 0 out to 1 in, steer -1 to 1, aside -1 to 1, held: how many hands, kite: where it stands, -1 left to 1 right, pull 0 to 1.6, rough: how much the water shakes him, 0 to 1} */
@@ -23,20 +23,22 @@ const half=g=>{const x=v=>v*g,H=SHAPE.half;return`<rect x="${min(x(9),x(H-14))}"
 const PICTURE=`<defs><linearGradient id="hbGrip" x2="0" y2="1"><stop stop-color="#54585e"/><stop offset=".3" stop-color="${SOFT}"/><stop offset="1" stop-color="#0b0c0d"/></linearGradient>
  <linearGradient id="hbOrange" x2="0" y2="1"><stop stop-color="#ff9a5e"/><stop offset=".4" stop-color="${ORANGE}"/><stop offset="1" stop-color="#b43c08"/></linearGradient>
  <linearGradient id="hbFloat" x2="1" y2="0"><stop stop-color="#ff9a5e"/><stop offset=".5" stop-color="${ORANGE}"/><stop offset="1" stop-color="#b43c08"/></linearGradient>
- <linearGradient id="hbFade" gradientUnits="userSpaceOnUse" x1="0" y1="-74" x2="0" y2="-10"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
- <mask id="hbMask" maskUnits="userSpaceOnUse" x="-260" y="-80" width="520" height="280"><rect x="-260" y="-80" width="520" height="280" fill="url(#hbFade)"/></mask></defs>
+ <linearGradient id="hbFade" gradientUnits="userSpaceOnUse" x1="0" y1="-112" x2="0" y2="-52"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+ <mask id="hbMask" maskUnits="userSpaceOnUse" x="-260" y="-130" width="520" height="340"><rect x="-260" y="-130" width="520" height="340" fill="url(#hbFade)"/></mask></defs>
 <g fill="none" stroke-linecap="round" mask="url(#hbMask)"><path data-p="mid" stroke="${GREY}" stroke-width="3.4"/><path data-p="mid2" stroke="#d9dee2" stroke-width="1" stroke-dasharray="3 3"/><path data-p="left" stroke="${ORANGE}" stroke-width="2.2"/><path data-p="right" stroke="${ORANGE}" stroke-width="2.2"/>
- <g data-p="cleat" stroke="none"><rect x="-7" y="-13" width="14" height="26" rx="6" fill="${DARK}"/><rect x="-10" y="-3" width="20" height="5" rx="2.5" fill="${GREY}"/><rect x="8" y="4" width="6" height="17" rx="3" fill="${ORANGE}"/><rect x="8" y="10" width="6" height="3" fill="#fff"/></g>
+ <g data-p="cleat" stroke="none"><rect x="-7" y="-13" width="14" height="26" rx="6" fill="${DARK}"/><rect x="-10" y="-3" width="20" height="5" rx="2.5" fill="${GREY}"/><path data-p="tail" d="M8 4V12" fill="none" stroke="#c9ced2" stroke-width="2"/><g data-p="pull"><rect x="2" y="0" width="13" height="21" rx="6" fill="url(#hbOrange)"/><rect x="2" y="8" width="13" height="4" fill="#fff"/></g></g>
  ${['fl','fr'].map(k=>`<g data-p="${k}" stroke="none"><path d="M0-19C5-15 6-4 5 6C4 14 2 18 0 19C-2 18-4 14-5 6C-6-4-5-15 0-19Z" fill="url(#hbFloat)"/><path d="M-5.3 3H5.3V7H-5.3ZM-4.8 9.500H4.800V11H-4.800Z" fill="#fff"/></g>`).join('')}</g>
 <g data-p="bar">${half(-1)}${half(1)}<rect x="-15" y="-8.500" width="30" height="17" rx="7" fill="url(#hbGrip)"/><rect x="-5.500" y="-13" width="11" height="26" rx="4" fill="${DARK}"/><path d="M-5.500-10.500H5.500M-5.500 10.500H5.500" stroke="${GREY}" stroke-width="2.200"/><circle cx="-10.500" r="1.700" fill="${GREY}"/><circle cx="10.500" r="1.700" fill="${GREY}"/></g>`;
 /** draws into el, whose middle is the middle of the way of the bar. top: where the bar is when it is right out; travel: how far it comes down */
 export function handBar(el){const svg=document.createElementNS(NS,'svg'),swing=new Swing();svg.setAttribute('class','hand-bar');svg.setAttribute('aria-hidden','true');svg.innerHTML=PICTURE;el.appendChild(svg);
   const p={};for(const e of svg.querySelectorAll('[data-p]'))p[e.dataset.p]=e;const f=v=>v.toFixed(1),at=(e,x,y,a=0)=>e.setAttribute('transform',`translate(${f(x)} ${f(y)}) rotate(${f(a*57.3)})`);
-  return{swing,step(dt,to,{top=34,travel=SHAPE.travel,slack=0}={}){const q=swing.step(dt,to),H=SHAPE.half,y=top+travel*q.s,x=q.a*SHAPE.aside,a=q.r*SHAPE.tilt,foot=top+travel+34,far=q.k*SHAPE.lean,UP=-90;
+  const api={swing,step(dt,to,{top=34,travel=SHAPE.travel,slack=0,trim=0}={}){const q=swing.step(dt,to),H=SHAPE.half,y=top+travel*q.s,x=q.a*SHAPE.aside,a=q.r*SHAPE.tilt,foot=top+travel+34,far=q.k*SHAPE.lean,UP=-124;
     // the bar rides on the depower line, which it pushes to its side: the line bends there
     p.mid.setAttribute('d',`M0 ${f(foot)}L${f(x)} ${f(y)}L${f(x*.6+far)} ${UP}`);p.mid2.setAttribute('d',p.mid.getAttribute('d'));at(p.bar,x,y,a);
-    const t=clamp((y-(top-52))/(y-UP)),cx=mix(x,x*.6+far,t);at(p.cleat,cx,top-52,(x*.6+far-x)/(y-UP));
+    const high=top-74,t=clamp((y-high)/(y-UP)),cx=mix(x,x*.6+far,t);at(p.cleat,cx,high,(x*.6+far-x)/(y-UP));
+    // the trim: pulled down, the rope hangs further out of the cleat
+    const out=6+trim*20;p.tail.setAttribute('d',`M8 4V${f(out+3)}`);at(p.pull,0,out);api.cleat=[cx,high];
     for(const g of[-1,1]){const ex=x+cos(a)*H*g+sin(a)*18,ey=y+sin(a)*H*g-cos(a)*18,tx=x*.6+far+g*H*.60,
       // the end that is let out hangs a little loose
       loose=clamp(slack+max(0,-g*q.r)*.55)*20,mx=(ex+tx)/2+g*loose,my=(ey+UP)/2+loose*.5;p[g<0?'left':'right'].setAttribute('d',`M${f(ex)} ${f(ey)}Q${f(mx)} ${f(my)} ${f(tx)} ${UP}`);
-      const u=min(.6,34/(ey-UP)),i=1-u;at(p[g<0?'fl':'fr'],i*i*ex+2*i*u*mx+u*u*tx,i*i*ey+2*i*u*my+u*u*UP,Math.atan2(mx-ex,ey-my))}}}}
+      const u=min(.6,34/(ey-UP)),i=1-u;at(p[g<0?'fl':'fr'],i*i*ex+2*i*u*mx+u*u*tx,i*i*ey+2*i*u*my+u*u*UP,Math.atan2(mx-ex,ey-my))}}};return api}
