@@ -92,3 +92,4 @@
 .jet .session-progress{visibility:visible!important}#stage.jet[data-hud=none] .session-progress{visibility:hidden!important}
 #stage.jet #toast{left:50%;right:auto;top:calc(max(14px,var(--st)) + 132px);bottom:auto;transform:translateX(-50%);text-align:center;width:max-content;max-width:88%}
 @container stage (max-width:700px){#stage.jet #toast{top:calc(max(14px,var(--st)) + 200px)}.jet #hud .status{top:calc(max(14px,var(--st)) + 118px)}}
+#cameraBtn{touch-action:none}

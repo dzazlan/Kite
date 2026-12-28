@@ -52,3 +52,5 @@
 .jet .ride-so-far,.jet #speedTop,#stage[data-hud=none] .ride-so-far{display:none}
 /* classic controls: under the bar its words, in place of the loop */
 #stage:not(.real) .hand-bar [data-p=loop],#stage:not(.real) .bar-hint{display:none}#stage:not(.real) .bar-label{position:absolute;left:14px;right:14px;bottom:4px}
+/* what only shows something, and the gaps between buttons, let the hand through to the bar */
+#hud .telemetry *,#hud .top-actions,#hud #lens,.left-control,.right-control{pointer-events:none}

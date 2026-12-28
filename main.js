@@ -39,7 +39,9 @@ try{
   const lenses=(store.get('zoom',null)||[]).concat(Array(12).fill(1)).slice(0,12).map(z=>new Lens(z)),lens=()=>lenses[G.cam+(G.ski?6:0)];   // zoom and look, for every camera its own
   const grips=new Grips({rest:.5}),real=()=>S.controls==='bar';
   const bar=new KiteBarInput({initialSheet:.6,onAction:a=>act(a),onChange:s=>drawBar(s)}).attach($('barControl'));bar.setEnabled(false);
-  const hand=handBar($('barControl')),middle=()=>$('barControl').offsetLeft+$('barControl').offsetParent.offsetLeft;
+  const hand=handBar($('barControl')),
+    // where the hands' two ends meet: the middle of the bar on the screen, and in the rider's view, where that one is hidden, the middle of the picture, as the bar in his hands
+    middle=()=>{const b=$('barControl'),o=b.offsetParent;return o?b.offsetLeft+o.offsetLeft:$('stage').clientWidth/2};
   function drawBar(s){if(real())s=grips;const b=$('barControl'),p=Math.round(s.sheet*100);if(real()&&p===b.shown)return;b.shown=p;$('powerValue').textContent=p+'%';b.setAttribute('aria-valuenow',p)}
   // ---------- messages
   const pop=(big,small='',secs=1.6)=>{const p=$('pop');p.children[0].textContent=big;p.children[1].textContent=small;p.hidden=false;p.style.animation='none';p.offsetWidth;p.style.animation='';G.pop=secs};
@@ -92,7 +94,7 @@ try{
       if(!Object.values(LAGOONS).includes(at)){at=world.water(at.X,at.Z);if(!at){LOADING.done();S.spot='auto';show('spot');tell();go('menu');spotsAgain();return toast('No lagoon to ride in there. Tap another place',3)}own={X:at.X,Z:at.Z,h:day.from+Math.PI/2};world.look(Object.assign(eye,at));await world.arrive()}
       G.me=await kites.ride(at.X,at.Z,{easy:lesson||!!+S.easy,...own&&{spot:own}});G.me.size=lesson?kiteFor(day.knots*.92):sizeNow();G.me.lose=lesson||!!+S.lose;G.me.line=+S.line;G.me.park=lesson||!!+S.park;G.me.board=boardOf(lesson?'':S.board);G.lesson=lesson?new Lesson(store.get('lesson',0)):null;G.lesson?.begin(G.me);if(lesson&&G.cam>2){G.cam=2;drone()}const buoys=course?layCourse(G.me.X,G.me.Z,day.from,world.rideable):null;G.course=buoys&&createCourse(buoys);world.buoys.set(buoys);
       Object.assign(G,keep?{}:{pts:0,high:0,fast:0,time:0,dist:0,trail:[]},{side:1,up:0,lee:1,mean:day.ms,gust:0,note:'',noteFor:0,fresh:true});for(const l of lenses)l.yaw=l.pitch=0;bar.reset({sheet:.6});grips.cancel();Object.assign(grips,{sheet:.5,held:false});G.hint=0;release(false);go('ride');LOADING.done();
-      if(!lesson)toast(said||(course&&!buoys?'This lagoon is too small for buoys. Free ride instead':course?'Pass the red buoy, then the next':real()?'Hold the bar: two thumbs, lower half\nPull the right one down to fly right':'Drag the bar to one side: the kite flies there\nLet go: it stays there and pulls you along'),4)}
+      if(!lesson)toast(said||(course&&!buoys?'This lagoon is too small for buoys. Free ride instead':course?'Pass the red buoy, then the next':real()?'Hold the bar: two thumbs, anywhere\nPull the right one down to fly right':'Drag the bar to one side: the kite flies there\nLet go: it stays there and pulls you along'),4)}
     catch(e){console.warn('Kite',e);LOADING.fail('The kite could not be loaded. Check your connection.')}};
   // ---------- the jet ski: the whole atoll to explore (ski.js, islands.js). It takes the place of the kite until one goes home
   const finds=createFinds(findIslands(world.chart()),store.get('islands',[])),KNOWN=[['Funadhoo',-26700,-217500],['Farukolhu',-26700,-219900],['Vagaru',-36152,-209600],['Sirru Fen Fushi',-57500,-231300]].map(([n,X,Z])=>[n,finds.list.reduce((a,q)=>Math.hypot(q.X-X,q.Z-Z)<Math.hypot(a.X-X,a.Z-Z)?q:a)]);
@@ -131,14 +133,14 @@ try{
   // ---------- buttons. What the bar asks for by key comes here too
   const release=on=>{rules.release(G.me,on);const b=$('releaseBtn');b.classList.toggle('active',on);b.querySelector('span').textContent=on?'CONNECT':'RELEASE'};
   const NAMES=['Rider\'s view','Camera: side','Camera: behind','Camera: above','Drone','Camera: close'];
-  // zoom and look about: two fingers on the upper part of the picture, or the buttons under the map, which show for a while when a camera is chosen or turned
+  // zoom and look about: the camera button held and dragged, and the buttons under the map, which show for a while when a camera is chosen or turned
   const glass=()=>{G.lens=5;$('lens').hidden=false;$('lensBack').disabled=!lens().moved},zoomBy=k=>{lens().pinch(1,k);store.set('zoom',lenses.map(l=>l.zoom));glass()},centre=()=>{lens().reset();store.set('zoom',lenses.map(l=>l.zoom));glass()};
   $('nearer').onclick=()=>zoomBy(1.25);$('farther').onclick=()=>zoomBy(.8);$('lensBack').onclick=centre;view.addEventListener('wheel',e=>{if(mode==='ride'){e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))}},{passive:false});
   function act(a){if(a==='pause'){$('panelShade').hidden?mode==='ride'?panel('pausePanel'):mode==='fly'?home():mode==='menu'&&menu.back():close();return}
-    if(mode!=='ride')return;if(a==='camera'){G.cam=(G.cam+1)%6;G.fresh=true;store.set('view',G.cam);G.fly=0;drone();glass();toast(NAMES[G.cam])}else if(a==='release'&&G.me){const on=!G.me.released;release(on);toast(on?'Kite released':'Kite connected. Hold the bar to one side',2.4)}}
+    if(mode!=='ride')return;if(a==='camera'){G.cam=(G.cam+1)%6;G.fresh=true;store.set('view',G.cam);G.fly=0;drone();glass();toast(NAMES[G.cam]+(seen.look?'':'\nHold this button and drag to look around'),seen.look?1.2:3);if(!seen.look){seen.look=1;store.set('seen',seen)}}else if(a==='release'&&G.me){const on=!G.me.released;release(on);toast(on?'Kite released':'Kite connected. Hold the bar to one side',2.4)}}
   // board gone: one tap and it is on his feet again, the kite overhead. Not in the lesson's step that teaches the way back to it
   const refit=()=>{const m=G.me;if(mode!=='ride'||!m?.lost||$('boardBtn').hidden)return;release(false);rules.reset(m);grips.cancel();G.fresh=true};$('boardBtn').onclick=refit;
-  $('cameraBtn').onclick=()=>act('camera');// the safety release, as on a real bar: pushed and swiped up it opens; a tap only says how. A tap hooks the kite in again
+  // the safety release, as on a real bar: pushed and swiped up it opens; a tap only says how. A tap hooks the kite in again
   {const b=$('releaseBtn'),WAY=46;let from=null,did=false;const up=v=>{b.style.setProperty('--up',v);b.classList.toggle('holding',v>0)},stop=()=>{from=null;b.classList.remove('pushed');up(0)};
     b.addEventListener('pointerdown',e=>{did=false;if(!G.me||G.me.released)return;from=[e.pointerId,spot(e)[1]];b.setPointerCapture(e.pointerId);b.classList.add('pushed')});
     b.addEventListener('pointermove',e=>{if(from?.[0]!==e.pointerId)return;const v=clamp((from[1]-spot(e)[1])/WAY,0,1);up(v);if(v===1){stop();did=true;act('release')}});
@@ -154,18 +156,20 @@ try{
   addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
   // ---------- a finger on the picture: looks about, and in the free flight two fingers fly
   const fingers=new Map();
-  // with the real bar: the lower part of the picture is for the hands on the bar, the upper part for the board's edge and for looking about, and in the air for tricks
-  const spot=e=>{const p=within(view,e);return[p.x*view.clientWidth,p.y*view.clientHeight,p.y]},sky=new Map(),holds=()=>mode==='ride'&&(real()||!!G.ski);
-  // two fingers up there, or put down together with one of them up there, zoom. In the classic controls the whole picture is for looking, but for the rider's view, where the lower part is the bar
-  const looks=f=>!!G.ski||!(real()||kites.inside)||f<(scr.upright?.42:.36),gap=()=>{const[a,b]=[...sky.values()];return Math.hypot(a.x1-b.x1,a.y1-b.y1)};let first=null;
-  view.addEventListener('pointerdown',e=>{if(mode!=='ride'||e.pointerType==='mouse'&&e.button)return;const[x,y,f]=spot(e),now=performance.now(),mate=first&&now-first.t<140&&first.id!==e.pointerId?first:null,up=looks(f)||mate?.up&&sky.size===1;first={id:e.pointerId,t:now,up,x,y};
-    if(up&&mate&&!mate.up&&grips.on.has(mate.id)){grips.cancel();sky.set(mate.id,{x:mate.x,y:mate.y,x1:mate.x,y1:mate.y,t:now})}
-    if(up){sky.set(e.pointerId,{x,y,x1:x,y1:y,t:now,air:real()&&G.me?.mode==='air'});if(sky.size===2)for(const s of sky.values())s.done=s.two=true}else if(real()&&G.me&&!G.me.released)grips.down(e.pointerId,x,y,middle()*2)});
+  // with the real bar the whole picture is for the hands on the bar: whatever is left of its middle is the left end, the rest the right one. Looking about is on the camera button. A quick tap in the air is a grab
+  const spot=e=>{const p=within(view,e);return[p.x*view.clientWidth,p.y*view.clientHeight,p.y]},sky=new Map(),taps=new Map(),holds=()=>mode==='ride'&&(real()||!!G.ski);
+  // in the classic controls and on the jet ski the picture is for looking, two fingers zoom; but in the rider's view the lower part is the bar
+  const looks=f=>!!G.ski||!real()&&(!kites.inside||f<(scr.upright?.42:.36)),gap=()=>{const[a,b]=[...sky.values()];return Math.hypot(a.x1-b.x1,a.y1-b.y1)};
+  view.addEventListener('pointerdown',e=>{if(mode!=='ride'||e.pointerType==='mouse'&&e.button)return;const[x,y,f]=spot(e);
+    if(looks(f))sky.set(e.pointerId,{x,y,x1:x,y1:y});else if(real()&&G.me&&!G.me.released){taps.set(e.pointerId,{x,y,t:performance.now()});grips.down(e.pointerId,x,y,middle()*2)}});
   view.addEventListener('pointermove',e=>{if(mode!=='ride')return;const[x,y]=spot(e);if(real())grips.move(e.pointerId,x,y);const s=sky.get(e.pointerId);if(!s)return;const was=sky.size===2?gap():0,dx=x-s.x1,dy=y-s.y1;s.x1=x;s.y1=y;
-    if(sky.size===2){const now=gap();if(was>20&&now>20)lens().pinch(was,now);lens().turn(dx/2,dy/2);glass()}
-    else if(!s.air||G.cam===4){if(Math.hypot(x-s.x,y-s.y)>6||s.two||s.on){s.on=true;lens().turn(dx,dy);glass()}}
-    else if(!s.done&&!s.holds&&Math.hypot(x-s.x,y-s.y)>38){s.done=true;const a=x-s.x,b=y-s.y;trick(Math.abs(a)>Math.abs(b)?'spin':b<0?'back':'front')}});
-  view.addEventListener('pointerup',e=>{grips.up(e.pointerId);const s=sky.get(e.pointerId);sky.delete(e.pointerId);if(s?.two)store.set('zoom',lenses.map(l=>l.zoom));if(s?.air&&!s.done&&!s.holds&&holds()&&performance.now()-s.t<350)trick('grab')});
+    if(sky.size===2){const now=gap();if(was>20&&now>20)lens().pinch(was,now);lens().turn(dx/2,dy/2);s.two=true;glass()}else if(Math.hypot(x-s.x,y-s.y)>6||s.two||s.on){s.on=true;lens().turn(dx,dy);glass()}});
+  view.addEventListener('pointerup',e=>{const[x,y]=spot(e),q=taps.get(e.pointerId),s=sky.get(e.pointerId);grips.up(e.pointerId);sky.delete(e.pointerId);taps.delete(e.pointerId);if(s?.two)store.set('zoom',lenses.map(l=>l.zoom));
+    if(q&&G.me?.mode==='air'&&performance.now()-q.t<220&&Math.hypot(x-q.x,y-q.y)<10&&rules.left(G.me)>.7)trick('grab')});
+  // the camera button: a tap takes the next camera, held and dragged it looks about
+  {const b=$('cameraBtn');let at=null,did=false;b.addEventListener('pointerdown',e=>{if(mode!=='ride')return;b.setPointerCapture(e.pointerId);did=false;at={id:e.pointerId,x:e.clientX,y:e.clientY}});
+    b.addEventListener('pointermove',e=>{if(at?.id!==e.pointerId)return;const[dx,dy]=turned(e.clientX-at.x,e.clientY-at.y);if(!did&&Math.hypot(dx,dy)<9)return;did=G.looking=true;at.x=e.clientX;at.y=e.clientY;lens().turn(dx*1.4,dy*1.4);glass()});
+    for(const n of['pointerup','pointercancel'])b.addEventListener(n,()=>{at=null;G.looking=false});b.onclick=()=>{if(did)did=false;else act('camera')}}
   // the board's stick: down leans back over the heels, up stands on a flat board, sideways turns the board. It counts from where the thumb came down, so one need not look. The other hand has the bar in
   // the middle meanwhile. In the air it turns his body for as long as it is pushed
   {const p=$('stick'),FULL=34,soft=v=>Math.sign(v)*Math.max(0,Math.abs(v)-.1)/.9;let at=null;
@@ -174,7 +178,7 @@ try{
       G.stick.x=soft(x);G.stick.y=soft(y);show()};
     p.addEventListener('pointerdown',e=>{if(!holds()||at)return;e.preventDefault();p.setPointerCapture(e.pointerId);at={id:e.pointerId,x:e.clientX,y:e.clientY};p.classList.add('on');if(G.me)grips.middle()});
     p.addEventListener('pointermove',e=>{if(at?.id===e.pointerId)to(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])p.addEventListener(n,e=>{if(at?.id===e.pointerId)off()})}
-  const taken=()=>{grips.cancel();sky.clear()};view.addEventListener('pointercancel',taken);addEventListener('blur',taken);screen.orientation?.addEventListener?.('change',taken);
+  const taken=()=>{grips.cancel();sky.clear();taps.clear()};view.addEventListener('pointercancel',taken);addEventListener('blur',taken);screen.orientation?.addEventListener?.('change',taken);
   view.addEventListener('pointerdown',e=>{fingers.set(e.pointerId,[e.clientX,e.clientY,e.clientX,e.clientY]);view.setPointerCapture(e.pointerId);if(mode==='ride'&&G.me&&kites.inside&&!real()&&!sky.has(e.pointerId))bar.grab(e.pointerId)});
   view.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;const[dx,dy]=turned(e.clientX-f[0],e.clientY-f[1]);fingers.set(e.pointerId,[e.clientX,e.clientY,f[2],f[3]]);
     if(holds()||sky.has(e.pointerId))return;
@@ -197,9 +201,8 @@ try{
       // help keeps the edge in, so that he does not lose ground; in the water it leans towards the board
       const push=G.stick,lean=bar.keys.has('shift')?1:bar.keys.has('f')?-1:push.y;m.in.lean=lean;if(Math.abs(y)<.05)y=push.x*m.side||(lean?0:m.easy&&!m.school?m.lost?clamp(-((m.lost.X-m.X)*Math.sin(kites.wind[0])-(m.lost.Z-m.Z)*Math.cos(kites.wind[0]))/6,-.6,1):m.speed>4&&grips.steer*m.side<.3?.15:0:0);drawBar();teach(m)}
     Object.assign(m.in,{x,y,pow,jump:b.jump,real:real(),off:real()?grips.off:null,aside:real()?grips.aside+grips.steer*.4:b.steer*.4});
-    // in the air the push of the board's stick turns the body, once the stick has been in the middle (rider.js, turning). A finger held on the upper part holds the board
-    if(real()&&m.mode==='air')for(const s of sky.values())if(s.air&&!s.done&&!s.two&&!s.on&&performance.now()-s.t>260){s.done=s.holds=true;trick('grab')}
-    {const p=G.stick,push=Math.hypot(p.x,p.y);if(m.mode!=='air')G.armed=false;else if(push<.35)G.armed=true;const k=real()&&G.armed?1:0;m.in.roll=-p.y*k;m.in.spin=p.x*k;if(m.mode==='air'&&m.grabT>0&&[...sky.values()].some(s=>s.air&&s.holds))m.grabT=Math.max(m.grabT,.12)}
+    // in the air the push of the board's stick turns the body, once the stick has been in the middle (rider.js, turning).
+    {const p=G.stick,push=Math.hypot(p.x,p.y);if(m.mode!=='air')G.armed=false;else if(push<.35)G.armed=true;const k=real()&&G.armed?1:0;m.in.roll=-p.y*k;m.in.spin=p.x*k;}
     if(!kites.inside){const lies=m.kd||m.released,r=real();hand.step(dt,{sheet:r?grips.sheet:b.sheet,steer:m.released?0:x,aside:r?grips.aside:0,held:r?grips.count:b.steer?1:0,kite:lies?0:Math.sin(m.ka||0),pull:lies?0:m.E||0,rough:clamp((m.speed||0)/10)},r?{top:22,slack:lies?1:0}:{top:44,travel:30,slack:lies?1:0})}
     for(const e of m.ev.splice(0)){
       if(e.k==='kitehit')sound.splash(1.6);else if(e.k==='plop')sound.splash(e.sink*.9);else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
@@ -221,7 +224,7 @@ try{
   const eyes=()=>{const was=kites.inside;kites.inside=G.cam===0&&!!(G.me||G.ski)?.eye&&mode!=='menu'&&mode!=='fly';if(was!==kites.inside)$('stage').classList.toggle('eyes',kites.inside)};
   // the kite, seen from outside: where it is now
   const kiteOf=m=>{const D=m.D||[0,1,0],L=m.line||22;return[m.X+D[0]*L,m.y+1.2+D[1]*L,m.Z+D[2]*L]},wide=()=>view.clientWidth/Math.max(1,view.clientHeight);
-  const camera=dt=>{if(G.ski)return chase(G.ski,dt);const m=G.me;if(!m)return;const l=lens();if(S.look==='back'&&!sky.size&&!fingers.size)l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;if(kites.inside)return inside(m,dt);eye.roll=eye.near=0;if(G.cam===4)return above(m,dt);
+  const camera=dt=>{if(G.ski)return chase(G.ski,dt);const m=G.me;if(!m)return;const l=lens();if(S.look==='back'&&!sky.size&&!G.looking&&(real()||!fingers.size))l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;if(kites.inside)return inside(m,dt);eye.roll=eye.near=0;if(G.cam===4)return above(m,dt);
     const q=k=>G.fresh?1:Math.min(1,dt*k),C=CAMS[['behind','side','behind','above','behind','close'][G.cam]];G.side+=(m.side-G.side)*q(1.5);G.look=G.side*(1-(G.low=(G.low||0)+((m.kd?.8:0)-(G.low||0))*q(1.2)));G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);
     stand(m,l,kites.wind[0]+G.look*C.turn,C.far+G.up*(G.cam===5?0:.12),C.el,q,C)};
   // turned and zoomed as the fingers asked, drawn back as far as the kite needs, and never under water. Looked round far, it is about the rider
@@ -235,7 +238,7 @@ try{
   const shot=t=>{const n=SHOTS.length,k=(t/8)%n,i=k|0,f=ease(k-i),a=SHOTS[i],b=SHOTS[(i+1)%n];return a.map((v,j)=>v+(b[j]-v)*f)};
   const above=(m,dt)=>{const q=k=>G.fresh?1:1-Math.exp(-dt*k);G.fly+=dt;const[d,h]=shot(G.fly);G.up+=(m.y-G.up)*q(2);stand(m,lens(),kites.wind[0]+Math.PI*.12+G.fly*.105,Math.hypot(d,h),Math.atan2(h,d),q)};
   // behind the jet ski: it follows the way it runs, a little late, and sees wider the faster it goes. The six cameras are the same as with the kite
-  const chase=(m,dt)=>{const l=lens(),q=k=>G.fresh?1:1-Math.exp(-dt*k),near=a=>Math.atan2(Math.sin(a),Math.cos(a)),tall=scr.upright;if(S.look==='back'&&!sky.size&&!fingers.size)l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;
+  const chase=(m,dt)=>{const l=lens(),q=k=>G.fresh?1:1-Math.exp(-dt*k),near=a=>Math.atan2(Math.sin(a),Math.cos(a)),tall=scr.upright;if(S.look==='back'&&!sky.size&&!G.looking&&(real()||!fingers.size))l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;
     G.back=G.fresh?m.h:G.back+near(m.h-G.back)*q(m.u<-.5?.6:2.6);const fast=clamp(m.speed/28,0,1);
     if(G.cam===0&&m.eye){const b=-.24;G.gaze=G.fresh?m.h:G.gaze+near(m.h+m.turn*.045-G.gaze)*q(22);const w=-Math.sin(m.roll)*1.15;eye.X=m.eye[0]+Math.sin(G.gaze)*b+Math.cos(G.gaze)*w;eye.Y=Math.max(m.eye[1]+.10,world.height(m.eye[0],m.eye[2])+.4);eye.Z=m.eye[2]-Math.cos(G.gaze)*b+Math.sin(G.gaze)*w;eye.yaw=G.gaze-l.yaw;G.nod+=((tall?-.38:-.35)+m.pitch*.45-G.nod)*q(6);eye.pitch=clamp(G.nod+l.pitch,-1.45,1.45);G.roll+=((calm?0:m.roll*.75)-G.roll)*q(6);eye.roll=G.roll;eye.near=.08;eye.fov=clamp(2*Math.atan(Math.tan((tall?44:37)/57.3)/l.zoom)*57.3,30,120);G.fresh=false;return}
     eye.roll=eye.near=0;const me=[m.X,m.y+1,m.Z],C=[0,{far:7.4,el:.10,turn:1.25},{far:7.2,el:.21,turn:0},{far:19,el:.62,turn:0},0,{far:4.7,el:.20,turn:.55}][G.cam];let far,el,head;
