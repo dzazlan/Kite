@@ -21,7 +21,13 @@
 .round-button.jump{background:var(--go);color:#210b03;border-color:#0000}.round-button.jump.wait{background:#ffb27a;border-color:#0000}
 .round-button.jump::before{background:conic-gradient(#fff calc(var(--ch)*360deg),#0000 0)}
 .round-button{background:#0a2536b8;border-color:#ffffff40}.trick{background:#0a2536c9;border-color:#ffffff33;border-radius:11px}
-.ride .left-control .round-button{width:54px;height:54px}.ride .left-control span{font-size:7px;letter-spacing:.4px}
+.ride .left-control .round-button{width:54px;height:54px;flex:none}.ride .left-control span{font-size:7px;letter-spacing:.4px}.ride .left-control{gap:12px}
+#boardBtn{background:#e8fffaee;color:#0b3a40;border-color:#fff}#boardBtn span{color:inherit}
+/* the release: a way to swipe shows while it is pushed, and the button goes up with the thumb */
+#releaseBtn{touch-action:none;z-index:2}#releaseBtn>:not(.pull){transform:translateY(calc(var(--up,0)*-46px))}
+#releaseBtn .pull{position:absolute;left:-1px;right:-1px;bottom:-1px;top:-47px;border-radius:30px;background:#43292cd9 linear-gradient(#e23d2b,#e23d2b) bottom/100% calc(54% + var(--up,0)*46%) no-repeat;border:1px solid #ffb3a8;z-index:-1;opacity:0;pointer-events:none}
+#releaseBtn .pull::before{content:"";position:absolute;left:50%;top:13px;width:12px;height:12px;margin-left:-6px;border:solid #fff;border-width:3px 0 0 3px;transform:rotate(45deg);opacity:calc(1 - var(--up,0))}
+#releaseBtn.pushed{color:#fff;isolation:isolate;border-color:#0000;background:none;backdrop-filter:none}#releaseBtn.pushed .pull{opacity:1}
 @container stage (max-width:700px){#hud .telemetry{left:max(16px,var(--sl))}#hud .speed strong{font-size:48px}#hud .status{top:calc(max(14px,var(--st)) + 66px)}#pop{top:23%}}
 @container stage (max-height:570px) and (orientation:landscape){.ride .map-wrap{width:78px;height:78px}#hud .speed strong{font-size:44px}}
 /* the rider's view: the bar is in his hands, so none on the screen */
@@ -33,7 +39,6 @@
 .real #jumpBtn,.real #edgeBtn,.real .bar-label,.real .bar-hint{display:none}.real #barControl{pointer-events:none;border:0;height:150px}.real .bar-joystick{height:20px}
 .real .left-control{opacity:.72}
 #stage[data-hud=few] .session-progress,#stage[data-hud=none] .map-wrap,#stage[data-hud=none] .telemetry,#stage[data-hud=none] #status{visibility:hidden}#stage[data-hud=none] .top-actions{opacity:.35}
-#releaseBtn.holding{background:#e23d2b;transition:background .5s linear}
 #boardMark{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;pointer-events:none;text-shadow:0 1px 6px #03202e}#boardMark i{width:38px;height:16px;border:3px solid #ffd76b;border-radius:50%;animation:ring 1.4s ease-out infinite}#boardMark b{font-size:14px;white-space:nowrap}
 #boardMark[data-to=left] i,#boardMark[data-to=right] i{width:14px;height:14px;border-width:0 0 4px 4px;border-radius:0;transform:rotate(45deg);animation:none}#boardMark[data-to=right] i{transform:rotate(-135deg)}
 @keyframes ring{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.35);opacity:.25}}
@@ -53,7 +58,7 @@
 .real #barControl{height:170px}
 /* the dial: map, kite and pull in one, drawn by map.js */
 #hud .map-wrap{width:166px;height:166px;background:none;box-shadow:none;backdrop-filter:none;border:0;border-radius:50%}
-@container stage (max-width:700px){#hud .status{white-space:nowrap;left:max(16px,var(--sl));top:calc(max(14px,var(--st)) + 86px);transform:none}#hud .map-wrap{width:146px;height:146px;right:4px;top:calc(max(14px,var(--st)) + 48px)}#stage.real #toast{top:calc(max(14px,var(--st)) + 190px)}}
+@container stage (max-width:700px){#hud .status{white-space:nowrap;left:max(16px,var(--sl));top:calc(max(14px,var(--st)) + 104px);transform:none}#hud .map-wrap{width:146px;height:146px;right:4px;top:calc(max(14px,var(--st)) + 48px)}#stage.real #toast{top:calc(max(14px,var(--st)) + 190px)}}
 @container stage (max-height:570px) and (orientation:landscape){#hud .map-wrap{width:128px;height:128px}#stick{width:84px;height:84px}}
 /* only the bar itself on the screen, and a map one sees the water through */
 .real .bar-lines,.real .bar-guide{display:none}.real .bar-joystick{opacity:.86;box-shadow:0 3px 9px #0012194d}

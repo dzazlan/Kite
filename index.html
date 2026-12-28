@@ -100,7 +100,7 @@
   </section>
 
   <div class="ride-controls riding">
-    <div class="left-control"><button id="releaseBtn" title="Safety release (R)" class="round-button release" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l3 6-7 10L5 10zM8 10h8"/></svg><span>RELEASE</span></button></div>
+    <div class="left-control"><button id="boardBtn" title="Board back on your feet (B)" class="round-button" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg><span>RESET</span></button><button id="releaseBtn" title="Safety release: push and swipe up (R)" class="round-button release" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l3 6-7 10L5 10zM8 10h8"/></svg><span>RELEASE</span><i class="pull" aria-hidden="true"></i></button></div>
     <div id="barControl" aria-label="Kite bar: drag left or right to steer, down for more power, up for less" role="slider" aria-valuemin="0" aria-valuemax="100" tabindex="0">
       <div class="bar-label"><span>DEPOWER</span><span id="powerValue">60%</span><span>POWER</span></div>
       <div class="bar-guide"><span></span><span></span><span></span></div><div class="bar-lines"><i></i><i></i><i></i><i></i></div>
@@ -163,11 +163,11 @@
       <div class="guide-row"><kbd>KITE LOOP</kbd><p>High in the air hold the bar hard the way you ride: the kite goes right round. It pulls hard and needs height.</p></div>
       <div class="guide-row"><kbd>WATER START</kbd><p>You float with your knees tucked. Fly the kite to one side: you stand up over your heels, run on a flat board, then the heel edge takes hold.</p></div>
       <div class="guide-row"><kbd>DOWNWIND</kbd><p>Keep the bar pulled hard the way you ride: the kite dives low and takes you off downwind. Straighten the bar and you ride across the wind again.</p></div>
-      <div class="guide-row"><kbd>LOST BOARD</kbd><p>The ring shows where it floats. The board drifts slower than you, so it lies up the wind. Kite to 10 or 2 and hold it still, stick down: your free arm goes out ahead and you cut up the wind. Go past the board, bring the kite over your head to the other side, and come back to it. A card tells you each step.</p></div>
+      <div class="guide-row"><kbd>LOST BOARD</kbd><p>The ring shows where it floats. The board drifts slower than you, so it lies up the wind. Kite to 10 or 2 and hold it still, stick down: your free arm goes out ahead and you cut up the wind. Go past the board, bring the kite over your head to the other side, and come back to it. A card tells you each step. Or tap RESET: the board is back on your feet at once and the kite flies. Key: B.</p></div>
       <div class="guide-row"><kbd>KITE DOWN</kbd><p>Pull one end and hold it: the kite goes to that side, along the water, until it stands on its tip at the edge of the wind. Now pull the other end, the one of the upper tip: it climbs.</p></div>
       <div class="guide-row"><kbd>TURN ROUND</kbd><p>Push the stick all the way down the wind and hold it: the board carves round at speed and the kite flies over by itself. You ride on turned round, on your toes. Let the stick go and the board swings back under you.</p></div>
       <div class="guide-row"><kbd>CLASSIC</kbd><p>In the settings you can have the buttons back: JUMP, UPWIND and one for each trick, and one finger on the bar.</p></div>
-      <div class="guide-row"><kbd>RELEASE</kbd><p>Hold it half a second: it lets the kite fall and ends the pull. Letting go of the bar does not do that. Press again to connect it, then hold the bar to one side to get it out of the water. Key: R.</p></div>
+      <div class="guide-row"><kbd>RELEASE</kbd><p>Push it and swipe up: it lets the kite fall and ends the pull. Letting go of the bar does not do that. Tap it to connect the kite again, then hold the bar to one side to get it out of the water. Key: R.</p></div>
       <div class="guide-row"><kbd>CAMERA</kbd><p>Through your own eyes, from the side, from behind, from above, or from a drone that circles you and shows the islands. One finger on the upper part of the picture turns it, two fingers zoom in and out, and so do the buttons under the map. The last one brings the camera back to normal. Each camera keeps its own zoom. Keys: C, + and -, 0. For the scenery alone take Fly around in the main menu.</p></div>
     </section>
     <section class="panel" id="creditsPanel" aria-modal="true" role="dialog" aria-labelledby="creditsTitle" hidden>

@@ -96,7 +96,7 @@ export function createRules(t){
     // on the water the kite says where he goes; with the kite in the water, the bar says which end he pulls
     const want=r.kd?(abs(I.x)>.22?sign(I.x):0):abs(r.ka)>.2?sign(r.ka):0,lie=r.mode==='wipe'||r.kd||r.lp;if(!lie){place(r,o);if(r.mode==='load')o.steer=-r.side*.7;else if(r.force)o.steer=r.force*.6}
     // ---------- the kite's pull. With help the bar goes out by itself in a gust
-    let E=pullOf(wind,r.size,clamp(I.pow));if(easy)E=min(E,max(1.3,.4*pullOf(wind,r.size,.6)));if(r.kd||r.released)E=0;r.E=E;
+    let E=pullOf(wind,r.size,clamp(I.pow));if(easy)E=min(E,max(1.3,.4*pullOf(wind,r.size,.6)));if(r.kd||r.released)E=0;r.E=E;r.age=(r.age||0)+dt;r.day=(r.day||wind)+(wind-(r.day||wind))*min(1,dt/min(40,.5+r.age*.6));
     if(r.released&&!r.kd&&r.mode!=='air'&&r.mode!=='wipe')kiteDown(r,'release');
     r.lb+=(clamp(I.lean||0,-1,1)-r.lb)*min(1,dt*10);const plane=E>.3?1:.25,top=clamp(wind*1.2*sqrt(clamp(E,0,1.5)),0,13.5)*plane*(r.board?.speed||1);
     const high=mix(.06,.44,sst(1.5,6.2,vh))*sst(.25,.8,E),
@@ -132,8 +132,11 @@ export function createRules(t){
       r.stage=vh<6.2&&r.t<2.5?'flat':'edge';o.edge=mix(.03,.62,r.edg);o.lean+=.30*(r.edg-.45)+.22*max(0,r.lb);o.hp+=-.07*(1-sst(3,6,vh))+.045*r.ten-(r.sent?.17:0);
       o.ut=go?r.side*top*(1+.14*sst(.4,0,r.edg))*(load?.92:.35+.65*max(sst(.15,.6,abs(r.ka)),-.8*min(0,f)))*(1+.20*r.dash)*(1+.24*max(0,r.lb))*(1-.72*max(0,f)-.20*max(0,-f)):r.side*vh*.3;o.acc=go?mix(.45,1.05,clamp(E))*(1+.9*r.dash)*(1+.3*sst(.4,.1,r.edg)+.8*max(0,r.lb)):.55;o.lean+=.12*(clamp(E,.4,1.6)-1)+.16*r.dash;
       if(E<.45&&go){r.weak=(r.weak||0)+dt;if(r.weak>2.5){r.weak=-12;say(r,'weak')}}else r.weak=min(0,r.weak||0);
-      // too much pull: the edge slips, then it throws him over the board
-      if(E>1.7&&vh>4){r.over+=dt*(E-1.2)*(1-.6*max(0,r.lb))/(r.board?.stable||1);drift(r,(E-1.5)*2.6/(r.board?.stable||1),dt,to);o.lean+=.12;if(r.over>.5&&!r.warned){r.warned=true;say(r,'over')}if(r.over>2.6){r.warned=false;t.burst([r.X,0,r.Z],60,1.1,[r.vx,0,r.vz]);r.rx=2.6;wipe(r,'thrown',7);r.u*=.3;return o}}else{r.over=max(0,r.over-dt);if(!r.over)r.warned=false}
+      // much pull, in a gust or with the bar right in: the edge slips and he slides down the wind, but he stays on the board. Only a kite far too big for the day throws him over it, and only without help:
+      // first the warning, then three seconds and more to push the bar up
+      if(E>1.7&&vh>4){const st=r.board?.stable||1;drift(r,min(3,(E-1.5)*2.6)/st,dt,to);o.lean+=.12;
+        if(!easy&&E>2&&pullOf(r.day,r.size,.6)>1.8)r.over+=dt*clamp(E-1.2,.5,1)*(1-.6*max(0,r.lb))/max(1,st);else r.over=max(0,r.over-dt*2);
+        if(r.over>.5&&!r.warned){r.warned=true;say(r,'over')}if(r.over>4){r.warned=false;t.burst([r.X,0,r.Z],60,1.1,[r.vx,0,r.vz]);r.rx=2.6;wipe(r,'thrown',7);r.u*=.3;return o}}else{r.over=max(0,r.over-dt*2);if(!r.over)r.warned=false}
       let out=!t.pfit(r.X+sin(vel)*far,r.Z-cos(vel)*far)||!t.pfit(r.X+sin(vel)*far*.5,r.Z-cos(vel)*far*.5);
       if(easy&&out&&vh>1){let u=null;for(const c of[.25,.44,-.45,-.75]){const q=head(r.side,c);if(t.pfit(r.X+sin(q)*far,r.Z-cos(q)*far)&&t.pfit(r.X+sin(q)*far*2,r.Z-cos(q)*far*2)){u=c;break}}
         if(u!==null&&r.t>.4)r.offT=offFor(r.side,u);else{r.force=-r.side;r.up=0;for(const c of[0,.25,-.3,.44,-.6]){const q=head(-r.side,c);if(t.pfit(r.X+sin(q)*30,r.Z-cos(q)*30)){r.up=c;break}}r.hold=4.5;say(r,'edge')}}
@@ -215,4 +218,6 @@ export function createRules(t){
     r.done.push(k);say(r,'trick',{t:k,name:T.name});return true}
   /** the safety release: flags the kite, which then falls. Connected again it lies in the water until the bar is held to one side */
   function release(r,on){fresh(r);r.released=on;if(!on&&r.kd)r.kd=.001;return on}
-  return{pilot,touch,trick,left,release,layBoard,room:(X,Z)=>t.pfit(X,Z)}}
+  /** the board is gone and he wants to go on: it is back on his feet where he floats, and the kite flies overhead */
+  function reset(r){fresh(r);r.lost=null;r.released=false;r.boat=false;r.kd=r.kdp=0;r.low=undefined;r.lineTo=0;r.kv=0;r.rx=r.ry=0;r.drop=false;hang(r,0);r.mode='sit';r.t=0;r.u=0;r.dx=r.dz=0;r.over=0;r.warned=false;r.calm=-2;say(r,'boardback')}
+  return{pilot,touch,trick,left,release,reset,layBoard,room:(X,Z)=>t.pfit(X,Z)}}
