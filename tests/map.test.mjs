@@ -1,7 +1,7 @@
 // The round map: the shade over the calm water behind an island
 import test from 'node:test';import assert from 'node:assert/strict';import {createMaps,shadeOf} from '../map.js';import {shelter} from '../wind.js';
 const DEG=Math.PI/180;
-test('open wind has no shade, the calm behind an island a faint one, never more',()=>{assert.equal(shadeOf(1),0);assert.equal(shadeOf(.95),0);assert.ok(shadeOf(.8)>.03);assert.ok(shadeOf(.6)>shadeOf(.8));assert.ok(shadeOf(0)<=.34)});
+test('open wind has no shade, the calm behind an island a faint one, never more',()=>{assert.equal(shadeOf(1),0);assert.equal(shadeOf(.95),0);assert.ok(shadeOf(.8)>.03);assert.ok(shadeOf(.6)>shadeOf(.8));assert.ok(shadeOf(0)<=.52)});
 // an island 200 m across in the middle, with trees; the map's own pictures are kept as they are drawn
 const draw=from=>{const put=[];globalThis.ImageData=class{constructor(w,h){this.data=new Uint8ClampedArray(w*h*4)}};globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>k==='putImageData'?im=>put.push(im.data.slice()):k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true})})};
   const at=(X,Z)=>{const d=Math.hypot(X,Z);return{sd:100-d,depth:Math.max(0,(d-100)*.05),y:0,veg:1}},m=createMaps({at});for(let i=0;i<60;i++)m.survey(0,0,from);return{put,at}};

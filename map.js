@@ -2,7 +2,7 @@
 import {shelter} from './wind.js';
 const N=128,DOT=20,mix=(a,b,t)=>a+(b-a)*t;
 // the wind shadow of an island: how dark the map gets where only a part (lee, 0 to 1) of the wind is left. A hint, no more
-const SHADOW=[38,28,84],FAINT=.34;export const shadeOf=lee=>FAINT*Math.min(1,Math.max(0,(.93-lee)/.36));
+const SHADOW=[255,28,20],FAINT=.52;export const shadeOf=lee=>FAINT*Math.min(1,Math.max(0,(.93-lee)/.36));
 // colours by what is there: sand, plants, and water that gets bluer with its depth
 const DEEP=[[0,[214,232,206]],[1.2,[120,212,204]],[4,[54,170,184]],[12,[24,112,146]],[40,[12,62,92]]];
 const colour=g=>{if(g.sd>0||g.y>.15)return g.veg>.3?[74,122,66]:[238,226,190];for(let i=1;i<DEEP.length;i++)if(g.depth<DEEP[i][0]){const[a,p]=DEEP[i-1],[b,q]=DEEP[i],t=(g.depth-a)/(b-a);return p.map((v,k)=>mix(v,q[k],t))}return DEEP[4][1]};
