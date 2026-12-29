@@ -19,7 +19,7 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{}}
     for(let r=0;r<=1600;r+=40)for(let i=0,n=Math.max(1,Math.round(r/14));i<n;i++){const x=X+Math.sin(i/n*TAU)*r,z=Z-Math.cos(i/n*TAU)*r;if(!ok(x,z,-60))continue;let free=true;for(let k=0;k<8&&free;k++)for(const d of[50,110])if(!ok(x+Math.sin(k*TAU/8)*d,z-Math.cos(k*TAU/8)*d,-14)){free=false;break}if(free)return{X:x,Z:z}}return null};
   // the animals come when everything else is there: nobody has to wait for them, and without their file there are none
   let gusts=false,life=null,season=new Date().getMonth();setTimeout(()=>createSeaDrawing(stage.ctx,land,{burst:kites.burst}).then(l=>{life=l;l.life.setMonth(season)}).catch(e=>console.warn('No animals: '+e.message)),1500);
-  return{kites,water,buoys,look:land.look,cam:land.cam,origin:land.origin,sharpness:land.sharpness,
+  return{kites,water,buoys,setSun:land.setSun,look:land.look,cam:land.cam,origin:land.origin,sharpness:land.sharpness,
     /** can one ride here: deep enough, and not where the ocean breaks */
     rideable:(X,Z)=>{const g=land.at(X,Z);return g.sd<-14&&g.depth>.35&&stage.calm(g)},
     /** height of the ground or sea floor, distance to the shore (below 0: water), depth and plants at a place */

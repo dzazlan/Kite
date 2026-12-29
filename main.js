@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='1.5';
+const VERSION='1.6';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {MONTHS,windDay,month,swellOf,seaOf,normalOf,pointOf,shelter,lagoonFor,conditions,LAGOONS,KNOT} from './wind.js';
@@ -35,7 +35,7 @@ const eye={...START},clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+Strin
 const dev=new URLSearchParams(location.search).has('dev')?await import('./dev.js'):null;let DEV=null;   // for work on the figure: see dev.js
 let mode='menu';   // menu, ride, pause (a ride that waits behind a panel), fly (looking around), wait (loading)
 try{
-  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),strength:'good',gusts:1,from:null,knots:null,swell:null,period:null,swellFrom:null,reef:'steep',tide:'auto',size:'auto',board:'funadhoo',easy:1,tips:1,controls:'bar',sense:50,hud:'few',lose:1,line:LINE_LENGTH,park:1,dome:1,follow:1,puffs:0,see:50,sticks:2,corner:'left',quality:'balanced',volume:80,look:'stay',...store.get('settings',{})};
+  const S={screen:'auto',spot:'auto',own:null,month:new Date().getMonth(),hour:10.5,strength:'good',gusts:1,from:null,knots:null,swell:null,period:null,swellFrom:null,reef:'steep',tide:'auto',size:'auto',board:'funadhoo',easy:1,tips:1,controls:'bar',sense:50,hud:'few',lose:1,line:LINE_LENGTH,park:1,dome:1,follow:1,puffs:0,see:50,sticks:2,corner:'left',quality:'balanced',volume:80,look:'stay',...store.get('settings',{})};
   // settings kept before there were sliders
   if('sound' in S){if(!+S.sound)S.volume=0;delete S.sound}if('travel' in S){S.sense=senseOf(+S.travel);delete S.travel}
   // the game starts wide and from behind, with a lighter bar. Who played before gets that once too, then keeps their own choice
@@ -93,13 +93,15 @@ try{
   for(const k of['spot','month','size'])$(k).onchange=()=>{if(k==='spot'&&$(k).value==='own'&&!S.own){show(k);return panel('mapPanel',['settingsPanel'])}set(k,k==='month'?+$(k).value:$(k).value)};
   for(const e of document.querySelectorAll('.compass[role=slider]'))createCompass(e,{from:()=>day.from*180/Math.PI,turned:veer});for(const b of document.querySelectorAll('[data-real-wind]'))b.onclick=()=>{S.knots=null;S.swell=S.period=S.swellFrom=null;set('from',null);pick()};
   const speeds=[...document.querySelectorAll('[data-knots]')].map(e=>createSlider(e,{value:15,text:v=>v+' kts',live:v=>{S.knots=v;day={...day,...blow(v)};day.sea=seaNow();show('strength');tell()},done:v=>{set('knots',v);if(craft())G.dirty=true;else world.setWind(day)}}));
+  const clock=v=>`${Math.floor(v)}:${String(Math.round(v%1*60)).padStart(2,'0')}`;
+  const hours=[...document.querySelectorAll('[data-hour]')].map(e=>createSlider(e,{value:10.5,text:clock,live:v=>{S.hour=v;world.setSun(v);for(const s of hours)s.put(v)},done:v=>set('hour',v)}));
   const turns=[...document.querySelectorAll('[data-from]')].map(e=>createSlider(e,{value:90,text:v=>'from '+pointOf(v*Math.PI/180),live:v=>veer(v,false),done:v=>{veer(v,true);if(craft())G.dirty=true}}));
   const swells=[...document.querySelectorAll('[data-swell]')].map(e=>createSlider(e,{value:1.1,text:v=>v.toFixed(1)+' m',live:v=>{S.swell=v;day={...day,sea:seaNow()};tell()},done:v=>{set('swell',v);if(craft())G.dirty=true;else world.setWind(day)}}));
   const sea=(sel,key,value,text)=>[...document.querySelectorAll(sel)].map(e=>createSlider(e,{value,text,live:v=>{S[key]=v;day={...day,sea:seaNow()};tell()},done:v=>{set(key,v);world.setWind(day)}}));
   const periods=sea('[data-period]','period',12,v=>v+' s'),swellDirs=sea('[data-swell-from]','swellFrom',100,v=>'from '+pointOf(v*Math.PI/180));
   for(const d of document.querySelectorAll('[data-set]'))for(const b of d.children)if(b.dataset.value)b.onclick=()=>set(d.dataset.set,b.dataset.value);
   createSlider($('volume'),{value:S.volume,text:v=>v?v+'%':'Off',live:v=>used.volume(v),done:v=>{set('volume',v);sound.start();sound.feet(1,9)}});createSlider($('see'),{value:S.see,text:v=>v+'%',live:v=>used.see(v),done:v=>set('see',v)});createSlider($('sense'),{value:S.sense,done:v=>set('sense',v)});
-  if(!SPOTS.some(p=>p.id===S.spot)||S.spot==='own'&&!S.own)S.spot='auto';for(const k in S)show(k);pick();used.screen(S.screen);used.quality(S.quality);$('stage').classList.toggle('drone',G.cam===4);for(const k of['easy','controls','sense','see','puffs','hud','corner','board'])used[k](S[k]);used.volume(S.volume);
+  if(!SPOTS.some(p=>p.id===S.spot)||S.spot==='own'&&!S.own)S.spot='auto';for(const k in S)show(k);world.setSun(+S.hour);for(const s of hours)s.put(+S.hour);pick();used.screen(S.screen);used.quality(S.quality);$('stage').classList.toggle('drone',G.cam===4);for(const k of['easy','controls','sense','see','puffs','hud','corner','board'])used[k](S[k]);used.volume(S.volume);
   kites.lee=(X,Z)=>{if(world.time-G.leeAt>.25||world.time<G.leeAt){G.leeAt=world.time;G.lee=shelter(world.at,X,Z,G.day.from)}return G.lee};
   // ---------- on to the board, and off. The first lesson has its own wind: good and steady
   const today=()=>day,school=()=>{const d={...windDay(+S.month,'good')};d.gust=.03;d.sea=seaOf(+S.month,d);return d};

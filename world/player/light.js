@@ -15,7 +15,7 @@ const SHADE=[.50,.58,.64];              // how dark a shadow on the water is: wh
 
 /** takes one function out of the world's shader text, so that there is only one version of it */
 const part=name=>{const i=COMMON.search(new RegExp(`(?:float|vec3) ${name}\\(`));let j=COMMON.indexOf('{',i),n=0;do{n+=COMMON[j]==='{'?1:COMMON[j]==='}'?-1:0;j++}while(n);return COMMON.slice(i,j)};
-const DAY=`uniform vec3 uCam,uSun,uSunC,uZen,uHor;uniform float uExpo;uniform vec4 uCloud;uniform sampler2D tShade;const float FIELD=16000.,BASE=1150.;varying vec3 vWorld;\n`+['cloudShade','air','haze','finish'].map(part).join('\n')+'\n';
+const DAY=`uniform vec3 uCam,uSun,uSunC,uZen,uHor;uniform float uExpo,uDusk;uniform vec4 uCloud;uniform sampler2D tShade;const float FIELD=16000.,BASE=1150.;varying vec3 vWorld;\n`+['cloudShade','glow','air','haze','finish'].map(part).join('\n')+'\n';
 
 /**
  * Makes a MeshStandardMaterial (or MeshPhysicalMaterial) part of this world.

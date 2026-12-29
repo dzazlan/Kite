@@ -12,7 +12,7 @@ uniform vec3 uWakeBox;uniform vec4 uNear;
 uniform vec3 uCam,uSun,uSunC,uZen,uHor,uAmb;
 uniform vec4 uReefAt;uniform vec2 uReefS;
 float channelAt(vec2 p){if(uReefS.y>0.)return 0.;vec2 d=p-uReefAt.xy,n=uReefAt.zw;float e=-dot(d,n),s=-d.x*n.y+d.y*n.x;return smoothstep(${SITE.half}.,${SITE.half-150}.,abs(s+24.*sin(e*.043)+11.*sin(e*.117+2.)))*smoothstep(-230.,-170.,e)*smoothstep(235.,185.,e);}
-uniform vec2 uWdir;uniform vec4 uGust;uniform float uTime,uWind,uBasin,uExpo,uTide;uniform vec4 uCloud;   // clouds: where the field has drifted to, how many, how heavy
+uniform vec2 uWdir;uniform vec4 uGust;uniform float uTime,uWind,uBasin,uExpo,uTide,uNight,uDusk;uniform vec4 uCloud;   // clouds: where the field has drifted to, how many, how heavy
 const float FIELD=16000.,BASE=1150.;
 const float PI=3.14159265;
 float sat(float x){return clamp(x,0.,1.);}
@@ -45,23 +45,26 @@ float oceanSide(vec2 p){return rawShape(p).z;}
 float high01(){return clamp(uTide/.9+.5,0.,1.);}
 vec3 lookAt(vec2 p){RINGS(pick,tLook)return v.rgb/1.6;}
 
+vec3 glow(vec3 c,vec3 d){if(uDusk<=0.)return c;float near_=pow(max(dot(normalize(d.xz+1e-4),normalize(uSun.xz+1e-4)),0.),3.),low_=exp(-max(d.y,0.)*3.2);
+  c=mix(c,mix(vec3(.72,.27,.36),vec3(1.30,.44,.05),near_),uDusk*low_*.82);return mix(c,vec3(.30,.14,.42),uDusk*(1.-low_)*smoothstep(.05,.45,d.y)*.30);}
 vec3 air(vec3 d){float y=max(d.y,0.),m=max(dot(d,uSun),0.);
   vec3 c=mix(uHor,uZen,1.-exp(-y*4.6));c=mix(c,uZen*.72,smoothstep(.30,.95,y)*.7);c=mix(c,vec3(dot(uHor,vec3(.3,.5,.2)))*vec3(.84,1.06,1.26),.26*exp(-y*15.));
-  return c+uSunC*(pow(m,5.)*vec3(.013,.018,.015)+pow(m,48.)*vec3(.080,.085,.066));}
+  return glow(c,d)+uSunC*(pow(m,5.)*vec3(.013,.018,.015)+pow(m,48.)*vec3(.080,.085,.066));}
 #ifdef FRAG
-vec3 cloudTone(){return uSunC*.27+(uAmb*.42+uHor*.22)*.85;}
+vec3 cloudTone(){return mix(uSunC*.27+(uAmb*.42+uHor*.22)*.85,vec3(.72,.27,.20),uDusk*.7);}
 vec3 env(vec3 d,float soft){return textureLod(tSky,d,soft).rgb;}
+// the high rippled ceiling of the islands' mornings and evenings: rows of small clouds four kilometres up, lit from below by a low sun
 // what the sea mirrors: air, and the soft shape of the clouds that stand there
-vec3 mirror(vec3 p,vec3 r){float n=textureLod(tShade,(p.xz+r.xz*(BASE+300.)/max(r.y,.05)-uCloud.xy)/FIELD+.5,3.2).r;return mix(air(r),cloudTone(),n*.8*smoothstep(.02,.14,r.y)*(1.-.45*uCloud.w));}
 // thin ice clouds nine kilometres up, combed out by the high wind
 vec4 cirrus(vec3 d){if(d.y<.02)return vec4(0.);vec2 q=turn(d.xz/(d.y+.13),.6)+uDrift*.000012;float w=texture(tClouds,q*.055).r,x=texture(tClouds,vec2(q.x*.07+w*.06,q.y*.34+w*.05)).g,y=texture(tClouds,vec2(q.x*.13+w*.10,q.y*.95+x*.03)).b;
   float a=smoothstep(.60,.90,w)*smoothstep(.30,.95,x*.75+y*.35)*smoothstep(.02,.22,d.y);return vec4(uSunC*.21+uHor*.42,a*.08*(1.-uCloud.w));}
+vec3 mirror(vec3 p,vec3 r){float n=textureLod(tShade,(p.xz+r.xz*(BASE+300.)/max(r.y,.05)-uCloud.xy)/FIELD+.5,3.2).r;return mix(air(r),cloudTone(),n*.8*smoothstep(.02,.14,r.y)*(1.-.45*uCloud.w));}
 #endif
 vec3 haze(vec3 c,vec3 p){vec3 v=p-uCam;float l=length(v),f=1.-exp(-l/(26000.+26.*uCam.y));return mix(c,air(normalize(vec3(v.x,abs(v.y)*.0+.02*l,v.z))),f);}
 // what the water mirrors: the brighter sky it was painted with
 vec3 airSea(vec3 d){vec3 uZenS=uZen*vec3(2.2,2.3,1.87),uHorS=uHor*vec3(1.03,1.05,1.05);float y=max(d.y,0.),m=max(dot(d,uSun),0.);
   vec3 c=mix(uHorS,uZenS,1.-exp(-y*3.6));c=mix(c,uZenS*.82,smoothstep(.45,1.,y)*.5);
-  return c+uSunC*(pow(m,6.)*.022+pow(m,64.)*.07);}
+  return glow(c,d)+uSunC*(pow(m,6.)*.022+pow(m,64.)*.07);}
 // the water keeps the softer curve it was painted with
 vec3 finishSea(vec3 c){c*=uExpo;float l=dot(c,vec3(.25,.65,.10));c=max(mix(vec3(l),c,1.20),0.);
   c=1.-exp(-c*(.86+c*.42));c=mix(c,c*c*(3.-2.*c),.55);return mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));}
@@ -92,12 +95,12 @@ vec3 floorAt(vec2 p,float dist,float dep){
 `;
 
 export const SKY={vert:`varying vec3 d;varying vec2 vU;uniform mat4 uInv;void main(){vec4 p=uInv*vec4(position.xy,1.,1.);d=p.xyz/p.w;vU=position.xy*.5+.5;gl_Position=vec4(position.xy,1.,1.);}`,
-  frag:'#define FRAG\n'+COMMON+/*glsl*/`varying vec3 d;varying vec2 vU;uniform sampler2D tBack;uniform float uBack,uRaw;void main(){vec3 v=normalize(d);vec3 c=v.y>0.?air(v):air(vec3(v.x,0.,v.z));vec4 h=cirrus(v);c=mix(c,h.rgb,h.a);float m=dot(v,uSun);c+=uSunC*(uRaw>.5?0.:smoothstep(.99994,.99997,m)*30.+pow(max(m,0.),2200.)*1.2+pow(max(m,0.),300.)*.35);
+  frag:'#define FRAG\n'+COMMON+/*glsl*/`varying vec3 d;varying vec2 vU;uniform sampler2D tBack;uniform float uBack,uRaw;void main(){vec3 v=normalize(d);vec3 c=v.y>0.?air(v):air(vec3(v.x,0.,v.z));vec4 h=cirrus(v);c=mix(c,h.rgb,h.a);float m=dot(v,uSun);if(uNight>0.&&uRaw<.5&&v.y>0.){vec3 q=floor(v*230.);float s=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);c+=vec3(.55,.65,.85)*smoothstep(.9965,1.,s)*uNight*smoothstep(.03,.25,v.y)*(1.-h.a)*.7;}c+=uSunC*(uRaw>.5?0.:smoothstep(mix(.99994,.99985,uNight),mix(.99997,.99990,uNight),m)*30.+pow(max(m,0.),2200.)*1.2+pow(max(m,0.),300.)*.35);
   if(uBack>.5&&v.y>-.02){vec4 k=texture(tBack,vU);k*=mix(.70+.12*k.a,1.,uCloud.w);c=c*(1.-k.a)+k.rgb;}
   gl_FragColor=vec4(uRaw>.5?c:finish(c),1.);}`};
 // the glare when one looks towards the sun, warm and soft, over everything. Behind a cloud there is none
 export const GLARE={vert:COMMON+/*glsl*/`varying vec2 vU;varying float vA;void main(){vU=position.xy;vec4 s=projectionMatrix*vec4(mat3(viewMatrix)*uSun*1000.,1.);vec2 n=s.xy/max(s.w,.001);float asp=projectionMatrix[1][1]/projectionMatrix[0][0];
-  vA=s.w>0.?smoothstep(1.9,.35,length(n))*smoothstep(.55,.95,cloudShade(uCam.xz)):0.;gl_Position=vA<.01?vec4(2.,2.,2.,1.):vec4(n+position.xy*vec2(1./asp,1.)*1.5,0.,1.);}`,
+  vA=s.w>0.&&uNight<.5?smoothstep(1.9,.35,length(n))*smoothstep(.55,.95,cloudShade(uCam.xz)):0.;gl_Position=vA<.01?vec4(2.,2.,2.,1.):vec4(n+position.xy*vec2(1./asp,1.)*1.5,0.,1.);}`,
  frag:/*glsl*/`precision highp float;varying vec2 vU;varying float vA;void main(){float r=length(vU);if(r>1.)discard;float e=1.-r;gl_FragColor=vec4((vec3(.78,.95,.74)*.24*e*e*e+vec3(1.,.94,.80)*.60*exp(-r*r*60.)+vec3(.62,.85,.62)*.07*e*e)*vA,1.);}`};
 
 // ---------- cumulus: clusters of puffs that face the eye. Every puff has its light from five sides computed beforehand (tools/puffs.c), so that any sun can shine on it
@@ -129,7 +132,7 @@ void main(){float r=length(vQ);if(r>1.||vA<.004)discard;float h=sat(vS.y);
   c+=vec3(.004,.020,.025)*uSunC*uSun.y*vS.z*(1.-smoothstep(0.,.55,h));
   c*=mix(1.,.42+.58*smoothstep(0.,.8,h),uCloud.w);
   c+=uSunC*(.39/pow(1.61-1.56*m,1.5))*.045*(1.-a*.8)*(1.-.7*uCloud.w);   // Henyey-Greenstein, g .78: thin edges glow towards the sun
-  c=mix(c,vAir,vS.w);a*=mix(.74,.94,uCloud.w);gl_FragColor=vec4((uBack>.5?c:finish(c))*a,a);}`};
+  c=mix(c,mix(vec3(.17,.085,.19),vec3(1.20,.45,.17),smoothstep(.15,.85,lit*top)),uDusk*.72);c=mix(c,vAir,vS.w);a*=mix(.74,.94,uCloud.w);gl_FragColor=vec4((uBack>.5?c:finish(c))*a,a);}`};
 export const CLOUDTOP={vert:COMMON+PUFFPOS+/*glsl*/`varying vec2 vU;void main(){vec4 a,b,c;vec2 copy;float wide,tall;puff(a,b,c,copy,wide,tall);vec2 w=b.xy+a.xz*wide+position.xy*a.w*wide*1.06;vec2 cell=vec2(mod(c.y,4.),floor(c.y/4.+.01));vU=(cell+position.xy*.492+.5)*.25+vec2(0.,.5);gl_Position=wide>0.?vec4((w/FIELD+copy)*2.,0.,1.):vec4(2.,2.,2.,1.);}`,
  frag:/*glsl*/`precision highp float;uniform sampler2D tPuff;varying vec2 vU;void main(){float a=textureLod(tPuff,vU,2.).b;gl_FragColor=vec4(vec3(a*.62),1.);}`};
 
@@ -490,7 +493,7 @@ void main(){vec3 N=normalize(vN),V=uCam-P;float D=length(V);V/=D;if(dot(N,V)<0.)
   vec3 c=a*(uSunC*s*nl+uAmb*(.62+.38*N.y)+vec3(.30,.27,.21)*uSunC*uSun.y*max(.5-N.y*.5,0.)*.36*s);
   c+=(air(vec3(R.x,abs(R.y),R.z))*.55+uSunC*s*pow(max(dot(R,uSun),0.),90.)*2.)*gl*(.12+.88*pow(1.-max(dot(N,V),0.),4.));if(id==2.)c+=uSunC*s*pow(max(dot(N,normalize(V+uSun)),0.),34.)*.10;
   // lamps behind some panes when the sun is down
-  if(id==1.&&gl>.0)c+=vec3(1.,.55,.20)*.55*gl*step(.45,h_(floor(vU.x/2.9)+floor(vU.y/3.05)*7.+sd*91.))*smoothstep(.10,.0,uSun.y);
+  if(id==1.&&gl>.0)c+=vec3(1.,.55,.20)*.55*gl*step(.45,h_(floor(vU.x/2.9)+floor(vU.y/3.05)*7.+sd*91.))*max(uNight,smoothstep(.10,.0,uSun.y));
   gl_FragColor=vec4(finish(haze(c,P)),1.);}`.replace('void main(){','float h_(float x){return fract(sin(x*91.7+3.1)*437.5);}\nvoid main(){')};
 export const TOWNSHADE={vert:COMMON+/*glsl*/`attribute vec4 aC;varying float vA;void main(){float g=1.5;vec3 p=position;float up=max(p.y-g,0.);p.xz-=uSun.xz/max(uSun.y,.16)*min(up,22.);p.y=g+.05;vA=smoothstep(900.,600.,distance(p,uCam));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
  frag:/*glsl*/`precision highp float;varying float vA;void main(){gl_FragColor=vec4(mix(vec3(1.),vec3(.47,.53,.63),vA),1.);}`};
