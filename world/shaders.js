@@ -409,6 +409,8 @@ void main(){
   float nl=max(dot(N,uSun),0.)*cloudShade(p);nl=mix(nl,nl*.8+.12*uSun.y,sss);
   vec3 col=a*(uSunC*nl*mix(1.,ao,.75)+uAmb*(.55+.45*N.y)*ao+uSunC*uSun.y*.05);
   col+=a*sss*uSunC*pow(max(dot(-V,uSun),0.),4.)*.5*ao;
+  // a low sun and the glowing sky round it colour whatever is pale: white sand turns to peach and orange
+  col+=a*uDusk*vec3(.98,.47,.15)*(1.-pl)*ao;
   // wet sand mirrors the sun and a little of the sky
   if(sandy>.01){float shine_=1.-rough,nh=max(dot(N,normalize(V+uSun)),0.),fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);vec3 R=reflect(-V,N);R.y=abs(R.y);
     col+=sandy*(uSunC*cloudShade(p)*pow(nh,mix(6.,140.,shine_*shine_))*shine_*shine_*.35+airSea(R)*fr*smoothstep(.4,.95,shine_)*.8);}
@@ -419,7 +421,8 @@ const LEAF=/*glsl*/`
 vec3 leafLight(vec3 a,vec3 N,vec3 V,float ao,float thin,float shade){
   float d=dot(N,uSun),front=max(d,0.),wrap=sat(d*.6+.4);vec3 s=uSunC*shade;
   vec3 c=a*(s*mix(front,wrap*.8,thin*.55)*mix(1.,ao,.75)+uAmb*(.55+.45*N.y)*ao*1.05);
-  c+=a*vec3(1.15,1.25,.45)*s*thin*(.16*max(-d,0.)+.42*pow(max(dot(-V,uSun),0.),5.))*ao;return c;}
+  c+=a*vec3(1.15,1.25,.45)*s*thin*(.16*max(-d,0.)+.42*pow(max(dot(-V,uSun),0.),5.))*ao;
+  c+=a*uDusk*vec3(1.05,.50,.08)*sat(d*.7+.45)*ao*ao;return c;}
 vec2 windAt(vec2 p){float t=uTime;return uWdir*uWind*(.010+.012*sin(t*1.3+p.x*.05+p.y*.03)+.007*sin(t*2.9+p.x*.21-p.y*.13))+vec2(-uWdir.y,uWdir.x)*uWind*.005*sin(t*1.9+p.y*.11);}
 float hash(float a){return fract(sin(a*91.7+3.1)*4375.5);}
 // each plant its own green: darker or lighter by the satellite, and a little to the yellow or the blue by chance
@@ -457,7 +460,9 @@ void main(){int k=int(iQ.w+.5);vec2 b=uBall[k]*iP.w;float D=distance(iP.xyz,uCam
   vec2 s=-normalize(uSun.xz);float len=min(length(uSun.xz)/max(uSun.y,.12),3.2),az=atan(-s.y,-s.x)-iQ.x,col=mod(floor(az/.785398+.5),8.);float y=b.x+position.y*b.y;
   float thick=b.y*.42*uSun.y;vec2 q=iP.xz+vec2(-s.y,s.x)*position.x*b.y+s*(y*len+position.y*thick);vec3 P=vec3(q.x,max(iP.y+.09,shape(q).x+.07),q.y);
   vU=(vec2(col,float(k)*3.)+(vec2(position.x,position.y)*.985*.5+.5))/vec2(8.,${ROWS});vA=smoothstep(uShade,uShade*.69,D);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
- frag:/*glsl*/`precision highp float;uniform sampler2D tShotA;uniform vec3 uAmb,uSunC,uSun;varying vec2 vU;varying float vA;void main(){float a=texture(tShotA,vU,-.5).a;if(a<.42)discard;gl_FragColor=vec4(mix(vec3(1.),vec3(.53,.59,.68),vA),1.);}`};
+ frag:/*glsl*/`precision highp float;uniform sampler2D tShotA;uniform vec3 uAmb,uSunC,uSun;uniform float uDusk;varying vec2 vU;varying float vA;void main(){float a=texture(tShotA,vU,-.5).a;if(a<.42)discard;
+  // a shadow takes away only the sun's own light, and a low sun gives flat ground very little: the rest, the sky's, stays
+  vec3 c=vec3(.53,.59,.68),low=uAmb/(uAmb+uSunC*max(uSun.y,0.)*.8+vec3(.42,.19,.05)*uDusk);c=mix(c,max(c,low),uDusk);gl_FragColor=vec4(mix(vec3(1.),c,vA),1.);}`};
 // ---------- the water that remembers
 export const WAKE={vert:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
  frag:/*glsl*/`precision highp float;varying vec2 v;uniform sampler2D uOld;uniform vec2 uShift,uMid;float sat(float x){return clamp(x,0.,1.);}uniform vec4 uM[6],uD[6];
