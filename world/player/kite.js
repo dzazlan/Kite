@@ -1,39 +1,44 @@
-// createKite(): the player's kite with an inflated front tube, three struts and a tight canopy.
-// Its shape comes from world/data/kite.glb (made by tools/blender/build_kite.py from a detailed model); if that file is missing, the simpler bow built below flies instead. The print is drawn here, so colours are changed here.
+// createKite(): the player's kite with an inflated front tube sewn in segments, three struts, a canopy cut in scallops at the back and a bridle with pulleys.
+// Its shape is built here, and the print is drawn here, so both are changed here.
 // updateKiteAndLines(delta), at the end, moves wing and lines. In flight the wing is stiff. Only when it has no wind in it (bar out, crash, relaunch) does the cloth give way (limp).
 // Frame of the wing: x across, y away from the rider, z where it flies; metres. a runs from tip to tip (-1 to 1), c from the front tube to the back edge (0 to 1).
 import * as THREE from '../lib/three.module.min.js';
 import {daylight,castShadow,place,PER_POINT} from './light.js';
-import {GLTFLoader} from '../lib/GLTFLoader.js';
 import {createFlight} from './flight.js';
+import {logo} from './brand.js';
 
 // ---- to be tuned
 export const WING={
-  file:'kite.glb',scale:1.30,      // in world/data, and how large it is shown against its real size
-  // from here to bridle: only for the simple bow
+  scale:1.30,                     // how large it is shown against its real size
   area:9,                          // m² the shape below stands for; the size set in the game scales it
-  radius:3.15,arch:1.14,           // the bow it is bent to: radius (m) and half its angle (radians). Less arch: flatter and wider
-  chord:{middle:1.72,tip:.86},     // from front to back. A wide tip that is cut off straight: squared wing tips
-  sweep:1.06,                      // how far the tips lie behind the middle (m)
-  belly:.15,                       // how deep the cloth is curved, as a share of the chord
-  tube:{middle:.118,tip:.045},     // radius of the front tube
-  struts:[-.50,0,.50],strut:.060,  // where the three struts sit (a) and their radius at the front
-  bridle:{front:[.16,.56],at:.36,below:.95,back:[.38,.92],tip:.55},   // the short Y at the end of each line: its two ends, and how far from the wing it parts
-  orange:'#f4611a',ember:'#d93f12',amber:'#ff9a2e',navy:'#131c2b',ink:'#0b1220',mint:'#5fe0cf',white:'#ffffff',
+  radius:1.74,arch:1.98,           // the bow it is bent to: radius (m) and half its angle (radians)
+  chord:{middle:1.55,tip:.56},     // from front to back
+  sweep:.98,                       // how far the tips lie behind the middle (m)
+  belly:.13,                       // how deep the cloth is curved, as a share of the chord
+  scallop:.085,                    // how far the back edge is cut in between two struts
+  tube:{middle:.132,tip:.050},     // radius of the front tube
+  segments:12,                     // sewn pieces of the front tube: it bends at each seam
+  struts:[-.50,0,.50],strut:.082,  // where the three struts sit (a) and their radius at the front
+  bridle:{front:[.13,.40,.68],at:.38,below:.92,back:[.34,.94],tip:.50},   // the end of each line: three legs to the front tube, two to the tip, and how far from the wing they part
+  blue:'#1463d8',sky:'#2f9bf0',deep:'#0a2a63',red:'#f23b2a',navy:'#0b1730',ink:'#081022',foam:'#8fe3ff',white:'#ffffff',
   roughness:{cloth:.50,tube:.40},
   glow:.62,                        // sun that comes through the cloth, seen from below (0 none)
-  ribs:[-.645,0,.645],             // where the struts of kite.glb sit (a)
-  puff:.055,                       // how far the wind pushes the cloth out between the struts (m)
+  ribs:[-.50,0,.50],               // where the struts sit (a)
+  puff:.085,                       // how far the wind pushes the cloth out between the struts (m)
   crease:1,                        // how deep the folds at seams, struts and front tube look (0 smooth as plastic)
   flutter:.011,                    // how far the back edge trembles in flight (m)
   shadow:.95,                      // how dark its shadow is, 0 to 1
 };
 const {sin,cos,min,max,abs,PI}=Math,mix=(a,b,t)=>a+(b-a)*t,add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
-const K=WING,R=K.radius,chord=a=>mix(K.chord.middle,K.chord.tip,abs(a)**2.2),lead=a=>.78-K.sweep*abs(a)**2,tube=a=>mix(K.tube.middle,K.tube.tip,abs(a)**1.7);
+const K=WING,R=K.radius,chord=a=>mix(K.chord.middle,K.chord.tip,abs(a)**2.6),lead=a=>.55-K.sweep*abs(a)**2.4,tube=a=>mix(K.tube.middle,K.tube.tip,abs(a)**1.5);
+/** how far round the bow a is: flatter in the middle, curling down at the tips */
+const round=a=>K.arch*(.72*a+.28*a*a*a);
 /** the way out from the middle of the bow at a */
-const out=a=>[sin(a*K.arch),cos(a*K.arch),0];
-/** a point of the cloth */
-export const at=(a,c)=>{const h=K.belly*chord(a)*2.6*c**.72*(1-c)*(1-.35*c)*(1-.45*a*a),q=out(a).map(v=>v*(R+h));return[q[0],q[1]-R,lead(a)-c*chord(a)]};
+const out=a=>[sin(round(a)),cos(round(a)),0];
+/** 0 at the struts and tips, 1 half way between two of them */
+const bay=a=>{const x=abs(a),r=K.struts[2];return x<r?sin(PI*x/r):sin(PI*min(1,(x-r)/(1-r)))};
+/** a point of the cloth. Its back edge is cut in scallops between the struts */
+export const at=(a,c)=>{const h=K.belly*chord(a)*2.6*c**.72*(1-c)*(1-.35*c)*(1-.45*a*a),q=out(a).map(v=>v*(R+h));return[q[0],q[1]-R,lead(a)-c*chord(a)*(1-K.scallop*bay(a)*c*c*c)]};
 /** where the lines are tied: for each side the knot of the Y and its two ends on the wing. First the side at -x */
 export const bridles=()=>{const B=K.bridle,low=a=>add(add(at(a,0),out(a),-tube(a)*1.7),[0,0,1],tube(a)*.2);
   return{front:[-1,1].map(s=>({knot:add(add(at(s*B.at,0),out(s*B.at*.5),-B.below),[0,0,1],-.30),ends:B.front.map(a=>low(s*a))})),
@@ -41,36 +46,38 @@ export const bridles=()=>{const B=K.bridle,low=a=>add(add(at(a,0),out(a),-tube(a
 /** how far the wind pushes the cloth out at a, c (m): nothing at the struts, the front tube and the tips, most in the middle of each bay */
 export const puff=(a,c)=>{const[l,m,r]=K.ribs;if(a<=l||a>=r||c<=0)return 0;const t=a<m?(a-l)/(m-l):(a-m)/(r-m);return K.puff*sin(PI*t)**.8*min(1,c/.45)**.8*(1-.45*max(0,(c-.6)/.4))};
 /** the whole wing as plain arrays. M: 0 cloth, 1 front tube, 2 strut */
-export function buildKite(){const P=[],N=[],T=[],M=[],I=[],NA=48,NC=10,e=.004;
+export function buildKite(){const P=[],N=[],T=[],M=[],I=[],NA=72,NC=12,e=.004;
   for(let i=0;i<=NA;i++)for(let j=0;j<=NC;j++){const a=i/NA*2-1,c=(j/NC)**1.25,x=sub(at(min(1,a+e),c),at(max(-1,a-e),c)),z=sub(at(a,max(1e-4,c-e)),at(a,min(1,c+e)));P.push(...at(a,c));N.push(...unit(cross(z,x)));T.push(a*.5+.5,c);M.push(0)}
   for(let i=0;i<NA;i++)for(let j=0;j<NC;j++){const a=i*(NC+1)+j,b=a+NC+1;I.push(a,b,a+1,b,b+1,a+1)}
-  const pipe=(line,r,code,m)=>{const b=P.length/3,n=line.length-1;line.forEach((o,i)=>{const d=unit(sub(line[min(n,i+1)],line[max(0,i-1)])),s=unit(cross(d,[.12,.2,1.01])),w=cross(d,s);for(let j=0;j<m;j++){const a=j/m*PI*2,q=add(s.map(v=>v*cos(a)),w,sin(a));P.push(...add(o,q,r(i/n)));N.push(...q);T.push(i/n,j/m);M.push(code)}});for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=b+i*m+j,c=b+i*m+(j+1)%m;I.push(a,c,c+m,a,c+m,a+m)}};
-  // the front tube lies under the cloth's edge; both ends are closed
-  const NT=40,F=Array.from({length:NT+1},(_,i)=>{const a=i/NT*2-1;return add(add(at(a,0),out(a),-tube(a)*.80),[0,0,1],tube(a)*.25)});
-  pipe([F[0],...F,F[NT]],t=>{const i=t*(NT+2);return i<.5||i>NT+1.5?.002:tube(min(1,max(-1,(i-1)/NT*2-1)))},1,12);
-  for(const a of K.struts)pipe([0,.08,.3,.55,.8,.95,.98].map(c=>add(at(a,c),out(a),-K.strut*(1-c*.55))),t=>t>=1?.003:K.strut*(1-.60*t),2,9);
+  const pipe=(line,r,code,m,u=i=>i)=>{const b=P.length/3,n=line.length-1;line.forEach((o,i)=>{const d=unit(sub(line[min(n,i+1)],line[max(0,i-1)])),s=unit(cross(d,[.12,.2,1.01])),w=cross(d,s);for(let j=0;j<m;j++){const a=j/m*PI*2,q=add(s.map(v=>v*cos(a)),w,sin(a));P.push(...add(o,q,r(i)));N.push(...q);T.push(u(i/n),j/m);M.push(code)}});for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=b+i*m+j,c=b+i*m+(j+1)%m;I.push(a,c,c+m,a,c+m,a+m)}};
+  // the front tube: sewn from straight pieces, fat between the seams and drawn in at each. It lies under the cloth's edge, its ends closed
+  const core=a=>add(add(at(a,0),out(a),-tube(a)*.80),[0,0,1],tube(a)*.25),S=K.segments,STEP=6,F=[],W=[],A=[];
+  for(let k=0;k<S;k++){const a0=k/S*2-1,a1=(k+1)/S*2-1,p0=core(a0),p1=core(a1);for(let i=k?1:0;i<=STEP;i++){const t=i/STEP,a=mix(a0,a1,t),curve=core(a),flat=p0.map((v,q)=>mix(v,p1[q],t));
+      F.push(curve.map((v,q)=>mix(v,flat[q],.45)));W.push(tube(a)*(i===0||i===STEP?.86:1+.035*sin(PI*t)));A.push(a)}}
+  const n=F.length-1;pipe([F[0],...F,F[n]],i=>i===0||i===n+2?.002:W[i-1],1,12,t=>min(1,max(0,A[Math.round(min(n,max(0,t*(n+2)-1)))]*.5+.5)));
+  for(const a of K.struts)pipe([0,.08,.2,.34,.5,.66,.8,.9,.95].map(c=>add(at(a,c),out(a),-K.strut*(1.14-c*.6))),i=>[1,1.04,1,.9,.8,.68,.52,.36,.04][i]*K.strut,2,10);
+  // the pulleys where the bridles part
+  for(const b of bridles().front)pipe([-.045,-.03,0,.03,.045].map(y=>add(b.knot,[0,y,0])),i=>[.004,.030,.040,.030,.004][i],2,8,()=>0);
   return{P,N,T,M,I}}
 
 /** The print. Across: from tip to tip; down: from the front to the back edge. Under it two strips: the front tube and the struts */
 const WIDE=2048,HIGH=512,STRIP=16,ALL=HIGH+STRIP*2,TIP=.545,SEAMS=7.6;
-function art(size){const c=document.createElement('canvas');c.width=WIDE;c.height=ALL;const g=c.getContext('2d'),W=WIDE,H=HIGH,poly=(f,...p)=>{g.fillStyle=f;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()},X=a=>(a*.5+.5)*W;
-  // the middle: from amber at the front tube to a deep orange at the back edge
-  const fade=g.createLinearGradient(0,0,0,H);fade.addColorStop(0,K.amber);fade.addColorStop(.42,K.orange);fade.addColorStop(1,K.ember);g.fillStyle=fade;g.fillRect(0,0,W,H);
-  for(const s of[0,1]){g.save();if(s){g.translate(W,0);g.scale(-1,1)}const t=X(-TIP),band=(f,a,b)=>poly(f,[t+a+70,0],[t+b+70,0],[t+b-70,H],[t+a-70,H]);
-    band(K.navy,-900,0);band(K.white,0,20);band(K.mint,30,40);band(K.ember,40,74);                                    // the tip, and the slanted stripes beside it
-    poly(K.orange,[t-250,0],[t-214,0],[t-354,H],[t-390,H]);poly(K.mint,[t-204,0],[t-196,0],[t-336,H],[t-344,H]);
-    g.beginPath();g.moveTo(W/2,H);g.lineTo(W/2,H*.93);g.quadraticCurveTo(W*.36,H*.90,t+4,H*.66);g.lineTo(t-70,H);g.fillStyle=K.navy;g.fill();   // a dark sweep along the back edge, thin in the middle
-    g.beginPath();g.moveTo(W/2,H*.93);g.quadraticCurveTo(W*.36,H*.90,t+4,H*.66);g.strokeStyle=K.white;g.lineWidth=7;g.stroke();
-    g.restore()}
-  // the words, slanted like the stripes
-  const say=(text,a,y,font,f,wide)=>{g.save();g.translate(X(a),H*y);g.transform(1,0,-.27,1,0,0);g.font=font;g.fillStyle=f;g.fillText(text,0,0,wide);g.restore()},big='900 220px Anton,Impact,"Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';
-  say('KITE',-.31,.47,big,K.white,340);say(String(size),.31,.47,big,K.white,230);
+export function art(size){const c=document.createElement('canvas');c.width=WIDE;c.height=ALL;const g=c.getContext('2d'),W=WIDE,H=HIGH,poly=(f,...p)=>{g.fillStyle=f;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()},X=a=>(a*.5+.5)*W;
+  // the middle: a clear blue, light at the front tube and deep at the back edge
+  const fade=g.createLinearGradient(0,0,0,H);fade.addColorStop(0,K.sky);fade.addColorStop(.45,K.blue);fade.addColorStop(1,K.deep);g.fillStyle=fade;g.fillRect(0,0,W,H);
+  // dark tips with one thin white line beside them; nothing else but the logo in one bay and the size, small, in the other
+  for(const s of[0,1]){g.save();if(s){g.translate(W,0);g.scale(-1,1)}const t=X(-TIP);poly(K.navy,[0,0],[t+70,0],[t-70,H],[0,H]);poly(K.white,[t+82,0],[t+96,0],[t-44,H],[t-58,H]);g.restore()}
+  logo(g,X(-.25),H*.49,H*.76);
+  g.textAlign='center';g.textBaseline='middle';g.fillStyle=K.white;g.font='400 46px Anton,Impact,"Arial Black",sans-serif';g.fillText(size+' m\u00b2',X(.25),H*.70,200);
+  // the inflation valve by the middle strut, and reinforcements where the tips take the knocks
+  g.fillStyle=K.ink;g.beginPath();g.arc(X(.035),H*.10,13,0,7);g.fill();g.fillStyle=K.red;g.beginPath();g.arc(X(.035),H*.10,6,0,7);g.fill();
+  for(const x of[0,W]){const d=x?-1:1;poly(K.ink,[x,0],[x+d*56,0],[x,H*.34]);poly(K.ink,[x,H],[x+d*56,H],[x,H*.66])}
   // cloth is never one even colour: each panel is a little lighter or darker than the next
   for(let i=-8;i<8;i++){g.fillStyle=i&1?'#ffffff0d':'#0000000b';g.fillRect(X(i/SEAMS),0,W/2/SEAMS,H)}
   // the seams, sewn twice, the patches over the struts and the hem
   for(let i=-7;i<8;i++){const x=X(i/SEAMS);g.fillStyle='#00000030';g.fillRect(x-4,0,8,H);g.strokeStyle='#ffffff40';g.lineWidth=1.2;g.setLineDash([7,5]);for(const d of[-2.4,2.4]){g.beginPath();g.moveTo(x+d,0);g.lineTo(x+d,H);g.stroke()}g.setLineDash([])}
   for(const a of K.ribs){g.fillStyle=K.ink;g.fillRect(X(a)-9,0,18,H);g.beginPath();g.moveTo(X(a)-34,H);g.lineTo(X(a),H*.86);g.lineTo(X(a)+34,H);g.fill()}g.fillStyle=K.ink;g.fillRect(0,H-8,W,8);
-  g.fillStyle=K.navy;g.fillRect(0,0,W,H*.06);g.fillStyle=K.mint;g.fillRect(0,H*.06,W,3);   // the front edge is wrapped round the tube
+  g.fillStyle=K.navy;g.fillRect(0,0,W,H*.06);g.fillStyle=K.red;g.fillRect(0,H*.06,W,3);   // the front edge is wrapped round the tube
   // the front tube with its white bands, and the struts: white, dark at both ends
   g.fillStyle=K.navy;g.fillRect(0,H,W,STRIP);g.fillStyle='#eef3f6';g.fillRect(0,H+STRIP,W,STRIP);g.fillStyle=K.white;for(let i=-7;i<8;i++){g.fillRect(X(i/SEAMS)-4,0,8,H*.06);g.fillRect(X(i/SEAMS)-5,H,10,STRIP)}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.flipY=false;return t}
@@ -96,14 +103,9 @@ vec3 folds(vec3 n,vec3 p){vec3 px=dFdx(p),py=dFdy(p);vec2 ax=dFdx(vAt),ay=dFdy(v
   else{sa+=side*.30*exp(-d*22.)+.10*side*sin(d*150.)*exp(-d*16.);}
   float up=dot(n,vOut)<0.?-1.:1.;return normalize(n-(A*sa+C*sc)*up*far*${K.crease.toFixed(2)});}`;
 
-/** kite.glb as one mesh in plain arrays, and the places where the lines are tied */
-async function load(ctx){const g=await new GLTFLoader().parseAsync(await ctx.bin(WING.file),''),P=[],N=[],T=[],M=[],I=[],at=n=>{const o=g.scene.getObjectByName(n);if(!o)throw Error(`${WING.file}: ${n} is missing`);return o};
-  ['Canopy','LeadingEdge','Struts'].forEach((n,k)=>{const q=at(n).geometry,b=P.length/3;for(const v of q.attributes.position.array)P.push(v);for(const v of q.attributes.normal.array)N.push(v);for(const v of q.attributes.uv.array)T.push(v);for(let i=0;i<q.attributes.position.count;i++)M.push(k);for(const i of q.index.array)I.push(i+b)});
-  const p=n=>at(n).position.toArray();return{P,N,T,M,I,ties:{front:['L','R'].map(s=>({knot:p('Front_'+s),ends:[1,2,3].map(i=>p(`Front_${s}${i}`))})),back:['L','R'].map(s=>({knot:add(p('Back_'+s),[0,-.42,0]),ends:[p('Back_'+s)]}))}}}
-
-export async function createKite(ctx){let q;try{q=await load(ctx)}catch(e){console.warn('Kite',e);q=buildKite();q.ties=bridles()}
+export async function createKite(ctx){const q=buildKite();q.ties=bridles();
   const n=q.M.length,g=new THREE.BufferGeometry(),uv=[],col=[],rm=[],at=[],A=(k,a,z)=>g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(a),z));
-  for(let i=0;i<n;i++){const k=q.M[i],t=q.T[i*2],c=q.T[i*2+1];if(!k){const o=out(1/K.arch*Math.atan2(q.P[i*3],q.P[i*3+1])),d=puff(t*2-1,c);q.P[i*3]+=o[0]*d;q.P[i*3+1]+=o[1]*d}uv.push(min(.999,max(.001,t)),k?(HIGH+STRIP*(k-.5))/ALL:min(.995,max(.004,c))*HIGH/ALL);const f=.92-.10*(k===2?1:0);col.push(f,f,f);rm.push(k?K.roughness.tube:K.roughness.cloth,0);at.push(t*2-1,min(1,max(0,c)))}
+  for(let i=0;i<n;i++){const k=q.M[i],t=q.T[i*2],c=q.T[i*2+1];if(!k){const o=out(t*2-1),d=puff(t*2-1,c);q.P[i*3]+=o[0]*d;q.P[i*3+1]+=o[1]*d}uv.push(min(.999,max(.001,t)),k?(HIGH+STRIP*(k-.5))/ALL:min(.995,max(.004,c))*HIGH/ALL);const f=.92-.10*(k===2?1:0);col.push(f,f,f);rm.push(k?K.roughness.tube:K.roughness.cloth,0);at.push(t*2-1,min(1,max(0,c)))}
   A('position',q.P,3);A('normal',q.N,3);A('uv',uv,2);A('color',col,3);A('aRM',rm,2);A('aAt',at,2);g.setIndex(q.I);const uLimp={value:new THREE.Vector4()};
   const m=daylight(ctx,new THREE.MeshStandardMaterial({map:art(9),vertexColors:true,roughness:1,metalness:1,side:THREE.DoubleSide}),{...PER_POINT,uniforms:{uLimp},vhead:PER_POINT.vhead+'attribute vec2 aAt;uniform vec4 uLimp;varying vec2 vAt;varying float vPart;varying vec3 vOut;',vmove:`vAt=aAt;vPart=uv.y;vOut=normalMatrix*vec3(normalize(position.xy+vec2(1e-5,0.)),0.);if(uLimp.x+uLimp.y+abs(uLimp.z)>.002)${LIMP}transformed+=vec3(normalize(position.xy+vec2(1e-5,0.)),0.)*${K.flutter}*smoothstep(.72,1.,aAt.y)*(sin(aAt.x*41.-uLimp.w*31.)+.7*sin(aAt.x*67.+uLimp.w*43.));`,fhead:PER_POINT.fhead+FOLDS,
     fnormal:`normal=folds(normal,-vViewPosition);`,

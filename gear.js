@@ -12,7 +12,7 @@ const part=(v,a,b)=>Math.min(1,Math.max(.06,(v-a)/(b-a)));
 export const boardBars=b=>({Speed:part(b.speed,.85,1.18),Pop:part(b.pop,.75,1.2),Stability:part(b.stable,.6,1.45)});
 /** a kite by its size: small ones turn quickly, big ones pull more (as in rider.js: sqrt(9 / size), and size squared) */
 export const kiteBars=s=>({Speed:part(Math.sqrt(9/s),.6,1.18),Power:part(s,3,18),Stability:part(s,1,19)});
-/** kites and boards are called by their colour */
+/** kites are called by their make, boards by their colour */
 export const kiteName=size=>`${size} m² Orange`;
 export const KITES=SIZES.map(size=>({size,name:kiteName(size),kind:'3-strut inflatable',text:size<8?'For strong wind. Quick, wants steady hands.':size<10?'For fresh wind. Lively, good for tricks.':size<13?'The one for most days here.':size<16?'For moderate wind. Calm, with a long pull.':'For light wind. Slow to turn, pulls early.'}));
 /** how a size fits a wind of so many knots: {level: good, small, big, text} */

@@ -10,7 +10,7 @@ import {createLines} from './lines.js';
 
 // ---- to be tuned
 export const BAR={
-  orange:'#f25c19',grip:'#17181a',soft:'#22252a',grey:'#7c8085',white:'#e5ebf0',
+  orange:'#f23b2a',grip:'#17181a',soft:'#22252a',grey:'#7c8085',white:'#e5ebf0',
   roughness:{grip:.85,plastic:.38,metal:.28,rope:.80,foam:.66},
 };
 /** how far above the depower line the middle one parts into two (m) */

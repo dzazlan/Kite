@@ -15,8 +15,8 @@ import * as THREE from '../lib/three.module.min.js';
 // ---- to be tuned
 export const LINE_LENGTH=22;                 // metres, when the player has not chosen in Settings (18, 22, 24, 27)
 export const LINE_RADIUS=.0020;              // metres. A real line is 2 mm thick; this is a little more, for the eyes' sake
-export const LINE_PIXELS=1.25;               // but never thinner on the screen than so many dots, or it would break up against sky and sea
-export const LINE_COLOR='#e5ebf0',LINE_LEFT='#e0403a',LINE_RIGHT='#2f6fe0',TINT=.38;   // off-white; the steering lines a little red (left hand) and blue (right hand), as on real bars. TINT 0: all the same
+export const LINE_PIXELS=1.6;               // but never thinner on the screen than so many dots, or it would break up against sky and sea
+export const LINE_COLOR='#e5ebf0',LINE_LEFT='#f23b2a',LINE_RIGHT='#1463d8',TINT=.72;   // off-white; the steering lines a little red (left hand) and blue (right hand), as on real bars. TINT 0: all the same
 export const LINE_POINTS=14;                 // pieces a hanging line is made of; a straight one needs a single piece
 export const MAX_SAG={front:.85,steer:1.75,crash:2.7};   // metres at no tension: in the air, and with the kite on the water. For lines of 22 m; longer ones hang more
 export const STRAIGHT=.85;                   // over this tension a line is dead straight
