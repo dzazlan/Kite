@@ -87,7 +87,7 @@ export function createRules(t){
     // never quite still: the air is uneven, and the nose hunts a little from side to side
     if(!x&&auto===undefined&&!(r.rise>0))p+=(sin(r.ph*.83)*.6+sin(r.ph*2.1+1.3)*.4)*.075;
     // the ends of the bar steer only through tight lines: with the bar out the kite answers late and turns wide, with it in it is quick
-    const grip=.62+.38*min(1,clamp(r.in.pow??.6)/.5)+.12*sst(.6,1,r.in.pow??.6);if(auto===undefined&&!(r.rise>0))p*=min(1,grip*1.02);const turn=10*big*(.55+air/22)*grip;r.kw+=(clamp((p-r.kp)*9,-turn,turn)-r.kw)*min(1,dt*16);r.kp+=r.kw*dt;
+    const grip=.62+.38*min(1,clamp(r.in.pow??.6)/.5)+.12*sst(.6,1,r.in.pow??.6),held=1-.85*(r.slack||0);if(auto===undefined&&!(r.rise>0))p*=min(1,grip*1.02)*held;const turn=10*big*(.55+air/22)*grip*held;r.kw+=(clamp((p-r.kp)*9,-turn,turn)-r.kw)*min(1,dt*16);r.kp+=r.kw*dt;
     const v=k*6.2*big*(1-.65*(r.stall>1?1:0))*(.26+.74*max(0,cos(r.kq)));r.wm+=((r.wm?wind:0)-r.wm)*min(1,dt/5);if(!r.wm)r.wm=wind;
     // it has weight: the nose turns first and the way it flies comes after, so it swings wide through its turns, and gathers speed. A gust pushes it back into the window, then it flies forward again
     const wq=v*cos(r.kp)-k*sin(r.kq)+clamp(wind/r.wm-1,-.4,.4)*.30,wr=v*sin(r.kp)/max(.5,sin(r.kq)),slow=b=>big*boost*b,q0=r.kq+r.vq*dt;
@@ -134,7 +134,7 @@ export function createRules(t){
     // and holds them. Edge away again and they come tight with a jerk
     {const riding=(r.mode==='ride'||r.mode==='load')&&!r.kd&&!r.released&&!r.school&&!r.lost,out=1-sst(.2,.5,clamp(I.pow)),
       goal=riding?out*sst(.4,.75,vh*cos(vel-to)/max(wind,1))*(1-.7*sst(.3,1.2,abs(r.kr||0))):0;
-    r.slack=(r.slack||0)+(goal-(r.slack||0))*min(1,dt*(goal>(r.slack||0)?3:5));r.peak=max(r.peak||0,r.slack);E*=1-.85*r.slack;
+    r.slack=(r.slack||0)+(goal-(r.slack||0))*min(1,dt*(goal>(r.slack||0)?3:5));r.peak=max(r.peak||0,r.slack);E*=1-sst(.1,.6,r.slack);   // a slack line pulls nothing at all
     r.slackT=r.slack>.65?(r.slackT||0)+dt:max(0,(r.slackT||0)-dt*2);if(r.slackT>.3&&!r.saidSlack){r.saidSlack=true;say(r,'slack')}if(r.slack<.2)r.saidSlack=false;
     if(r.slack<.2&&r.peak>.6){if(riding){r.sq-=.45*r.peak;say(r,'snatch')}r.peak=0}
     // held there, the kite has nothing to fly on and drops out of the sky. With help it does not come to that
@@ -179,6 +179,7 @@ export function createRules(t){
       r.stage=vh<6.2&&r.t<2.5?'flat':'edge';o.edge=mix(.03,.62,r.edg);o.lean+=.30*(r.edg-.45)+.22*max(0,r.lb);o.hp+=-.07*(1-sst(3,6,vh))+.045*r.ten-(r.sent?.17:0);
       o.ut=go?r.side*top*(1+.14*sst(.4,0,r.edg))*(load?.92:.35+.65*max(sst(.15,.6,abs(r.ka)),-.8*min(0,f)))*(1+.20*r.dash)*(1+.24*max(0,r.lb))*(1-.72*max(0,f)-.20*max(0,-f)):r.side*vh*.3;o.acc=go?mix(.45,1.05,clamp(E))*(1+.9*r.dash)*(1+.3*sst(.4,.1,r.edg)+.8*max(0,r.lb)):.55;o.lean+=.12*(clamp(E,.4,1.6)-1)+.16*r.dash;
       o.acc*=1-.6*r.slack;   // nothing pulls or brakes him: he glides on what speed he has
+      o.lean=mix(o.lean,.06,r.slack);o.edge=mix(o.edge,.08,r.slack);   // and there is nothing to lean back against: he comes upright
       if(E<.45&&go&&I.pow<.3&&!(r.slack>.4)){r.limp=(r.limp||0)+dt;if(r.limp>1.6){r.limp=-14;say(r,'barout')}}else r.limp=min(0,r.limp||0);
       if(E<.45&&go&&I.pow>=.3&&!(r.slack>.4)){r.weak=(r.weak||0)+dt;if(r.weak>2.5){r.weak=-12;say(r,'weak')}}else r.weak=min(0,r.weak||0);
       // much pull, in a gust or with the bar right in: the edge slips and he slides down the wind, but he stays on the board. Only a kite far too big for the day throws him over it, and only without help:

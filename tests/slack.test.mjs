@@ -5,3 +5,5 @@ async function after(c,s=8){const L=await lagoon({kn:18});L.run(8,{x:.4,y:0,jump
 test('riding across the wind the lines stay tight',async()=>{const{L,most}=await after(across);assert.equal(L.r.mode,'ride');assert.ok(most<.15,`${most}`)});
 test('bar out and straight down the wind: the lines go slack and the pull goes',async()=>{const{L,most,least}=await after({...away,pow:.1});assert.ok(most>.6,`${most}`);assert.ok(least<.25,`${least}`);assert.ok(L.has('slack'))});
 test('edging across again, the lines come tight with a jerk and the pull is back',async()=>{const{L}=await after({...away,pow:.1},3);L.clear();L.run(8,{...across,pow:.7});assert.ok(L.r.slack<.15,`${L.r.slack}`)});
+test('slack lines cannot pull him: no power, and he only slows down',async()=>{const L=await lagoon({kn:18});L.run(8,{x:.4,y:0,jump:false});L.run(2,across);let n=0,last=Infinity;
+  L.run(6,()=>{const r=L.r;if((r.slack||0)>.6){n++;assert.ok(r.E<.03,`pull ${r.E}`);assert.ok(r.speed<=last+.02,`${last} ${r.speed}`);last=r.speed}return{...away,pow:.1}});assert.ok(n>10,`${n}`)});
