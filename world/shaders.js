@@ -12,7 +12,8 @@ uniform vec3 uWakeBox;uniform vec4 uNear;
 uniform vec3 uCam,uSun,uSunC,uZen,uHor,uAmb;
 uniform vec4 uReefAt;uniform vec2 uReefS;
 float channelAt(vec2 p){if(uReefS.y>0.)return 0.;vec2 d=p-uReefAt.xy,n=uReefAt.zw;float e=-dot(d,n),s=-d.x*n.y+d.y*n.x;return smoothstep(${SITE.half}.,${SITE.half-150}.,abs(s+24.*sin(e*.043)+11.*sin(e*.117+2.)))*smoothstep(-230.,-170.,e)*smoothstep(235.,185.,e);}
-uniform vec2 uWdir;uniform vec4 uGust;uniform float uTime,uWind,uBasin,uExpo,uTide,uNight,uDusk;uniform vec4 uCloud;   // clouds: where the field has drifted to, how many, how heavy
+uniform vec2 uWdir;uniform vec4 uGust;uniform float uTime,uWind,uBasin,uExpo,uTide,uNight,uDusk;uniform vec3 uWest;   // where the sun itself is on the flat (not the moon), and how strong its band along the horizon
+uniform vec4 uCloud;   // clouds: where the field has drifted to, how many, how heavy
 const float FIELD=16000.,BASE=1150.;
 const float PI=3.14159265;
 float sat(float x){return clamp(x,0.,1.);}
@@ -46,9 +47,11 @@ float high01(){return clamp(uTide/.9+.5,0.,1.);}
 vec3 lookAt(vec2 p){RINGS(pick,tLook)return v.rgb/1.6;}
 
 // white water has no colour of its own: under a low sun it is peach towards the glow and lilac away from it. away: from the eye to it, on the flat
-vec3 whiteWater(vec3 c,vec2 away){if(uDusk<=0.)return c;float near_=pow(dot(normalize(away+1e-4),normalize(uSun.xz+1e-4))*.5+.5,2.);return mix(c,mix(vec3(.82,.58,.82),vec3(1.75,.98,.62),.2+.8*near_),uDusk*.9);}
-vec3 glow(vec3 c,vec3 d){if(uDusk<=0.)return c;float near_=pow(max(dot(normalize(d.xz+1e-4),normalize(uSun.xz+1e-4)),0.),3.),low_=exp(-max(d.y,0.)*3.2);
-  c=mix(c,mix(vec3(.72,.27,.36),vec3(1.30,.44,.05),near_),uDusk*low_*.82);return mix(c,vec3(.30,.14,.42),uDusk*(1.-low_)*smoothstep(.05,.45,d.y)*.30);}
+vec3 whiteWater(vec3 c,vec2 away){if(uDusk<=0.)return c;float near_=pow(dot(normalize(away+1e-4),uWest.xy)*.5+.5,2.);return mix(c,mix(vec3(.82,.58,.82),vec3(1.75,.98,.62),.2+.8*near_),uDusk*.9);}
+vec3 glow(vec3 c,vec3 d){if(uDusk<=0.)return c;float side_=max(dot(normalize(d.xz+1e-4),uWest.xy),0.),near_=pow(side_,3.),low_=exp(-max(d.y,0.)*3.2);
+  c=mix(c,mix(vec3(.72,.27,.36),vec3(1.30,.44,.05),near_),uDusk*low_*.82);
+  // the sun just over or just under the sea: deep orange along the horizon on its side, red above that
+  float y_=max(d.y,0.),w_=uWest.z*pow(side_,1.5);c=mix(c,vec3(.62,.13,.03),w_*exp(-y_*4.5)*.75);c=mix(c,vec3(1.35,.36,.008),w_*exp(-y_*11.)*.95);return mix(c,vec3(.30,.14,.42),uDusk*(1.-low_)*smoothstep(.05,.45,d.y)*.30);}
 vec3 air(vec3 d){float y=max(d.y,0.),m=max(dot(d,uSun),0.);
   vec3 c=mix(uHor,uZen,1.-exp(-y*4.6));c=mix(c,uZen*.72,smoothstep(.30,.95,y)*.7);c=mix(c,vec3(dot(uHor,vec3(.3,.5,.2)))*vec3(.84,1.06,1.26),.26*exp(-y*15.));
   return glow(c,d)+uSunC*(pow(m,5.)*vec3(.013,.018,.015)+pow(m,48.)*vec3(.080,.085,.066));}
@@ -102,7 +105,7 @@ export const SKY={vert:`varying vec3 d;varying vec2 vU;uniform mat4 uInv;void ma
   gl_FragColor=vec4(uRaw>.5?c:finish(c),1.);}`};
 // the glare when one looks towards the sun, warm and soft, over everything. Behind a cloud there is none
 export const GLARE={vert:COMMON+/*glsl*/`varying vec2 vU;varying float vA;void main(){vU=position.xy;vec4 s=projectionMatrix*vec4(mat3(viewMatrix)*uSun*1000.,1.);vec2 n=s.xy/max(s.w,.001);float asp=projectionMatrix[1][1]/projectionMatrix[0][0];
-  vA=s.w>0.&&uNight<.5?smoothstep(1.9,.35,length(n))*smoothstep(.55,.95,cloudShade(uCam.xz)):0.;gl_Position=vA<.01?vec4(2.,2.,2.,1.):vec4(n+position.xy*vec2(1./asp,1.)*1.5,0.,1.);}`,
+  vA=s.w>0.&&uNight<.5?smoothstep(1.9,.35,length(n))*smoothstep(.55,.95,cloudShade(uCam.xz))*smoothstep(0.,.5,uSunC.r):0.;gl_Position=vA<.01?vec4(2.,2.,2.,1.):vec4(n+position.xy*vec2(1./asp,1.)*1.5,0.,1.);}`,
  frag:/*glsl*/`precision highp float;varying vec2 vU;varying float vA;void main(){float r=length(vU);if(r>1.)discard;float e=1.-r;gl_FragColor=vec4((vec3(.78,.95,.74)*.24*e*e*e+vec3(1.,.94,.80)*.60*exp(-r*r*60.)+vec3(.62,.85,.62)*.07*e*e)*vA,1.);}`};
 
 // ---------- cumulus: clusters of puffs that face the eye. Every puff has its light from five sides computed beforehand (tools/puffs.c), so that any sun can shine on it
