@@ -1,3 +1,4 @@
+import {afloat} from '../rider.js';
 // Kitesurfers in the lagoons, three at a time, and the player's own. From Lyzal Air 10.22.0; stage.js gives them this world. The same three figures serve every place; nothing is fetched before one of them is near.
 // Each rides by himself: he picks a leg across the wind that fits the water, sails it, brings the kite over the top and goes back on the other foot, as one does on a twin tip; the body keeps facing the kite.
 // The figure has bones (assets/life/kitesurfer.*, made by tools/build-kitesurfer.py): feet stay on the board and hands on the bar whatever the body does.
@@ -176,7 +177,7 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   // up and down
   const sea=ctx.m.sea?.height?.(r.X,r.Z)||0,pl=-.035+(r.me?.065:.05)*clamp(vh/6);
   if(r.air){if(r.air<.01){r.vy0=r.vy;r.air=.02}r.vy-=r.g*dt;r.y+=r.vy*dt;if(r.y<sea+pl&&r.vy<0){if(r.me)(api.rules?.touch||touch)(r,sea);const k=clamp(-r.vy/5,.35,1);r.y=sea+pl;r.air=0;if(r.mode!=='wipe')r.mode='ride';r.t=0;r.sq=-1.9*k;r.u*=.80;burst([r.X,0,r.Z],70,.65+.55*k,[r.vx,0,r.vz]);ctx.m.sea?.splash?.(r.X,r.Z,.35*k)}}
-  else{const chop=(sin(r.ph*7.3+r.i)*.5+sin(r.ph*11.9)*.3+sin(r.ph*4.1)*.6)*.016*clamp(vh/6),yt=r.mode==='walk'?r.gy||0:r.mode==='wipe'?sea-.85+.5*sst(.7,1.6,r.t):r.mode==='sit'?sea-.40-.36*(r.swim||0)+.46*(r.hoist||0)+(r.hopY||0):sea+mix(-.36,pl,sst(.3,3.4,vh))+(r.skim?0:chop);r.y+=(yt-r.y)*min(1,dt*(r.mode==='walk'?9:r.mode==='sit'?r.hopY?22:2.5+3*(r.hoist||0):vh<3.4?5:9));r.pt=.085+.08*(1-clamp(vh/6))+(r.skim?0:chop*1.6)}
+  else{const chop=(sin(r.ph*7.3+r.i)*.5+sin(r.ph*11.9)*.3+sin(r.ph*4.1)*.6)*.016*clamp(vh/6),yt=r.mode==='walk'?r.gy||0:r.mode==='wipe'?sea-.85+.5*sst(.7,1.6,r.t):r.mode==='sit'?sea+afloat(r.prop??1,r.bed??9,r.swim||0)+.46*(r.hoist||0)+(r.hopY||0):sea+mix(-.36,pl,sst(.3,3.4,vh))+(r.skim?0:chop);r.y+=(yt-r.y)*min(1,dt*(r.mode==='walk'?9:r.mode==='sit'?r.hopY?22:2.5+3*(r.hoist||0):vh<3.4?5:9));r.pt=.085+.08*(1-clamp(vh/6))+(r.skim?0:chop*1.6)}
   // the player's board goes over the waves and wakes that are really there; his knees take most of it, so he himself and the camera stay calm
   if(r.me&&ctx.m.sea?.feel){const on=!r.air&&r.mode!=='walk'&&r.mode!=='wipe'&&r.mode!=='sit'&&!r.lost,s=(r.skim||=createSkim()).step(dt,{X:r.X,Z:r.Z,h:axis(r),speed:vh,on:on?1:0,feel:(X,Z)=>ctx.m.sea.feel(X,Z,'kite'+r.i)-sea});
    if(s.hit&&(r.slapT=(r.slapT||0))<=0){const b=sign(r.u);r.slapT=.16;r.sq-=.55*s.hit;for(let i=0,n=6+18*s.hit*clamp(vh/9);i<n;i++){const o=(rnd()-.5)*.5;bead([r.X+rt[0]*b*.55-rt[2]*o,.06+r.y*.5,r.Z+rt[2]*b*.55+rt[0]*o],[r.vx*(.5+rnd()*.35)-rt[2]*o*5,.8+rnd()*2.1*(.5+s.hit),r.vz*(.5+rnd()*.35)+rt[0]*o*5])}}else r.slapT-=dt}

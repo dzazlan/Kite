@@ -70,18 +70,22 @@ export function hang(out,a,b,sag,{wind=[0,0,0],loop=0,sea=null,time=0,phase=0}={
 
 /** A line with weight: a chain of points that falls, swings, is carried by the wind and is pulled straight again. Its two ends are held. A few numbers for each line and nothing new each picture,
  * so it costs a phone next to nothing. sag (m) says how much longer it is than the way between its ends, so that it comes to hang about that far */
-export const ROPE={pieces:14,fall:7,air:2.2,wind:5,rounds:10};   // fall: m/s2 (a light line in moving air); air: how quickly its swinging dies away; wind: how hard it is blown along
+export const ROPE={pieces:14,fall:7,air:2.2,wind:2,rounds:10,even:.25};   // fall: m/s2 (a light line in moving air); air: how quickly its swinging dies away; wind: how hard it is blown along
 export function createRope(){const N=ROPE.pieces,P=new Float32Array((N+1)*3),O=new Float32Array((N+1)*3);let live=false,left=0;
   const lay=(a,b)=>{for(let i=0;i<=N;i++)for(let k=0;k<3;k++)P[i*3+k]=O[i*3+k]=a[k]+(b[k]-a[k])*i/N;live=true;left=0},ends=(a,b)=>{const da=[0,1,2].map(k=>a[k]-P[k]),db=[0,1,2].map(k=>b[k]-P[N*3+k]);for(let i=1;i<N;i++)for(let k=0;k<3;k++){const j=i*3+k,m=da[k]+(db[k]-da[k])*i/N;P[j]+=m;O[j]+=m}   // riding along, the whole line goes with its ends
     for(let k=0;k<3;k++){P[k]=O[k]=a[k];P[N*3+k]=O[N*3+k]=b[k]}};
   return{points:P,reset(){live=false},step(dt,a,b,sag,{wind=null,sea=null,time=0,phase=0}={}){
     if(!live||Math.hypot(a[0]-P[0],a[1]-P[1],a[2]-P[2])>3||Math.hypot(b[0]-P[N*3],b[1]-P[N*3+1],b[2]-P[N*3+2])>9)lay(a,b);   // the rider was set somewhere else
-    const d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),piece=(d+8*sag*sag/(3*Math.max(d,1)))/N,H=1/60;left=min(left+dt,3*H);if(left>=H-1e-6)ends(a,b);else for(let k=0;k<3;k++){P[k]=a[k];P[N*3+k]=b[k]}
+    const d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),piece=(d+8*sag*sag/(3*Math.max(d,1)))/N,H=1/60;left=min(left+dt,3*H);ends(a,b);   // every picture, also one too short for a step of its own
+    // only the wind across the line bends it: the part along it would shove the line up into a heap at the kite
+    let across=null;if(wind){const u=[0,1,2].map(k=>(b[k]-a[k])/Math.max(d,1e-6)),al=wind[0]*u[0]+wind[1]*u[1]+wind[2]*u[2];across=[0,1,2].map(k=>wind[k]-u[k]*al)}
     for(;left>=H-1e-6;left-=H){const keep=exp(-ROPE.air*H),loose=clamp(sag);
       for(let i=1;i<N;i++){const h=4*i/N*(1-i/N),push=ROPE.wind*loose*h*(1+.35*sin(time*2.3+phase+i*.5));
-        for(let k=0;k<3;k++){const j=i*3+k,x=P[j],f=(k===1?-ROPE.fall*loose:0)+(wind?wind[k]*push:0);P[j]+=(x-O[j])*keep+f*H*H;O[j]=x}}
+        for(let k=0;k<3;k++){const j=i*3+k,x=P[j],f=(k===1?-ROPE.fall*loose:0)+(across?across[k]*push:0);P[j]+=(x-O[j])*keep+f*H*H;O[j]=x}}
       for(let n=0;n<ROPE.rounds;n++)for(let q=0;q<N;q++){const i=n&1?N-1-q:q,u=i*3,v=u+3,x=P[v]-P[u],y=P[v+1]-P[u+1],z=P[v+2]-P[u+2],l=Math.hypot(x,y,z)||1e-6;if(l<=piece)continue;   // a line pulls, it never pushes
           const wa=i?1:0,wb=i<N-1?1:0,c=(l-piece)/l/(wa+wb||1);P[u]+=x*c*wa;P[u+1]+=y*c*wa;P[u+2]+=z*c*wa;P[v]-=x*c*wb;P[v+1]-=y*c*wb;P[v+2]-=z*c*wb}
+      // a flying line does not crumple: each point is drawn a little to the middle of its two neighbours
+      for(let i=1;i<N;i++)for(let k=0;k<3;k++){const j=i*3+k,m=((P[j-3]+P[j+3])/2-P[j])*ROPE.even;P[j]+=m;O[j]+=m}
       if(sea)for(let i=1;i<N;i++){const j=i*3;if(P[j+1]<1.2){const w=sea(P[j],P[j+2]);if(P[j+1]<w){P[j+1]=w;O[j]+=(P[j]-O[j])*.5;O[j+2]+=(P[j+2]-O[j+2])*.5}}}}
     // once pulled tight it is straight: what is left of the chain's own give is taken out
     if(sag<.02){const s=1-exp(-dt*14);for(let i=1;i<N;i++)for(let k=0;k<3;k++){const j=i*3+k,m=(a[k]+(b[k]-a[k])*i/N-P[j])*s;P[j]+=m;O[j]+=m}}

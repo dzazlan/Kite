@@ -10,6 +10,11 @@ export const idealFor=size=>215/size;
 export const kiteFor=knots=>SIZES.reduce((a,s)=>abs(idealFor(s)-knots)<abs(idealFor(a)-knots)?s:a);
 /** How hard the kite pulls, 1 is just right: with the square of the wind, by its size, and by the bar (pow 0 let out, .6 normal, 1 pulled in) */
 export const pullOf=(ms,size,pow)=>(ms/KNOT/idealFor(size))**2*(.4+pow);
+// WHERE HE SITS IN THE WATER, as the height of his feet under the surface (m). prop: how much the kite holds him up (0 to 1). With its pull he sits high; without it he settles to the chest in deep water, and where he
+// can reach the bottom he stands on it. He never goes through the sand. swim: body dragging, laid out on the surface
+export const STAND=.95;
+export const afloat=(prop,depth,swim=0)=>{const limp=(1-prop)*(1-swim),rest=-.40-.35*limp-.36*swim,y=depth<STAND?rest+(-depth-rest)*limp:rest;return Math.max(y,-depth)};
+
 /** hand: takes a hand off the bar. rx, ry: turns him forward or back, or about himself */
 export const TRICKS={front:{name:'Front flip',pts:120,rx:1},back:{name:'Back flip',pts:120,rx:-1},spin:{name:'Spin',pts:90,ry:1},grab:{name:'Board grab',pts:60,hand:1},one:{name:'One hand off',pts:40,hand:1},board:{name:'Board off',pts:200,hand:1},loop:{name:'Kite loop',pts:240}};
 const G=4.7,TURN=5.6,LOOP=1.4,BOARD=1.7,DIVE=[.3,.95];   // fall under a kite overhead (m/s2), how fast a body goes round (rad/s), seconds for a kite loop and for board off and on again, seconds before the water in which a dive is right
@@ -52,6 +57,7 @@ export function createRules(t){
   // LIFTED. In the water he weighs next to nothing, so a kite overhead with the bar in pulls him out to the waist, straight up. Let the bar out and he sinks back. Swung through the wind with the bar in, in a lot
   // of wind, it carries him clear of the water for a moment; without a board under him he just drops in again. hoist: how far he is out, 0 to 1. hopY: how high he hangs over the water (m)
   const lifted=(r,dt,o,wind)=>{const pow=clamp(r.in.pow??.6),F=r.kd||r.released?0:min(2.6,pullOf(wind,r.size,pow))*trimmed(r)*bite(pow)*mix(.35,1,sst(.2,.55,pow)),T=min(2,F*max(0,cos(r.ka))*(.38+.62*(r.dash||0)+.22*min(1,abs(r.kr)/1.3))),up=r.hopY||0,air=up>0;
+    r.prop=(r.prop??1)+(clamp(F/.8)-(r.prop??1))*min(1,dt*1.6);r.bed=t.at(r.X,r.Z).depth;
     r.hoist=(r.hoist||0)+(clamp((T-.38)/.3)-(r.hoist||0))*min(1,dt*(T>.38?3.2:4.5));
     // only with nothing on his feet: the board, across the pull, holds him down
     if(air||T>1&&r.hoist>.85&&r.lost){r.hopV=(r.hopV||0)+(T*Math.exp(-up*.16)-1)*9.8*dt;r.hopY=up+r.hopV*dt;if(!air)say(r,'lift');
@@ -213,7 +219,8 @@ export function createRules(t){
     else if(r.mode==='wipe'){o.ut=0;o.acc=2.2;o.Kth=.2*r.side;o.Kph=r.drop?.5:1.25;o.lean=1.15;o.hp=.5;o.edge=.9;o.free=1;o.look=0;r.rx+=(0-r.rx)*min(1,dt*2.4);r.ry+=(0-r.ry)*min(1,dt*2.4);
       if(r.t>r.wipeT){r.rx=r.ry=0;if(r.drop){r.drop=false;kiteDown(r,'crash')}else{r.mode='sit';r.t=0}}
     }else if(r.mode==='sit'){r.stage='float';o.ut=0;o.acc=2;o.lean=1.0;o.hp=.41;o.edge=1.05;o.face=0;o.look=sin(r.ph*.23)*.7;
-      lifted(r,dt,o,wind);if(r.kd)relaunch(r,dt,o,want,wind);
+      lifted(r,dt,o,wind);if(r.bed<STAND){const s=1-r.prop;o.lean=mix(o.lean,.08,s);o.hp=mix(o.hp,.80,s);o.edge=mix(o.edge,0,s)}   // shallow and no pull: he stands up
+      if(r.kd)relaunch(r,dt,o,want,wind);
       else if(r.lost)drag(r,dt,o,to,E);
       else if(side&&r.t>.35&&!r.school?.stay){const q=head(side,0);r.side=side;if(r.clear>0?easy&&sea(side,off_(side))>t.at(r.X,r.Z).sd-6&&sea(-side,off_(-side))<sea(side,off_(side))-4:!t.pfit(r.X+sin(q)*12,r.Z-cos(q)*12)){r.side=-side;r.force=-side;r.up=0;r.hold=r.clear>0?6:2.5}r.mode='off';r.t=0}}
     if(r.mode==='ride'&&r.lb>.85&&r.tenT>7&&!r.sent)o.free=1;return o}   // laid out in a very long carve he trails a hand over the water

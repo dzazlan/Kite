@@ -19,7 +19,7 @@ export const WING={
   tube:{middle:.132,tip:.050},     // radius of the front tube
   segments:12,                     // sewn pieces of the front tube: it bends at each seam
   struts:[-.50,0,.50],strut:.082,  // where the three struts sit (a) and their radius at the front
-  bridle:{front:[.13,.40,.68],at:.38,below:.92,back:[.94],tip:.16},   // front: a bridle of three legs to the front tube; back: straight to the tip on a short pigtail. And how far from the wing they part
+  bridle:{front:[.13,.40,.68],at:.38,below:.92,back:[.94]},   // front: a bridle of three legs to the front tube; back: straight into the tip. And how far from the wing they part
   blue:'#1463d8',sky:'#2f9bf0',deep:'#0a2a63',red:'#f23b2a',navy:'#0b1730',ink:'#081022',foam:'#8fe3ff',white:'#ffffff',
   roughness:{cloth:.50,tube:.40},
   glow:.62,                        // sun that comes through the cloth, seen from below (0 none)
@@ -42,7 +42,7 @@ export const at=(a,c)=>{const h=K.belly*chord(a)*2.6*c**.72*(1-c)*(1-.35*c)*(1-.
 /** where the lines are tied: for each side the knot of the Y and its two ends on the wing. First the side at -x */
 export const bridles=()=>{const B=K.bridle,low=a=>add(add(at(a,0),out(a),-tube(a)*1.7),[0,0,1],tube(a)*.2);
   return{front:[-1,1].map(s=>({knot:add(add(at(s*B.at,0),out(s*B.at*.5),-B.below),[0,0,1],-.30),ends:B.front.map(a=>low(s*a))})),
-    back:[-1,1].map(s=>({knot:add(add(at(s,B.back[0]),out(s*.75),-B.tip),[s*-.05,0,0]),ends:B.back.map(c=>at(s,c))}))}};
+    back:[-1,1].map(s=>({knot:at(s,B.back[0]),ends:[]}))}};
 /** how far the wind pushes the cloth out at a, c (m): nothing at the struts, the front tube and the tips, most in the middle of each bay */
 export const puff=(a,c)=>{const[l,m,r]=K.ribs;if(a<=l||a>=r||c<=0)return 0;const t=a<m?(a-l)/(m-l):(a-m)/(r-m);return K.puff*sin(PI*t)**.8*min(1,c/.45)**.8*(1-.45*max(0,(c-.6)/.4))};
 /** the whole wing as plain arrays. M: 0 cloth, 1 front tube, 2 strut */
@@ -120,7 +120,7 @@ export async function createKite(ctx){const q=buildKite();q.ties=bridles();
  *   now also has: hand {F,p} and grip {F,p}, the frames of the bar and of the harness hook; swap 1 or -1: which wing tip each end of the bar is tied to; blow: where to the wind pushes a slack line; ground(x,y,z): height under its shadow
  */
 export function createKiteRig(wing,rig){const flight=createFlight(wing.feet),now={},lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);let time=0;
-  const tie=(k,F,p,S)=>b=>{const on=v=>add(add(add(p,F[0],v[0]*k),F[1],v[1]*k),F[2],v[2]*k),a=Math.sign(b.knot[0]),bend=(v,c)=>limp(v,a*min(1,abs(v[0])/1.7),c,S.limp,S.twist),far=b.ends.length>1?0:1;return{knot:on(far?add(bend(b.ends[0],1),sub(b.knot,b.ends[0])):bend(b.knot,0)),ends:b.ends.map(e=>on(bend(e,far)))}};
+  const tie=(k,F,p,S)=>b=>{const on=v=>add(add(add(p,F[0],v[0]*k),F[1],v[1]*k),F[2],v[2]*k),a=Math.sign(b.knot[0]),bend=(v,c)=>limp(v,a*min(1,abs(v[0])/1.7),c,S.limp,S.twist),far=b.ends.length?0:1;return{knot:on(bend(b.knot,far)),ends:b.ends.map(e=>on(bend(e,far)))}};
   return{now,flight,mesh:wing.mesh,ends:null,updateKiteAndLines(delta){const q=now,k=q.size=Math.sqrt((q.area||9)/9)*WING.scale;time+=delta;wing.size(q.area||9);const S=flight.step(delta,q);
     place(wing.mesh,S.F,S.p,k);wing.cloth(S.limp,S.luff,S.twist,time);wing.ground=q.ground(S.p);
     const on=tie(k,S.F,S.p,S),[A,B]=wing.ties.back.map(on),side=s=>{const t=(s*q.swap+1)/2;return{knot:lerp(A.knot,B.knot,t),ends:A.ends.map((e,i)=>lerp(e,B.ends[i],t))}};
