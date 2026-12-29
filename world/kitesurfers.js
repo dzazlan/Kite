@@ -277,7 +277,9 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   if(mine){K.k.visible=false;wing.visible=true;const H=r.loopAt=at(hook),sun=ctx.day.uSun.value,down=!!(r.kd||r.released&&r.mode!=='air'||r.mode==='wipe'&&r.drop),x_=r.in?.x||0;
    Object.assign(wire.now,{D:r.D,nose:r.kf,wind:w,hook:H,bar:o,line:(r.line||LINE)+1,area:r.size,steer:r.steer,cross:r.ls,swap:r.ls<0?-1:1,pull:r.kd||r.released?0:r.E??1,sheet:clamp(r.in?.pow??.6),down,free:!!r.released,side:r.kds||r.side,pulled:abs(x_)>.22?sign(x_):r.easy&&r.kdp>.02?(r.tip?(r.wait>.7?-r.kds:0):r.kds):0,tip:!!r.tip,part:r.kd?r.kdp||0:0,
     hand:{F:BB,p:o},grip:{F:MF,p:H},blow:w,force:wspd,water:(X,Z)=>r.mode==='walk'?ctx.ground(X+o3.X,Z+o3.Z):ctx.m.sea?.height?.(X+o3.X,Z+o3.Z)||0,ground:p=>{const up=max(0,p[1])/max(.2,sun.y);return ctx.ground(p[0]+o3.X-sun.x*up,p[2]+o3.Z-sun.z*up)}});
-   const S=wire.updateKiteAndLines(tick),kiteEnds=wire.ends;if(S.hit){burst([S.p[0]+o3.X,.1,S.p[2]+o3.Z],46,.95,[w[0]*2,0,w[2]*2]);r.ev?.push({k:'kitehit'})}
+   const S=wire.updateKiteAndLines(tick),kiteEnds=wire.ends;
+   // rings on the water: round him when he is slow in it (a planing board leaves its wake instead), and under the kite when it is low
+   const rip=ctx.day.uRip?.value;if(rip){const sp=hypot(r.vx||0,r.vz||0),in_=r.mode!=='walk'&&!r.air&&r.y-sea<.6;rip[0].set(x,z,in_?clamp(1-(sp-1.5)/4,0,1):0,0);rip[1].set(S.p[0],S.p[2],clamp(1-(S.p[1]-sea-1.5)/6,0,1),0)}if(S.hit){burst([S.p[0]+o3.X,.1,S.p[2]+o3.Z],46,.95,[w[0]*2,0,w[2]*2]);r.ev?.push({k:'kitehit'})}
    // the places everything is joined at, for dev.js
    if(api.mark){const j=hero.joints,u=K.uB,p=(k,v)=>at([0,1,2].map(i=>u[k*3+i].x*v[0]+u[k*3+i].y*v[1]+u[k*3+i].z*v[2]+u[k*3+i].w));api.marks=[['harness',p(0,j.hook),'#f0f'],['bar',o,'#0ff'],['left hand',p(7,j.gripL),'#f55'],['right hand',p(10,j.gripR),'#5ff'],['left foot',p(13,j.foL),'#f55'],['right foot',p(16,j.foR),'#5ff'],['heel rail',p(18,[0,.012,-.205]),'#5f5'],['toe rail',p(18,[0,.012,.205]),'#5f5'],...[...kiteEnds.front,...kiteEnds.back].flatMap(b=>[['bridle',b.knot,'#ff0'],...b.ends.map(e=>['',e,'#fa0'])])]}
    return}
@@ -291,7 +293,7 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
    KT.front.forEach(q=>{const k=tied(q.k,q.a,0);long(top,k,0,mix(.03,.55,sl));for(const e of q.to)seg(k,tied(e.q,e.a,0),0)});
    for(const s of[-1,1]){const[T0,T1]=KT.back,tip=lerp3(tied(T0.q,T0.a,T0.c),tied(T1.q,T1.a,T1.c),(s*r.ls+1)/2);long(add(add(o,BB[0],s*.285),BB[1],.03),tip,s>0?1:2,mix(.05,.8,sl)+.12*abs(r.steer)+.04*sin(r.ph*1.7+s)*(.3+sl))}}};
 const own=v=>{if(hero)hero.visible=plank.visible=gear.visible=wing.visible=v};
- const hide=()=>{if(!shown)return;shown=false;for(const K of mesh||[])K.m.visible=K.k.visible=false;if(lines)lines.m.visible=spray.m.visible=beads.m.visible=false;for(const m of sheet)m.visible=false;own(false)};
+ const hide=()=>{ctx.day.uRip?.value.forEach(q=>q.z=0);if(!shown)return;shown=false;for(const K of mesh||[])K.m.visible=K.k.visible=false;if(lines)lines.m.visible=spray.m.visible=beads.m.visible=false;for(const m of sheet)m.visible=false;own(false)};
  // ---------- the player's own rider. in: x to the right and left across the wind (one looks downwind), y + towards the wind, pow 0..1 the kite's power, jump held or not
  let me=null;const say=(r,k,o={})=>r.ev.push({k,...o});
  const wet=(X,Z)=>{ctx.chart.at(X,Z,ch);return ch.sd<-8&&ch.depth>.28},pfit=(X,Z)=>wet(X,Z)&&ch.calm!==false;

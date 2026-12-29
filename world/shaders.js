@@ -3,7 +3,7 @@
 
 export const COMMON=/*glsl*/`
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;
-uniform sampler2DArray tShape,tLook,tKind;uniform sampler2D tWaves,tLight,tGround,tCrowns,tClouds,tShade,tWake,tCoral;uniform samplerCube tSky;
+uniform sampler2DArray tShape,tLook,tKind;uniform sampler2D tWaves,tLight,tGround,tCrowns,tClouds,tShade,tWake,tCoral,tSand;uniform samplerCube tSky;uniform vec4 uRip[2];   // rings on the water: round the rider and under a low kite (x, z, strength)
 uniform vec4 uWin[3];uniform vec2 uOff[3];   // the three rings of the map round the eye: middle, half width, 1 / size; and where the picture starts
 uniform vec2 uSwellD,uDrift;uniform float uSwellH;
 uniform sampler2D tUnder;uniform vec3 uUnder;   // animals and corals under the water (sealife.js): 1 / size of the picture, and whether there are any
@@ -164,6 +164,12 @@ void breaker(vec2 p,float e0,vec2 n,out float along,out float hard,out float u,o
 float roll(float u){return u<.5?exp(-u*6.5):smoothstep(.885,1.,u);}
 float face(float u,float sh){return mix(.5+.5*cos(6.28318*u),roll(u),sh);}
 float rollSlope(float u){float t=clamp((u-.885)/.115,0.,1.);return (u<.5?6.5*exp(-u*6.5):-6.*t*(1.-t)/.115);}   // against e
+// wind waves inside the reef: short Gerstner trains that run with the wind, bent and grouped so that no crest runs on for ever
+// slope adds to s, the height to h, crest is near 1 on the sharp tops; px: metres a dot of the picture covers
+void lagoon(vec2 p,float px,inout vec2 s,inout float h,inout float crest){
+  float blow=smoothstep(1.5,10.,uWind);if(blow<=0.)return;float bend=textureLod(tClouds,p/61.,3.).r*7.+textureLod(tClouds,p/23.,2.).g*3.,grp=smoothstep(.34,.68,textureLod(tClouds,(p-uWdir*uTime*2.2)/88.,3.).b);
+  #define GW(ang,L,q,wt) {vec2 d=turn(uWdir,ang);float k=6.2831853/(L),ph=dot(d,p)*k-sqrt(9.81*k)*uTime+bend*(wt>.3?1.:-.8)+(L)*2.;float f=1./(1.+pow(px/((L)*.26),2.)),a=(q)*(.35+.65*grp)*blow/k,sn=sin(ph),cs=cos(ph);s+=d*(a*k*cs/(1.-.55*sn))*f;h+=a*sn*f;crest+=smoothstep(.55,1.,sn)*(wt)*f*(.3+.7*grp);}
+  GW(.0,5.2,.20,.45)GW(.42,3.1,.17,.35)GW(-.5,1.9,.13,.20)}
 // small waves that run up the beach. level: where the water's edge stands just now
 float beach(vec2 p,float sd,float still,out float q,out float rise){
   float a=textureLod(tClouds,p/160.,3.).r*3.+textureLod(tClouds,p/47.,3.5).g*.8,t=uTime/7.2+a;q=fract(t);
@@ -180,6 +186,7 @@ void main(){float r=position.x,an=uYaw+position.y*uFan.x;vec2 p=vec2(sin(an),-co
   float n=(1.-sat(wk.a))*smoothstep(1.7,.5,cell)*(1.-S.w)*smoothstep(.10,.9,-S.x);if(n>0.){float a=atan(uWdir.y,uWdir.x);vec2 q=turn(p,-a);y+=n*(.001+.0072*uWind)*((textureLod(tWaves,(q-vec2(uTime*1.75,0.))/13.7,2.).b-.5)*1.5+(textureLod(tWaves,(turn(p,-a+.5)-vec2(uTime*2.6,0.))/41.,2.).b-.5)*2.4);}
   float bq,rise;y+=beach(p,S.y,S.w,bq,rise)*smoothstep(-26.,-3.,S.y);
   y+=wk.r*smoothstep(3.,1.,cell);
+  if(cell<.9&&n>0.){vec2 sl=vec2(0.);float lh=0.,cr=0.;lagoon(p,cell*2.,sl,lh,cr);y+=lh*n*.18;}
   P=vec3(at.x,y+uTide-r*r/12742000.,at.y);vQ=vec3(p.x,cell,p.y);vB=vec4(y,0.,0.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
  frag:'#define FRAG\n'+COMMON+SWELL+/*glsl*/`varying vec3 P;varying vec3 vQ;varying vec4 vB;
 // a layer of ripples that travels with the wind. what the picture is too coarse to show goes into v, the roughness
@@ -216,6 +223,10 @@ void main(){
     SOFT(d,dot(d,p)*.760+m-uTime*2.05,8.3,.066*(1.-.75*by)*(.10+1.25*e1))SOFT(d3,dot(d3,p)*1.31-m*.8-uTime*2.95,4.8,.052*(.10+1.2*e2)*(1.-.6*by))
     // close to a beach they are short, lie along it and run in one after the other
     SOFT(b,S.y*1.75+m*.9-uTime*3.1,3.6,.072*by*(.12+1.2*e3))SOFT(b,S.y*1.02-m*.6-uTime*2.3,6.2,.045*by*(.1+1.1*e1))}
+  float face_=0.,lw=(1.-o)*(1.-still)*smoothstep(.12,.55,-S.x)*smoothstep(2.4,.6,px),lcap=0.;if(lw>.02){vec2 sl=vec2(0.);float lh=0.;lagoon(p,px,sl,lh,lcap);s+=sl*lw;lcap*=lw;face_=clamp(dot(sl,uWdir)*3.,-.6,.8)*lw;}
+  // rings round a rider who sits in the water, and under a kite that comes down to it
+  float rf=0.;for(int i=0;i<2;i++){float st=uRip[i].z;if(st<.02)continue;vec2 d=p-uRip[i].xy;float r=length(d),R=i==0?5.5:9.;if(r>R||r<.01)continue;float fade=(1.-r/R)*(1.-r/R)*st,ph=r*(i==0?5.2:3.6)-uTime*(i==0?7.5:9.);
+    s+=d/r*cos(ph)*fade*(i==0?.20:.30)/(1.+px);rf=max(rf,st*smoothstep(i==0?1.5:4.5,i==0?.35:.6,r)*(i==0?.55:.95));}
   float along=0.,hard=0.,u=.6,H=0.,sh=0.,far=smoothstep(3.,14.,px),crumb=0.;bool reefy=e>-195.&&e<520.;
   if(reefy){vec2 n=reefOut(p);breaker(p,e,n,along,hard,u,H,sh);crumb=smoothstep(.15,.9,dot(uWdir,-n))*sat(uWind/9.);if(H>.01)s+=-n*H*mix(3.14159*sin(6.28318*u),rollSlope(u),sh)*slow(e)/TB*(1.-far)*.85;
     if(crumb>.01){vec2 q=texture(tWaves,p/9.+uDrift*.02).rg*2.-1.;s+=q*crumb*H*.16*smoothstep(-60.,0.,e);}}
@@ -233,18 +244,24 @@ void main(){
   if(dep<32.){   // deeper than this the floor is lost in the blue
     vec2 q=p+bent.xz/down*min(dep,12.);d2=max(-shape(q).x+uTide+vB.x*.7,0.);d2=mix(dep,d2,.75);q=p+bent.xz/down*min(d2,14.);way=d2/down;fl=mix(floorAt(q,dist,d2)*.93,fl,smoothstep(18.,30.,d2));
     float cs=smoothstep(.02,.5,d2)*exp(-d2*.17)*sat(uSun.y*1.6)*exp(-dist/260.)*(1.-still)*smoothstep(.5,.95,shadow);
-    if(cs>.02){vec2 wob=s*min(d2,3.)*.45;float ca=7.4,c1=texture(tLight,turn(q+wob,.3)/ca+vec2(uTime*.021,uTime*.013),d2*.35).r,c2=texture(tLight,turn(q-wob*.6,-.7)/(ca*1.13)-vec2(uTime*.018,-uTime*.016),d2*.35).g;
-      floorLight=uAmb+sunC*uSun.y*mix(1.,.46+min(c1,c2)*7.5*.85,cs*.72);}}
+    if(cs>.02){vec2 wob=s*min(d2,3.)*.45;float ca=4.3,c1=texture(tLight,turn(q+wob*1.5,.3)/ca+vec2(uTime*.031,uTime*.019),d2*.35+.3).r,c2=texture(tLight,turn(q-wob*.9,-.7)/(ca*1.23)-vec2(uTime*.027,-uTime*.024),d2*.35+.3).g;
+      floorLight=uAmb+sunC*uSun.y*mix(1.,.56+min(c1,c2)*7.5*.70,cs*.62);}
+    float bed=exp(-dist/55.)*smoothstep(2.6,1.4,d2)*(1.-still);if(bed>.02)fl*=1.+(texture(tSand,turn(q,.4)/5.).b-.5)*.85*bed*(1.-smoothstep(.1,.5,K.w*smoothstep(.35,.5,K.y)));}
   vec3 kw=mix(vec3(.52,.092,.040),vec3(.0),still),deep=mix(vec3(.0012,.0125,.036),vec3(.0010,.030,.066),(1.-o)*.8);
+  // clear as glass by the beach, turquoise a little out, towards blue-green where the lagoon deepens
+  float out_=smoothstep(3.,75.,-S.y),lag_=(1.-o)*(1.-still),low=smoothstep(.15,1.7,dep);kw*=mix(1.,mix(.30,1.40,max(out_,low*.8)),lag_);deep=mix(deep,vec3(.0004,.034,.075),lag_*out_*.6);
   vec3 T=exp(-kw*(way+d2/sunDown));fl*=1.+crest*3.2;vec3 body=fl*floorLight*T+deep*light*(1.-exp(-(kw+.05)*vec3(.55,1.,1.)*(way+d2)))*(1.-still);
   // who swims there, or grows: seen through the same ripples
   if(uUnder.z>.5){vec2 q=gl_FragCoord.xy*uUnder.xy,r=vec2(-V.z,V.x)/max(length(V.xz),.05);q+=vec2(dot(s,r),dot(s,-V.xz)*.6)*min(dep,2.5)*vec2(uUnder.x/uUnder.y,1.)*.13/max(dist,2.);vec4 u=texture(tUnder,q);body=body*(1.-u.a)+u.rgb;}
   body=mix(body,body*vec3(.56,.88,.76),still*.85);
+  // the satellite's patchiness, taken further: darker blue-green hollows between pale bars of sand
+  float patch_=textureLod(tClouds,p/140.,2.).g*.65+textureLod(tClouds,p/46.,1.5).r*.35;body*=mix(vec3(1.),mix(vec3(.76,.90,.98),vec3(1.07,1.02,.98),smoothstep(.34,.66,patch_)),lag_*smoothstep(8.,45.,-S.y));
   // ---- light on top
   float F=.02+.98*pow(1.-nv,5.)/(1.+ (var+.02)*9.);vec3 R=reflect(-V,N);R.y=abs(R.y)+.015+sqrt(var)*.35;R=normalize(R);vec3 up=.88*mix(airSea(R),mirror(P,normalize(vec3(R.x,R.y*1.15+.03,R.z))),.36);
   vec3 HH=normalize(V+uSun);float nh=max(dot(N,HH),.001),t2=(1.-nh*nh)/(nh*nh),a2=var*1.7+.0012,D=exp(-t2/a2)/(PI*a2*nh*nh*nh*nh),fh=.02+.98*pow(1.-max(dot(V,HH),0.),5.);
   vec3 col=body*(1.-F)+up*F+sunC*min(D*fh/(4.*max(nv,.12)),26.)*.9;
   col*=1.-puffs*vec3(.34,.25,.18);
+  col*=1.+face_*vec3(.22,.17,.14);
   // light through the thin top of a wave: strongest against the sun
   float back=.35+.9*pow(max(dot(-V,normalize(vec3(uSun.x,.12,uSun.z))),0.),3.),thin=smoothstep(.90,.995,u)*H*(1.-far)*sh*smoothstep(-34.,2.,e)*step(e,150.);
   col+=vec3(.015,.19,.155)*light*thin*.50*back+vec3(.006,.050,.052)*light*smoothstep(.5,2.0,sw.x)*o*back*.8;
@@ -252,7 +269,8 @@ void main(){
   float fa=0.,edge=max(lvl-S.x,0.),cap=0.;
   if(o>.05){float crest=texture(tWaves,(turn(p,-wa)-vec2(uTime*3.6,0.))/71.,1.5).b;cap=o*smoothstep(.70,.98,crest+sw.x*.07+.028*(uWind-8.)+(cat-.55)*.4)*sat((uWind-4.5)*.25);}
   float ti=high01(),es=e-(ti-.5)*36.,zone=reefy?hard*mix(1.15,.78,ti)*smoothstep(-14.,10.,es)*smoothstep(150.,55.,es):0.;bool shore=S.y>-16.&&still<.9&&run>.001;
-  if(zone>.02||cap>.02||shore||wf>.02){
+  lcap=smoothstep(.62,.93,lcap)*smoothstep(4.5,11.,uWind);
+  if(zone>.02||cap>.02||shore||wf>.02||lcap>.02||rf>.02){
     float n1=texture(tLight,p/8.5+uDrift*.0042).b,n2=texture(tLight,turn(p,1.)/29.-uTime*.008).b,lace=n1*.55+n2*.60,n3=texture(tClouds,turn(p,.4)/47.+uTime*.006).b,lc=lace*.62+n3*.38;
     float lip=smoothstep(.945-.055*crumb,.995-.02*crumb,u),frontF=mix(max(exp(-u*1.75),lip*.95),.42,smoothstep(1.5,7.,px)),foam=zone*(frontF*1.22*mix(1.,.80,smoothstep(20.,110.,es))+(.10+.16*crumb)*smoothstep(125.,20.,es));foam=min(foam,1.12)*(.80+.34*n2);
     fa=mix(sat(foam*.62),smoothstep(.98-foam*.95,1.62-foam*.80,lc+.12),1./(1.+px*.5));
@@ -260,6 +278,7 @@ void main(){
     // the beach: a line of foam rides in on each small wave, stays at the edge and breaks up as the water runs back
     if(shore){float fresh=1.-smoothstep(.0,.55,abs(bq-.36)),bf=bw/max(run,.001)*exp(-abs(bd)*.8)*smoothstep(-11.,-2.,S.y)*.85*(.35+.9*n2)+smoothstep(.055,.0,edge)*(.45+.5*fresh)+smoothstep(.16,.02,edge)*.35*fresh;bf*=(1.-still)*sat(run*9.);float ro=K.w*smoothstep(.35,.5,K.y);bf*=mix(1.,.30+.55*n2,sat(ro*1.6));
       fa=max(fa,mix(sat(bf*.45),smoothstep(1.05-bf*.8,1.5-bf*.6,lc+.18),1./(1.+px)));}
+    if(lcap>.02){vec2 q=turn(p,-atan(uWdir.y,uWdir.x));float torn=texture(tLight,q*vec2(1.7,.55)/3.1-vec2(uTime*.35,0.)).b*.6+texture(tLight,q*vec2(1.3,.8)/1.3).b*.55;fa=max(fa,lcap*smoothstep(.60,.90,torn)*.60/(1.+px*.8));}fa=max(fa,rf*mix(.35,smoothstep(.55,1.0,lc+.3*rf),1./(1.+px)));
     fa=max(fa,mix(sat(wf*.5),smoothstep(1.02-wf*.9,1.55-wf*.75,lc+.15),1./(1.+px*.7))*step(.02,wf));fa=sat(fa);
     float puffy=.70+.38*(n3-.4)+.22*n1;vec3 white=(uAmb*.85+sunC*(uSun.y*.55+.30*max(dot(N,uSun),0.)))*puffy;col=mix(col,white,fa*.95);}
   float alpha=max(smoothstep(.0,.13,lvl-S.x),fa);
@@ -275,7 +294,7 @@ void main(){vec2 p=iP.xy;vec4 K=kind(p);float along,hard,u,H,sh;vec2 n=reefOut(p
 
 export const LAND={vert:COMMON+/*glsl*/`varying vec3 P;varying float vPl;
 void main(){vec3 p=position;float pl=kind(p.xz).z;float far=smoothstep(1500.,2100.,distance(p,uCam));vPl=pl;pl*=far;float c=textureLod(tCrowns,p.xz/104.,3.).r;p.y+=pl*(.55+.6*c);vec2 away=p.xz-uCam.xz;p.y-=dot(away,away)/12742000.;P=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
- frag:'#define FRAG\n'+COMMON+/*glsl*/`varying vec3 P;varying float vPl;uniform vec4 uRun,uTown;uniform sampler2D tStones,tTown;
+ frag:'#define FRAG\n'+COMMON+SWELL+/*glsl*/`varying vec3 P;varying float vPl;uniform vec4 uRun,uTown;uniform sampler2D tStones,tTown;
 float line(float x,float w,float a){return 1.-smoothstep(w-a,w+a,abs(x));}
 float bx(vec2 q,vec2 c,vec2 h){vec2 d=abs(q-c)-h;return length(max(d,0.))+min(max(d.x,d.y),0.);}
 float su(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
@@ -287,7 +306,8 @@ void main(){
   vec3 a=floorAt(p,dist,smoothstep(-4.,-14.,S.y)*.2)*.93;
   float near=exp(-dist/30.),gr=texture(tGround,p/2.3).r;g+=vec2(gr-texture(tGround,(p+vec2(.03,0.))/2.3).r,gr-texture(tGround,(p+vec2(0.,.03))/2.3).r)*.8*near;
   // sand that the sea has just left is darker
-  float wet=smoothstep(.26,.10,h-uTide+.03*texture(tClouds,p/40.).g)*(1.-S.w*.45);a*=mix(vec3(1.),vec3(.80,.81,.82),wet);
+  float bq_,rise_,lvl_=beach(p,S.y,S.w,bq_,rise_)*smoothstep(-26.,-3.,S.y),up_=h-uTide+.05*(texture(tClouds,p/23.).g-.5)+.02*(texture(tGround,p/5.).b-.5);
+  float wet=smoothstep(.42,.17,up_)*(1.-S.w*.45),gloss=smoothstep(.20,.04,up_-max(lvl_,0.))*(1.-S.w);
   float rk=K.w*max(smoothstep(.35,.5,K.y),smoothstep(-7.,-2.,S.y)),pn=texture(tClouds,p/53.).g*.55+texture(tGround,p/13.).b*.45,stone=smoothstep(.0,.22,rk*1.45-pn)*smoothstep(44.,24.,S.y)*smoothstep(-20.,-12.,S.y)*(1.-S.w),stAo=1.;
   if(stone>.01){vec2 c=p/5.6;float o=max(.0024,px/5.6);vec3 q=texture(tStones,c).rgb;float hx=texture(tStones,c+vec2(o,0.)).r-texture(tStones,c-vec2(o,0.)).r,hz=texture(tStones,c+vec2(0.,o)).r-texture(tStones,c-vec2(0.,o)).r,fd=exp(-dist/75.);
     g+=vec2(hx,hz)/(2.*o*5.6)*.13*stone*fd;stAo=mix(1.,smoothstep(.02,.62,q.r)*.80+.20,stone*exp(-dist/170.));vec3 st=mix(vec3(.23,.20,.14),vec3(.47,.425,.33),q.g)*(.72+.5*q.b);st=mix(st,st*vec3(.78,.80,.84),step(.72,q.g));float lg=smoothstep(9.,1.,S.y)*smoothstep(.28,.56,texture(tGround,p/17.).b);st=mix(st,mix(vec3(.17,.125,.08),vec3(.32,.255,.165),q.b)*(.55+.7*q.r),lg*.85);st=mix(st,vec3(.30,.31,.20),smoothstep(.66,.9,texture(tGround,p/5.).b)*.45);a=mix(a,st,stone*.94);}
@@ -313,6 +333,11 @@ void main(){
     t=vec3(.085,.085,.086)*(.8+.4*n)*(.85+.3*b2);m=max(line(ac-199.,.12,w),line(ac-217.,.12,w))*step(fract(al/9.),.4)*step(-232.,al);m=max(m,line(fract(al/2.7)-.5,.05,w/2.7)*step(abs(al+266.),24.)*step(abs(abs(ac-208.)-8.),2.6));a=mix(a,mix(t,vec3(.50),m*min(1.,.2/w)),s2*(1.-s1));paved=max(paved,max(s1,max(s2,fc)));}
   // 02 and 20 at the runway's ends, to be read by whoever lands there
   if(abs(ac)<7.&&abs(hl-abs(al)-52.)<9.){float side=sign(al);vec2 q=vec2(-ac*side,hl-abs(al)-52.);float n=max(dg(q-vec2(-3.6,0.),al<0.?0:2),dg(q-vec2(3.6,0.),al<0.?2:0));a=mix(a,vec3(.56),n*min(1.,.8/w));}
+  // the sand itself: one seamless square, laid twice at two sizes so that it does not repeat to the eye
+  float sandy=(1.-paved)*(1.-stone)*(1.-smoothstep(.25,1.3,vPl))*smoothstep(34.,14.,S.y)*(1.-S.w),rough=.9;
+  if(sandy>.01){vec4 m1=texture(tSand,p/4.),m2=texture(tSand,turn(p,1.9)/13.7+.31);float fd=exp(-dist/90.);
+    a*=1.+((m1.b-.5)*1.1*exp(-dist/55.)+(m2.b-.5)*.55*fd)*sandy;g+=((m1.rg*2.-1.)*.55+turn(m2.rg*2.-1.,-1.9)*.30)*sandy*fd*(1.-.6*gloss);rough=mix(.9,m1.a,sandy*fd);}
+  a*=mix(vec3(1.),vec3(.66,.64,.60),wet*sandy);a*=mix(vec3(1.),vec3(.88,.87,.85),gloss*sandy);rough=mix(rough,.34,wet*sandy);rough=mix(rough,.12,gloss*sandy);
   vec3 N=normalize(vec3(-g.x*(1.-paved),1.,-g.y*(1.-paved)));float ao=stAo,sss=0.;
   // ---- plants, for now as one roof of crowns
   float pl=smoothstep(.25,1.3,vPl)*(1.-paved);
@@ -325,6 +350,9 @@ void main(){
   float nl=max(dot(N,uSun),0.)*cloudShade(p);nl=mix(nl,nl*.8+.12*uSun.y,sss);
   vec3 col=a*(uSunC*nl*mix(1.,ao,.75)+uAmb*(.55+.45*N.y)*ao+uSunC*uSun.y*.05);
   col+=a*sss*uSunC*pow(max(dot(-V,uSun),0.),4.)*.5*ao;
+  // wet sand mirrors the sun and a little of the sky
+  if(sandy>.01){float shine_=1.-rough,nh=max(dot(N,normalize(V+uSun)),0.),fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);vec3 R=reflect(-V,N);R.y=abs(R.y);
+    col+=sandy*(uSunC*cloudShade(p)*pow(nh,mix(6.,140.,shine_*shine_))*shine_*shine_*.35+airSea(R)*fr*smoothstep(.4,.95,shine_)*.8);}
   gl_FragColor=vec4(finish(haze(col,P)),1.);}`};
 
 // ---------- plants
