@@ -284,7 +284,7 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   const sl=r.sl=mix(r.sl??0,r.me?(r.kd||r.released?1:mine?0:clamp(1-(r.E??1)*1.4)):.1,.06);
   // the player's: createKiteRig in player/kite.js does the rest
   if(mine){K.k.visible=false;wing.visible=true;const H=r.loopAt=at(hook),sun=ctx.day.uSun.value,down=!!(r.kd||r.released&&r.mode!=='air'||r.mode==='wipe'&&r.drop),x_=r.in?.x||0;
-   Object.assign(wire.now,{D:r.D,nose:r.kf,wind:w,hook:H,bar:o,line:(r.line||LINE)+1,area:r.size,steer:r.steer,cross:r.ls,swap:r.ls<0?-1:1,pull:r.kd||r.released?0:r.E??1,sheet:clamp(r.in?.pow??.6),down,free:!!r.released,side:r.kds||r.side,pulled:abs(x_)>.22?sign(x_):r.easy&&r.kdp>.02?(r.tip?(r.wait>.7?-r.kds:0):r.kds):0,tip:!!r.tip,part:r.kd?r.kdp||0:0,
+   Object.assign(wire.now,{D:r.D,nose:r.kf,wind:w,hook:H,bar:o,line:(r.line||LINE)+1,area:r.size,steer:r.steer,cross:r.ls,swap:r.ls<0?-1:1,pull:r.kd||r.released?0:r.E??1,slack:r.slack||0,sheet:clamp(r.in?.pow??.6),down,free:!!r.released,side:r.kds||r.side,pulled:abs(x_)>.22?sign(x_):r.easy&&r.kdp>.02?(r.tip?(r.wait>.7?-r.kds:0):r.kds):0,tip:!!r.tip,part:r.kd?r.kdp||0:0,
     hand:{F:BB,p:o},grip:{F:MF,p:H},blow:w,force:wspd,water:(X,Z)=>r.mode==='walk'?ctx.ground(X+o3.X,Z+o3.Z):ctx.m.sea?.height?.(X+o3.X,Z+o3.Z)||0,ground:p=>{const up=max(0,p[1])/max(.2,sun.y);return ctx.ground(p[0]+o3.X-sun.x*up,p[2]+o3.Z-sun.z*up)}});
    const S=wire.updateKiteAndLines(tick),kiteEnds=wire.ends;
    // rings on the water: round him when he is slow in it (a planing board leaves its wake instead), and under the kite when it is low

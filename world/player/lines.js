@@ -20,7 +20,7 @@ export const LINE_COLOR='#e5ebf0',LINE_LEFT='#f23b2a',LINE_RIGHT='#1463d8',TINT=
 export const LINE_POINTS=14;                 // pieces a hanging line is made of; a straight one needs a single piece
 export const MAX_SAG={front:.85,steer:1.75,crash:2.7};   // metres at no tension: in the air, and with the kite on the water. For lines of 22 m; longer ones hang more
 export const STRAIGHT=.85;                   // over this tension a line is dead straight
-export const TENSION_SMOOTHING={tighten:6,loosen:3.2,crash:7,climb:1.8};   // how quickly the tension follows, shares a second; climb: the first moments after a relaunch
+export const TENSION_SMOOTHING={tighten:6,loosen:2,crash:7,climb:1.8};   // how quickly the tension follows, shares a second; climb: the first moments after a relaunch
 export const DRIFT=.42;                      // how far the wind carries the hanging part along, as a share of the sag
 export const TENSION={
   front:{rest:.56,sheet:.42},                // the front lines carry the kite: some pull is always on them
@@ -38,13 +38,14 @@ export const sagOf=(tension,most,length=LINE_LENGTH)=>tension>=STRAIGHT?0:most*l
 /** the tension each line is heading for: [front pair, left hand, right hand]
  * power 0 to 1: the bar, 1 pulled in; load: the kite's pull, 1 is well powered; deep 0 to 1: 0 at the edge of the wind window; steer -1 to 1, right is more than 0; gust 0 to 1;
  * climb 0 to 1: how far the relaunch of a kite in the water is; pulled -1, 0 or 1: which end is being pulled there; free: let go by the safety release */
-export function tensionGoal({power=.6,depowered=false,wind=8,crashed=false,load=1,deep=.5,steer=0,gust=0,climb=0,pulled=0,free=false}){
+export function tensionGoal({power=.6,depowered=false,wind=8,crashed=false,load=1,deep=.5,steer=0,gust=0,climb=0,pulled=0,free=false,slack=0}){
   if(crashed){if(free)return[0,0,0];
     const front=.92*sst(.12,.72,climb),steering=.80*sst(.62,1,climb),hand=s=>max(steering,pulled===s?.93*sst(.0,.12,climb+.06):0);   // the line he pulls is tight: with it he drags the kite round
     return[front,hand(-1),hand(1)]}
   const T=TENSION,p=depowered?min(power,.10):power,all=T.window*(clamp(deep)-.45)+T.wind*(clamp((wind-T.calm)/(T.strong-T.calm))-.5)+T.gust*clamp(gust)+T.over*max(0,load-1.05)*sst(.2,.5,p),
     side=s=>clamp(T.steer.rest+T.steer.sheet*p+all+T.steer.turn*(s*steer>0?s*steer:.45*s*steer));
-  return[clamp(T.front.rest+T.front.sheet*p+all),side(-1),side(1)]}
+  const held=1-.9*clamp(slack);   // riding at the kite
+  return[clamp(T.front.rest+T.front.sheet*p+all),side(-1),side(1)].map(t=>t*held)}
 
 /** remembers how tight the lines are, from one picture to the next */
 export function createTension(){let mean=null,since=9,was=false;const S={now:[1,1,1],sag:[0,0,0],gust:0,crash:0,
@@ -67,17 +68,36 @@ export function hang(out,a,b,sag,{wind=[0,0,0],loop=0,sea=null,time=0,phase=0}={
     out[i*3]=x;out[i*3+1]=i===0||i===n?straight:hung(straight-s*(1+.25*loop*sin(2*PI*t+phase)*h),straight,x,z);out[i*3+2]=z}
   return n}
 
+/** A line with weight: a chain of points that falls, swings, is carried by the wind and is pulled straight again. Its two ends are held. A few numbers for each line and nothing new each picture,
+ * so it costs a phone next to nothing. sag (m) says how much longer it is than the way between its ends, so that it comes to hang about that far */
+export const ROPE={pieces:14,fall:7,air:2.2,wind:5,rounds:10};   // fall: m/s2 (a light line in moving air); air: how quickly its swinging dies away; wind: how hard it is blown along
+export function createRope(){const N=ROPE.pieces,P=new Float32Array((N+1)*3),O=new Float32Array((N+1)*3);let live=false,left=0;
+  const lay=(a,b)=>{for(let i=0;i<=N;i++)for(let k=0;k<3;k++)P[i*3+k]=O[i*3+k]=a[k]+(b[k]-a[k])*i/N;live=true;left=0},ends=(a,b)=>{for(let k=0;k<3;k++){P[k]=O[k]=a[k];P[N*3+k]=O[N*3+k]=b[k]}};
+  return{points:P,reset(){live=false},step(dt,a,b,sag,{wind=null,sea=null,time=0,phase=0}={}){
+    if(!live||Math.hypot(a[0]-P[0],a[1]-P[1],a[2]-P[2])>3||Math.hypot(b[0]-P[N*3],b[1]-P[N*3+1],b[2]-P[N*3+2])>9)lay(a,b);   // the rider was set somewhere else
+    const d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),piece=(d+8*sag*sag/(3*Math.max(d,1)))/N,H=1/60;left=min(left+dt,3*H);ends(a,b);
+    for(;left>=H-1e-6;left-=H){const keep=exp(-ROPE.air*H),loose=clamp(sag);
+      for(let i=1;i<N;i++){const h=4*i/N*(1-i/N),push=ROPE.wind*loose*h*(1+.35*sin(time*2.3+phase+i*.5));
+        for(let k=0;k<3;k++){const j=i*3+k,x=P[j],f=(k===1?-ROPE.fall*loose:0)+(wind?wind[k]*push:0);P[j]+=(x-O[j])*keep+f*H*H;O[j]=x}}
+      for(let n=0;n<ROPE.rounds;n++)for(let q=0;q<N;q++){const i=n&1?N-1-q:q,u=i*3,v=u+3,x=P[v]-P[u],y=P[v+1]-P[u+1],z=P[v+2]-P[u+2],l=Math.hypot(x,y,z)||1e-6;if(l<=piece)continue;   // a line pulls, it never pushes
+          const wa=i?1:0,wb=i<N-1?1:0,c=(l-piece)/l/(wa+wb||1);P[u]+=x*c*wa;P[u+1]+=y*c*wa;P[u+2]+=z*c*wa;P[v]-=x*c*wb;P[v+1]-=y*c*wb;P[v+2]-=z*c*wb}
+      if(sea)for(let i=1;i<N;i++){const j=i*3;if(P[j+1]<1.2){const w=sea(P[j],P[j+2]);if(P[j+1]<w){P[j+1]=w;O[j]+=(P[j]-O[j])*.5;O[j+2]+=(P[j+2]-O[j+2])*.5}}}}
+    // once pulled tight it is straight: what is left of the chain's own give is taken out
+    if(sag<.02){const s=1-exp(-dt*14);for(let i=1;i<N;i++)for(let k=0;k<3;k++){const j=i*3+k,m=(a[k]+(b[k]-a[k])*i/N-P[j])*s;P[j]+=m;O[j]+=m}}
+    return P}}}
+
 /** All lines in one draw call: ribbons two triangles wide that always turn to the eye. No tubes, so no facets and very few triangles. */
-export function createLines(ctx){const MOST=4*LINE_POINTS*2+16,g=new THREE.InstancedBufferGeometry(),ia=k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MOST*3),3);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a},A=ia('iA'),B=ia('iB'),C=ia('iC'),uDot={value:.001},tension=createTension();
+export function createLines(ctx){const MOST=4*LINE_POINTS+16,g=new THREE.InstancedBufferGeometry(),ia=k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MOST*3),3);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a},A=ia('iA'),B=ia('iB'),C=ia('iC'),uDot={value:.001},tension=createTension();
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,-1,0,1,-1,0,1,1,0,0,1,0]),3));g.setIndex([0,1,2,0,2,3]);
-  const white=new THREE.Color(LINE_COLOR),tint=c=>white.clone().lerp(new THREE.Color(c),TINT).toArray(),WHITE=white.toArray(),SIDE=[tint(LINE_LEFT),tint(LINE_RIGHT)],pts=new Float32Array((LINE_POINTS*2+1)*3);let n=0,time=0;
+  const ropes=Array.from({length:4},createRope),white=new THREE.Color(LINE_COLOR),tint=c=>white.clone().lerp(new THREE.Color(c),TINT).toArray(),WHITE=white.toArray(),SIDE=[tint(LINE_LEFT),tint(LINE_RIGHT)],pts=new Float32Array((LINE_POINTS*2+1)*3);let n=0,time=0;
   // the ribbon is one dot wider than the line, and that dot fades out: a clean, thin edge without steps
   const mesh=new THREE.Mesh(g,ctx.mat({uniforms:{uDot},transparent:true,depthWrite:false,side:THREE.DoubleSide,
     vs:`attribute vec3 iA,iB,iC;uniform float uDot;varying vec3 vP,vC;varying vec2 vA;void main(){vec3 w=mix(iA,iB,position.x),d=normalize(iB-iA),e=uCam-w;float dot_=max(1e-6,length(e)*uDot),h=max(${LINE_RADIUS.toFixed(5)}/dot_,${(LINE_PIXELS/2).toFixed(3)});vC=iC;vA=vec2(position.y*(h+.6),h);vP=w+normalize(cross(d,e))*(h+.6)*dot_*position.y;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
     fs:`varying vec3 vP,vC;varying vec2 vA;void main(){vec3 light=uSunC*max(uSun.y,.25)*.85+uAmb;gl_FragColor=vec4(finish(haze(vC*light,vP)),.97*(1.-smoothstep(vA.y-.5,vA.y+.6,abs(vA.x))));}`}));
   mesh.name='Kite_lines_own';mesh.frustumCulled=false;mesh.renderOrder=4;mesh.visible=false;ctx.scene.add(mesh);
   const put=(a,ai,b,bi,c)=>{if(n>=MOST)return;for(let k=0;k<3;k++)if(!Number.isFinite(a[ai+k]+b[bi+k]))return;for(let k=0;k<3;k++){A.array[n*3+k]=a[ai+k];B.array[n*3+k]=b[bi+k];C.array[n*3+k]=c[k]}n++},
-    line=(a,b,sag,o,c)=>{const m=hang(pts,a,b,sag,o);for(let i=0;i<m;i++)put(pts,i*3,pts,i*3+3,c)};
+    line=(j,a,b,sag,o,c,dt)=>{const p=ropes[j].step(dt,a,b,sag,o);let loose=sag>=.02;const N=ROPE.pieces;if(!loose){const i=N/2*3;loose=Math.hypot(p[i]-(a[0]+b[0])/2,p[i+1]-(a[1]+b[1])/2,p[i+2]-(a[2]+b[2])/2)>.03}
+      if(loose)for(let i=0;i<N;i++)put(p,i*3,p,i*3+3,c);else put(a,0,b,0,c)};
   return{mesh,tension,get pieces(){return n},set dot(v){uDot.value=v},
     /**
      * delta       seconds since the last picture
@@ -88,8 +108,8 @@ export function createLines(ctx){const MOST=4*LINE_POINTS*2+16,g=new THREE.Insta
      * more        load, deep, steer, climb, pulled, free (tensionGoal), blow: where to the wind goes, length: of the lines, sea(x,z): height of the water
      */
     updateLines(delta,kite,bar,powerFactor,isDepowered,windStrength,isCrashed,more={}){n=0;time=(time+delta)%1000;
-      const S=tension.step(delta,{...more,power:powerFactor,depowered:isDepowered,wind:windStrength,crashed:isCrashed}),o={wind:more.blow,sea:more.sea,loop:S.crash*sst(.8,2,S.sag[1]+S.sag[2]),time};
+      const S=tension.step(delta,{...more,power:powerFactor,depowered:isDepowered,wind:windStrength,crashed:isCrashed}),o={wind:more.blow,sea:more.sea,time},bulge=1+1.2*clamp(more.slack||0);
       put(bar.split[0],0,bar.split[1],0,WHITE);
-      kite.front.forEach((f,i)=>{line(bar.split[1],f.knot,S.sag[0],{...o,phase:i*1.7},WHITE);for(const e of f.ends)put(f.knot,0,e,0,WHITE)});
-      kite.back.forEach((b,i)=>{line(bar.ends[i],b.knot,S.sag[1+i],{...o,phase:3+i*2.1},SIDE[i]);for(const e of b.ends)put(b.knot,0,e,0,SIDE[i])});
+      kite.front.forEach((f,i)=>{line(i,bar.split[1],f.knot,S.sag[0]*bulge,{...o,phase:i*1.7},WHITE,delta);for(const e of f.ends)put(f.knot,0,e,0,WHITE)});
+      kite.back.forEach((b,i)=>{line(2+i,bar.ends[i],b.knot,S.sag[1+i]*bulge,{...o,phase:3+i*2.1},SIDE[i],delta);for(const e of b.ends)put(b.knot,0,e,0,SIDE[i])});
       g.instanceCount=n;for(const a of[A,B,C]){a.clearUpdateRanges();a.addUpdateRange(0,n*3);a.needsUpdate=true}return S}}}

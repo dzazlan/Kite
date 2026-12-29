@@ -25,12 +25,12 @@ const ease=(a,b,rate,dt)=>a+(b-a)*(1-exp(-rate*dt));
  * feet: places on the wing that may touch the water, in its own frame (from createKite).
  * step(dt, now) with now = {
  *   D: from the hook to the kite; nose: where it flies; wind: where to it blows, all of length 1; hook, bar: places; line: length of the lines; size: scale of the wing;
- *   steer: -1 to 1; cross: 1, or -1 when the lines are crossed; pull: its power, 1 is well powered; sheet: 0 bar out, 1 in; water(x,z): height of the water there;
+ *   slack: 0 to 1, how slack riding at it has left the lines; steer: -1 to 1; cross: 1, or -1 when the lines are crossed; pull: its power, 1 is well powered; sheet: 0 bar out, 1 in; water(x,z): height of the water there;
  *   down: lies or falls; side: -1 or 1, the end that was pulled first; pulled: -1, 0 or 1, the end being pulled now; tip: stands on its wing tip; part: 0 to 1, how far the relaunch is; free: let go by the safety release }
  */
 export function createFlight(feet=[[0,0,0]]){
-  const bank=spring(FLIGHT.weight.bank),pitch=spring(FLIGHT.weight.pitch),depth=spring(FLIGHT.weight.depth),S={state:'fly',F:[[1,0,0],[0,1,0],[0,0,1]],p:[0,0,0],limp:0,luff:0,twist:0,turn:0,hit:false,wet:false};let was=null,D0=null,since=0,clock=0;
-  S.reset=()=>{was=D0=null;bank.set(0);pitch.set(0);depth.set(0);S.limp=S.luff=S.twist=S.turn=0;S.wet=false;S.state='fly'};
+  const bank=spring(FLIGHT.weight.bank),pitch=spring(FLIGHT.weight.pitch),depth=spring(FLIGHT.weight.depth),S={state:'fly',F:[[1,0,0],[0,1,0],[0,0,1]],p:[0,0,0],limp:0,luff:0,twist:0,turn:0,hit:false,wet:false};let was=null,D0=null,since=0,clock=0,sunk=0;
+  S.reset=()=>{was=D0=null;bank.set(0);pitch.set(0);depth.set(0);S.limp=S.luff=S.twist=S.turn=sunk=0;S.wet=false;S.state='fly'};
   S.step=(dt,q)=>{const C=FLIGHT;if(D0&&dot(D0,q.D)<.80)S.reset();D0=q.D;S.hit=false;clock+=dt;since+=dt;const fly=!q.down&&!q.free;
     // ---- where: on the end of the lines, a little deeper in the wind the more the bar is in
     depth.go(fly?C.depth*(clamp(q.sheet*.6+min(1.2,q.pull)*.4)-.5)*2*sst(.08,.35,q.D[1]):0,dt);
@@ -43,12 +43,14 @@ export function createFlight(feet=[[0,0,0]]){
     const a=pitch.go(fly?clamp(C.pitch.trim+C.pitch.bar*(.32-out),C.pitch.low,C.pitch.high):S.wet?rock*.7:-.25,dt);
     let y=add(D.map(v=>v*cos(b)),X0,sin(b)),X=add(X0.map(v=>v*cos(b)),D,-sin(b)),f=add(nose.map(v=>v*cos(a)),y,sin(a));y=cross(f,X);S.F=[X,y,f];
     let p=add(q.hook,D,q.line);
+    // on slack lines it drops and drifts in towards him, its cloth fluttering
+    const slack=fly?q.slack||0:0;sunk=ease(sunk,slack,slack>sunk?1.1:4,dt);if(sunk>.001){p=add(q.hook,D,q.line*(1-.12*sunk));p[1]-=.22*q.line*sunk*clamp(D[1])}
     // ---- the water: it can lie on it, but never in it or over it
     let low=9;for(const t of feet)low=min(low,(X[1]*t[0]+y[1]*t[1]+f[1]*t[2])*q.size);const sea=q.water(p[0],p[2]),lie=sea-low-C.draught;
     if(q.down){if(!S.wet&&p[1]<=lie+.05){S.wet=S.hit=true;since=0}if(S.wet){const lift=sst(.90,1,q.part);p=[p[0],lift?max(lie,mix(lie,p[1],lift)):lie,p[2]]}}else{if(S.wet)since=0;S.wet=false;if(p[1]<lie)p[1]=lie}S.p=p;
     S.state=fly?q.sheet<.12?'depower':q.pull>.95&&q.sheet>.6?'power':since<1.6&&S.limp>.03?'climb':'fly':!S.wet?'fall':q.part>.88?'lift':q.tip?'tip':q.part>.04&&q.pulled?'drag':'float';
     // ---- the cloth: full in flight, limp on the water, and it fills again while it is dragged and lifted
-    const L=C.limp,goal={fall:.35,float:since<.7?L.hit:L.float,drag:L.drag,tip:L.tip,lift:0}[S.state]||0;S.limp=ease(S.limp,goal,goal>S.limp?9:2.4,dt);
-    S.luff=ease(S.luff,S.state==='fall'?1:S.state==='lift'?.6:S.wet?.12:.55*sst(.16,.0,q.sheet)+(S.limp>.05?.4:0),5,dt);S.twist=ease(S.twist,clamp(q.steer*q.cross,-1,1),9,dt);
+    const L=C.limp,goal={fall:.35,float:since<.7?L.hit:L.float,drag:L.drag,tip:L.tip,lift:0}[S.state]||0;S.limp=ease(S.limp,goal,goal>S.limp?9:2.4,dt);if(fly)S.limp=max(S.limp,.3*sunk);
+    S.luff=ease(S.luff,S.state==='fall'?1:S.state==='lift'?.6:S.wet?.12:.55*sst(.16,.0,q.sheet)+(S.limp>.05?.4:0)+.8*sunk,5,dt);S.twist=ease(S.twist,clamp(q.steer*q.cross,-1,1),9,dt);
     return S};
   return S}
