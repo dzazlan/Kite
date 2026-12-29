@@ -5,6 +5,7 @@ import {createStage} from './world/stage.js';
 import {createBuoys} from './world/buoys.js';
 import {kitesurfers} from './world/kitesurfers.js';
 import {createSeaDrawing} from './world/sealife.js';
+import {swellOf} from './wind.js';
 
 export const START={X:-26230,Y:9,Z:-217620,yaw:-.12,pitch:.02};   // in the lagoon east of Funadhoo
 export const BOUNDS={X0:-77000,X1:-18900,Z0:-255700,Z1:-195750};     // beyond it is open sea
@@ -30,8 +31,8 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{}}
     /** the whole atoll from above as a small picture */
     chart:land.chart,/** a 5 km square of it close up, see sheet() in world/cells.js */sheet:land.sheet,size:land.size,pace:land.pace,speed:land.speed,get half(){return land.half},stats:land.stats,renderer:land.renderer,get time(){return stage.ctx.time},
     /** the wind of a day: from in radians, ms in m/s as it is over the water. Sea, clouds and kitesurfers follow it */
-    setWind({from,ms,gust=.24}){Object.assign(stage.wind,{from,ms,gust});land.setWind({from,ms});
-      const west=clamp(.5-Math.sin(from)*.7,0,1);land.setClouds(.42+.2*west);land.setSwell({from:(110+30*west)/57.29578,m:1.6+.4*west});kites.reset()},   // the south-west monsoon brings more clouds; the swell comes from the south-east all year
+    setWind({from,ms,gust=.24,swell}){Object.assign(stage.wind,{from,ms,gust});land.setWind({from,ms});
+      const west=clamp(.5-Math.sin(from)*.7,0,1);land.setClouds(.42+.2*west);land.setSwell({...swellOf(season),...(swell!=null&&{m:swell})});kites.reset()},   // the south-west monsoon brings more clouds; the swell comes from the south-east all year
     /** the month, 0 to 11: mantas change sides with the monsoon */
     setMonth(m){season=m;life?.life.setMonth(m)},get life(){return life},
     /** after a jump to another place: waits for the islands there */

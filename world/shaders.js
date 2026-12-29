@@ -167,8 +167,13 @@ float rollSlope(float u){float t=clamp((u-.885)/.115,0.,1.);return (u<.5?6.5*exp
 // wind waves inside the reef: short Gerstner trains that run with the wind, bent and grouped so that no crest runs on for ever
 // slope adds to s, the height to h, crest is near 1 on the sharp tops; px: metres a dot of the picture covers
 void lagoon(vec2 p,float px,inout vec2 s,inout float h,inout float crest){
-  float blow=smoothstep(1.5,10.,uWind);if(blow<=0.)return;float bend=textureLod(tClouds,p/61.,3.).r*7.+textureLod(tClouds,p/23.,2.).g*3.,grp=smoothstep(.34,.68,textureLod(tClouds,(p-uWdir*uTime*2.2)/88.,3.).b);
-  #define GW(ang,L,q,wt) {vec2 d=turn(uWdir,ang);float k=6.2831853/(L),ph=dot(d,p)*k-sqrt(9.81*k)*uTime+bend*(wt>.3?1.:-.8)+(L)*2.;float f=1./(1.+pow(px/((L)*.26),2.)),a=(q)*(.35+.65*grp)*blow/k,sn=sin(ph),cs=cos(ph);s+=d*(a*k*cs/(1.-.55*sn))*f;h+=a*sn*f;crest+=smoothstep(.55,1.,sn)*(wt)*f*(.3+.7*grp);}
+  // how big: from the wind and the open water it has crossed (its fetch). Just downwind of an island the water lies flat, further out the waves have grown
+  float F=900.;
+  #define LEE(d) F=mix(F,min(F,d),smoothstep(-12.,3.,rawShape(p-uWdir*(d)).y));
+  LEE(450.)LEE(200.)LEE(90.)LEE(35.)
+  // wave height H = 0.0016 U sqrt(F / g), the usual fetch-limited estimate; 0.22 m is what the shapes below make at 1
+  float blow=min(.0016*uWind*sqrt(F/9.81)/.155*smoothstep(1.,3.,uWind),1.5),st=clamp(pow(uWind,.333)/2.3,.6,1.2);if(blow<=0.)return;float bend=textureLod(tClouds,p/61.,3.).r*7.+textureLod(tClouds,p/23.,2.).g*3.,grp=smoothstep(.34,.68,textureLod(tClouds,(p-uWdir*uTime*2.2)/88.,3.).b);
+  #define GW(ang,L,q,wt) {vec2 d=turn(uWdir,ang);float k=6.2831853/((L)*st),ph=dot(d,p)*k-sqrt(9.81*k)*uTime+bend*(wt>.3?1.:-.8)+(L)*2.;float f=1./(1.+pow(px/((L)*st*.26),2.)),a=(q)*(.35+.65*grp)*blow/k,sn=sin(ph),cs=cos(ph);s+=d*(a*k*cs/(1.-.55*sn))*f;h+=a*sn*f;crest+=smoothstep(.55,1.,sn)*(wt)*f*(.3+.7*grp)*min(blow,1.);}
   GW(.0,5.2,.20,.45)GW(.42,3.1,.17,.35)GW(-.5,1.9,.13,.20)}
 // small waves that run up the beach. level: where the water's edge stands just now
 float beach(vec2 p,float sd,float still,out float q,out float rise){
@@ -217,7 +222,7 @@ void main(){
   float lag=(1.-o)*(1.-still)*smoothstep(.10,.55,-S.x)*smoothstep(10.,4.,-S.x)*smoothstep(15.,120.,e)*smoothstep(3.2,.9,px),crest=0.;
   if(lag>.02){vec2 d=normalize(uSwellD*.55+uWdir*.75+vec2(.001)),b=vec2(rawShape(p+vec2(7.,0.)).y-rawShape(p-vec2(7.,0.)).y,rawShape(p+vec2(0.,7.)).y-rawShape(p-vec2(0.,7.)).y);b/=max(length(b),.6);
     // broken up on purpose: each train wanders, comes in groups, and no crest is longer than some 30 m
-    float m=textureLod(tClouds,p/520.,3.5).r*15.+textureLod(tClouds,p/150.,3.).g*5.5+textureLod(tClouds,p/37.,2.).b*2.6,by=smoothstep(-75.,-18.,S.y),pw=(.45+.55*sat(uWind/8.))*mix(.75,1.1,sat(uSwellH/2.));
+    float m=textureLod(tClouds,p/520.,3.5).r*15.+textureLod(tClouds,p/150.,3.).g*5.5+textureLod(tClouds,p/37.,2.).b*2.6,by=smoothstep(-75.,-18.,S.y),pw=.35+.35*sat(uWind/8.)+sat(uSwellH/1.8)*mix(.08,.75,high01());
     #define SOFT(dir,ph,L,a) {float q=ph,x=exp(2.2*(sin(q)-1.)),f=(a)/(1.+pow(px/((L)*.30),2.));s+=(dir)*cos(q)*x*2.2*f*lag*pw;crest+=(x-.29)*f*lag*pw;}
     vec2 al=turn(p,-atan(d.y,d.x)),al2=turn(p,-atan(d.y,d.x)-.62);float e1=smoothstep(.40,.72,texture(tClouds,al*vec2(1.9,.62)/88.-vec2(uTime*.012,0.)).g),e2=smoothstep(.40,.72,texture(tClouds,al2*vec2(1.8,.7)/57.-vec2(uTime*.015,0.)).b),e3=smoothstep(.36,.70,texture(tClouds,p/33.+uTime*.004).g);vec2 d3=turn(d,.62);
     SOFT(d,dot(d,p)*.760+m-uTime*2.05,8.3,.066*(1.-.75*by)*(.10+1.25*e1))SOFT(d3,dot(d3,p)*1.31-m*.8-uTime*2.95,4.8,.052*(.10+1.2*e2)*(1.-.6*by))
@@ -271,7 +276,7 @@ void main(){
   float fa=0.,edge=max(lvl-S.x,0.),cap=0.;
   if(o>.05){float crest=texture(tWaves,(turn(p,-wa)-vec2(uTime*3.6,0.))/71.,1.5).b;cap=o*smoothstep(.70,.98,crest+sw.x*.07+.028*(uWind-8.)+(cat-.55)*.4)*sat((uWind-4.5)*.25);}
   float ti=high01(),es=e-(ti-.5)*36.,zone=reefy?hard*mix(1.15,.78,ti)*smoothstep(-14.,10.,es)*smoothstep(150.,55.,es):0.;bool shore=S.y>-16.&&still<.9&&run>.001;
-  lcap=smoothstep(.62,.93,lcap)*smoothstep(4.5,11.,uWind);
+  lcap=smoothstep(.62,.93,lcap)*smoothstep(5.5,12.,uWind);
   if(zone>.02||cap>.02||shore||wf>.02||lcap>.02||rf>.02){
     float n1=texture(tLight,p/8.5+uDrift*.0042).b,n2=texture(tLight,turn(p,1.)/29.-uTime*.008).b,lace=n1*.55+n2*.60,n3=texture(tClouds,turn(p,.4)/47.+uTime*.006).b,lc=lace*.62+n3*.38;
     float lip=smoothstep(.945-.055*crumb,.995-.02*crumb,u),frontF=mix(max(exp(-u*1.75),lip*.95),.42,smoothstep(1.5,7.,px)),foam=zone*(frontF*1.22*mix(1.,.80,smoothstep(20.,110.,es))+(.10+.16*crumb)*smoothstep(125.,20.,es));foam=min(foam,1.12)*(.80+.34*n2);

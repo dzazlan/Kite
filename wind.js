@@ -10,6 +10,12 @@ const YEARS={
  2025:[['E',7],['N',6],['NW',6],['W',5],['W',9],['W',9],['W',11],['W',10],['WNW',9],['W',9],['NW',5],['E',5]]};
 const POINTS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 export const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+/** The swell that reaches the ocean side of the reef in a month: height (m) and where it comes from (compass degrees). An estimate from published wave climate, not a measurement at this atoll:
+ *  south to south-east groundswell from the Southern Ocean is biggest in June to August; in the north-east monsoon the sea is smaller and from the east, India shading the far north. */
+const SWELL=[[1.1,95],[.9,100],[.9,115],[1.2,140],[1.5,155],[1.7,160],[1.7,160],[1.6,155],[1.4,150],[1.3,140],[1.0,110],[1.1,95]];
+export const swellOf=m=>({m:SWELL[m][0],from:SWELL[m][1]*Math.PI/180});
+/** what is normal in a month, in words: the wind at the station, the riding day the game makes of it, and the swell */
+export const normalOf=m=>{const q=month(m),s=swellOf(m);return`Normal for ${MONTHS[m]}: wind from ${[...new Set(q.from.filter(p=>p!=='VRB'))].join(' or ')}, ${Math.round(q.mean)} knots on average day and night (a good riding day: about ${Math.round(q.mean+10.5)}). Swell ${s.m} m from the ${pointOf(s.from)} outside the reef (estimate).`};
 /** the compass point of a heading in radians */
 export const pointOf=h=>POINTS[Math.round((h/(2*Math.PI)*16+16)%16)%16];
 /** How the lagoon is on such a day, for the card: the gusts give the word for the water. water: about how warm the sea is here in that month (C), a rough table, not a measurement */
