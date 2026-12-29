@@ -1,7 +1,7 @@
 """Writes the rider out of Blender for the game. Open rider.blend, change what you like, open this file in the Scripting tab, press Run: rider.glb and rider-draco.glb appear next to the .blend.
 The game reads world/data/rider.glb. It needs the meshes 'Rider' and 'Harness' and the bones by their names; everything else is free."""
 import bpy,os
-LIMIT=18000   # triangles
+LIMIT=26000   # triangles
 def export(path,draco=False):
     o=[bpy.data.objects[n] for n in('Armature','Rider','Harness')];n=sum(len(p.vertices)-2 for m in o[1:] for p in m.data.polygons)
     if n>LIMIT:print(f'Careful: {n} triangles, the aim is under {LIMIT}')

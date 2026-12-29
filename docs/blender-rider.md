@@ -35,7 +35,7 @@ Blender's own Python needs scipy and pillow for this. What you may want to chang
 2. **Pose**: arms 40 to 45 degrees down, elbows and knees slightly bent, fingers closed round a rod of 26 mm.
 3. **Clothes**: copy the body's faces for the T-shirt and push them out 6 to 10 mm. Do the same for the shorts with 12 to 20 mm at the hem. Add folds by hand in Sculpt Mode or with one short Cloth simulation, then apply it. Give hems a thickness of 3 mm. Delete skin that is always covered.
 4. **Harness**: a band 11 cm high round the waist, webbing with buckles, a steel spreader bar 25 cm wide with a hook in the middle.
-5. **Light mesh**: keep the detailed one as `high_...`. Reduce a copy with Decimate: skin 7,000, shirt 3,000, shorts 1,500, harness 1,900, hair 3,000. Together under 18,000 triangles. Keep at least three rings of points round each elbow and knee.
+5. **Light mesh**: keep the detailed one as `high_...`. Reduce a copy with Decimate: skin 7,000, shirt 3,000, shorts 1,500, harness 1,900, hair 3,000. Together under 26,000 triangles. Keep at least three rings of points round each elbow and knee.
 6. **UV**: one atlas for all; face and hands get more room than the rest. Island margin at least 8 pixels at 2048.
 7. **Bake** (Cycles, Selected to Active, cage extrusion 1 to 2 cm): normal at 1024, ambient occlusion at 1024. Paint the colour at 2048. Pack occlusion in red, roughness in green, metal in blue.
 8. **Material**: one Principled BSDF. Roughness: T-shirt .82, shorts .72, skin .56, webbing .80, steel .28 with metal 1.

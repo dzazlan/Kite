@@ -23,6 +23,9 @@ def target(k,w):
 W={'macrodetails/caucasian-male-young':.50,'macrodetails/asian-male-young':.30,'macrodetails/african-male-young':.20,
  'macrodetails/universal-male-young-maxmuscle-averageweight':.55,'macrodetails/universal-male-young-averagemuscle-averageweight':.15,'macrodetails/universal-male-young-maxmuscle-minweight':.30,
  'head/head-age-incr':.12,'chin/chin-width-incr':.12,'mouth/mouth-upperlip-volume-decr':.15}   # a trained man of about thirty: first what he is made of, then his build, then small changes to the face
+# fuller arms and legs: the small mesh of a phone takes something off every limb, so they are made a little stronger than life
+for s in'lr':
+    for k,w in(('upperarm-muscle',1.),('upperarm-shoulder-muscle',.9),('lowerarm-muscle',1.),('upperleg-muscle',.8),('lowerleg-muscle',.6),('upperarm-scale-depth',.2),('upperarm-scale-horiz',.2),('lowerarm-scale-horiz',.2),('upperleg-scale-horiz',.2),('lowerleg-scale-depth',.12),('lowerleg-scale-horiz',.25)):W[f'armslegs/{s}-{k}-incr']=w
 for k,w in W.items():target(k,w)
 J=lambda n:P[M['joints'][n]].mean(0)
 F=B['faceVerts'].reshape(-1,4);U=B['faceUVs'].reshape(-1,4);uv=B['uvs'].reshape(-1,2)

@@ -12,11 +12,11 @@ from rider_parts import PARTS,JOINTS,A as ASSETS,G as _G
 OUT=sys.argv[sys.argv.index('--')+2];os.makedirs(OUT,exist_ok=True)
 
 # ---- to be tuned
-TRIS=dict(skin=7000,shirt=3000,shorts=1480,belt=900,metal=700,hair=3000)   # triangles of each part; parts not named stay as they are. All together stay under 18,000
+TRIS=dict(skin=13500,shirt=4000,shorts=2000,belt=900,metal=600,hair=2500)   # triangles of each part; parts not named stay as they are. All together stay under 26,000
 LOOSE=dict(shirt=.80,sleeve=1.,shorts=1.)     # how freely the cloth moves in the wind (0 not at all): the game reads it from the attribute _CLOTH
 ATLAS,SMALL=2048,1024                       # size of the colour picture; of the normal and the roughness picture
-DENSITY=dict(head=1.75,hand=1.25,shirt=1.0,shorts=1.0,hair=.80,eyes=2.2,brows=1.3,belt=.7,metal=.5,webbing=.6,string=.4,collar=.1)   # share of the atlas a part gets, 1 = as large as it is
-SHIRT,SHORTS,NAVY,WHITE='#17181b','#f25c19','#131c2b','#eceae4'
+DENSITY=dict(head=1.75,hand=1.25,shirt=1.5,shorts=1.0,hair=.80,eyes=2.2,brows=1.3,belt=.7,metal=.5,webbing=.6,string=.4,collar=.1)   # share of the atlas a part gets, 1 = as large as it is
+SHIRT,SHORTS,NAVY,WHITE='#17181b','#1b6fc4','#0d2a52','#eceae4'
 SKIN_MIX=(.60,.40)                          # a light and a dark skin of the source, mixed to a tan
 ROUGH=dict(skin=.56,shirt=.82,shorts=.72,belt=.70,metal=.28,eyes=.12,hair=.62,brows=.9,string=.8,webbing=.8,collar=1.)
 LOGO=None                                   # a picture of your own (white on transparent) for chest, back and shorts; None draws our wave and the word KITE
@@ -109,12 +109,13 @@ for name,d in PARTS.items():
         HIGH[name]=h
         if name in('shirt','shorts'):   # the light cloth is cut from the detailed one, so that it carries the large folds
             bpy.data.objects.remove(o);o=h.copy();o.data=h.data.copy();o.name=name;scene.collection.objects.link(o);LOW[name]=o
+    if name=='skin':s=o.modifiers.new('s','SUBSURF');s.levels=s.render_levels=1;apply(o)
     n=sum(len(p.vertices)-2 for p in o.data.polygons)
     if TRIS.get(name,1e9)<n:
         m=o.modifiers.new('d','DECIMATE');m.ratio=TRIS[name]/n;m.use_collapse_triangulate=True
         if name=='skin':   # face, hands, elbows and knees keep more of their points: a joint without them tears when it bends
             v=o.vertex_groups.new(name='less');p=down(get(o));face=(p[:,1]>1.60)&(p[:,2]>.05);hand=(p[:,1]<1.17)&(p[:,1]>.95)&(np.abs(p[:,0])>.40);bend=np.min([np.linalg.norm(p-np.array(b[1]),axis=1) for b in BONES if b[0][:-2] in('LowerArm','LowerLeg')],0)<.085
-            for i in range(len(p)):v.add([i],.15 if face[i] else .40 if bend[i] else .55 if hand[i] else 1.,'REPLACE')
+            for i in range(len(p)):v.add([i],.15 if face[i] else .25 if p[i,1]<.62 and p[i,1]>.12 else .40 if bend[i] else .55 if hand[i] else 1.,'REPLACE')
             m.vertex_group='less';m.vertex_group_factor=2.
         apply(o)
         if name=='skin':o.vertex_groups.remove(o.vertex_groups['less'])
@@ -201,7 +202,7 @@ def paint(n,p,u,e,al):
     elif n=='shirt':
         c[:,:3]=lin(SHIRT);arm=al>.002;c[:,:3]*=(.93+.14*soft)[:,None];weave=.94+.12*fine;c[:,:3]*=weave[:,None];r=r+.06*(fine-.5)
         neck=(y>1.42)&(ax<.13)&~arm;c[neck&(e<.017)]*=np.array([.80,.80,.80,1]);seam=neck&(np.abs(e-.018)<.0012)|~neck&((np.abs(e-.016)<.0008)|(np.abs(e-.020)<.0008));c[seam,:3]*=1.55
-        front=(z>0)&~arm;w=.074;c[:,:3]=mix(c[:,:3],np.array(lin(WHITE))*np.ones((N,3)),stamp(M1,(x-.088)/w+.5,(y-1.352)/w+.5)*front);back=(z<0)&~arm;c[:,:3]=mix(c[:,:3],np.array(lin(WHITE))*np.ones((N,3)),stamp(M2,-x/.17+.5,(y-1.425)/.043+.5)*back)
+        front=(z>0)&~arm;w=.074;c[:,:3]=mix(c[:,:3],np.array(lin(WHITE))*np.ones((N,3)),stamp(M1,(x-.088)/w+.5,(y-1.352)/w+.5)*front);back=(z<0)&~arm;c[:,:3]=mix(c[:,:3],np.array(lin(WHITE))*np.ones((N,3)),0*x);big=Image.open(os.path.dirname(os.path.abspath(__file__))+'/back-logo.png').convert('RGBA');big=np.asarray(big).astype(np.float32)/255;hh=.31;ww=hh*big.shape[1]/big.shape[0];u_,v_=-x/ww+.5,(y-1.315)/hh+.5;on=back&(u_>0)&(u_<1)&(v_>0)&(v_<1);t=big[np.clip(((1-v_)*big.shape[0]).astype(int),0,big.shape[0]-1),np.clip((u_*big.shape[1]).astype(int),0,big.shape[1]-1)];c[:,:3]=mix(c[:,:3],t[:,:3],t[:,3]*on)
     elif n=='shorts':
         s=np.arctan2(z-.012,ax-.105);out_=np.abs(s+.12);side=ss(.50,.47,out_*(1+.55*ss(.60,.95,y)));pipe=(np.abs(out_*(1+.55*ss(.60,.95,y))-.52)<.035)
         c[:,:3]=lin(SHORTS);c[:,:3]=mix(c[:,:3],np.array(lin(NAVY))*np.ones((N,3)),side);c[pipe,:3]=lin(WHITE);c[:,:3]*=(.955+.09*soft)[:,None]*(.97+.06*fine)[:,None]
