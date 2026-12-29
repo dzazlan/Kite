@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {PROFILES,SITE,depthAt,arriving,wave,onSite,sample} from '../world/reef.js';
+import {PROFILES,SITE,depthAt,arriving,wave,onSite,sample,through,onFlat} from '../world/reef.js';
 const east=95*Math.PI/180,swell={m:1.6,from:east,T:12};
 /** first e, coming in from the sea, where a crest has broken */
 const breaksAt=(p,c=swell,tide=0)=>{const a=arriving(c);for(let e=-160;e<220;e+=1)if(wave(depthAt(p,e)+tide,a).broken>.5)return e;return null};
@@ -10,3 +10,6 @@ test('a broken wave is never higher than the water lets it be',()=>{const a=arri
 test('swell from behind the island does not reach the reef',()=>assert.ok(arriving({...swell,from:east+Math.PI}).H0<.01));
 test('the crest breaks at one end of the reef first, so it peels',()=>{const p=PROFILES.gradual,a=arriving(swell),at=s=>wave(depthAt(p,-10-p.skew*s),a).broken;assert.ok(at(-80)>.9&&at(80)<.3,`${at(-80)} ${at(80)}`)});
 test('the site lies where it says and ends at its sides',()=>{assert.ok(Math.abs(onSite(SITE.X,SITE.Z).w-1)<1e-9);assert.equal(onSite(SITE.X,SITE.Z+400).w,0);assert.ok(sample(PROFILES.steep,SITE.X,SITE.Z,3,swell).H>.5)});
+test('more gets over the reef at high tide, with more swell and with wind from the sea',()=>{const c={H0:1.6,tide:0};assert.ok(through({...c,tide:-.5})<through(c)&&through(c)<through({...c,tide:.5}));assert.ok(through({...c,H0:.6})<through(c));assert.ok(through({...c,clean:-1})>through(c)&&through({...c,clean:1})<through(c))});
+test('a channel lets far more through than the reef, even at low tide',()=>assert.ok(through({H0:1.6,tide:-.5,gap:1})>3*through({H0:1.6,tide:-.5})));
+test('what got over dies away across the flat, sooner at low tide',()=>{const c=tide=>({H0:1.6,tide});assert.ok(onFlat(250,c(0))<onFlat(130,c(0)));assert.ok(onFlat(200,c(.5))/through(c(.5))>onFlat(200,c(-.5))/through(c(-.5)));assert.equal(onFlat(20,c(0)),0)});

@@ -1,4 +1,4 @@
-import {SITE,PROFILES,onSite,sample} from './reef.js';
+import {SITE,PROFILES,onSite,sample,onFlat,arriving,phase} from './reef.js';
 // Shaviyani Atoll as a 3D world of our own, with Funadhoo and Farukolhu drawn in full. Places are the game's own metres (X east, Z south).
 // It knows nothing of kites: ../world.js puts the riders into it.
 import * as THREE from './lib/three.module.min.js';
@@ -104,7 +104,9 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   const sea=()=>{const d=U.uSwellD.value;return{m:U.uSwellH.value,from:Math.atan2(-d.x,d.y),T:U.uPeriod.value,tide:U.uTide.value,clean:(U.uWdir.value.x*SITE.out[0]+U.uWdir.value.y*SITE.out[1])*Math.min(1,U.uWind.value/8)}};
   /** the surf reef's wave at a place just now (reef.js), for a surfer to ride */
   const surf=(X,Z)=>sample(PROFILES[reef],X,Z,U.uTime.value,sea());
-  const height=(X,Z,g=at(X,Z))=>{const q=onSite(X,Z);if(!q.w)return ocean(X,Z,g);const r=surf(X,Z);return ocean(X,Z,g)*(1-q.w)+(U.uTide.value+r.y)*q.w};
+  const height=(X,Z,g=at(X,Z))=>{const q=onSite(X,Z);if(!q.w)return ocean(X,Z,g)+flat(X,Z,g);const r=surf(X,Z);return ocean(X,Z,g)*(1-q.w)+(U.uTide.value+r.y)*q.w};
+  // away from the surf reef: what got over the edge, on the reefs that face the same way (near Funadhoo)
+  const flat=(X,Z,g)=>{if(g.e<=50||g.e>=300||g.sd>-30||Math.hypot(X-SITE.X,Z-SITE.Z)>3000)return 0;const c=sea(),F=onFlat(g.e,{H0:arriving(c).H0,tide:c.tide,clean:c.clean});const u=phase(g.e,U.uTime.value,c.T);return F*1.3*((u<.5?Math.exp(-u*6.5):sst(.885,1,u))-.2)};
   const ocean=(X,Z,g)=>{const o=(1-sst(-90,45,g.e))*mix(.45,1,g.open);if(o<.01)return U.uTide.value;const t=U.uTime.value,A=.021*U.uWind.value+.01,G=.64*mix(.08,1,g.open)*U.uSwellH.value/1.6*(1-sst(-190,-60,g.e)),px=X-CX,pz=Z-CZ;let mx=0,mz=0,y=0;
     for(let n=0;n<2;n++){const x=px-mx*o,z=pz-mz*o;mx=mz=y=0;for(const[wind,a,L,h]of WAVES){const d=(wind?U.uWdir:U.uSwellD).value,c=Math.cos(a),s=Math.sin(a),dx=c*d.x-s*d.y,dz=s*d.x+c*d.y,Lk=wind?L:L*U.uPeriod.value**2/144,k=6.2831853/Lk,p=(dx*x+dz*z)*k-Math.sqrt(9.81*k)*t+Lk,q=h*(wind?A:G);y+=Math.sin(p)*q;mx+=dx*Math.cos(p)*q*.85;mz+=dz*Math.cos(p)*q*.85}}return U.uTide.value+y*o};
   // the lagoon's short waves as SEA draws them near by

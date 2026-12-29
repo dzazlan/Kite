@@ -22,6 +22,11 @@ export function wave(d,{H0,Hs}){const grow=mix(H0,Hs,sst(14,1.3*Hs+.2,d));return
 export const wob=s=>5*Math.sin(s*.045)+2.5*Math.sin(s*.13+1.7)+.9*Math.sin(s*.41);
 export const phase=(e,t,T,s=0)=>{const u=(t-(e+wob(s))/SITE.speed)/T;return u-Math.floor(u)};
 const roll=u=>u<.5?Math.exp(-u*6.5):sst(.885,1,u);
+/** what gets past the reef's edge, in metres. Over the flat it can be no higher than 0.4 of the water there, so the tide decides; the breakers pile some water up, wind from the sea (clean below 0) pushes more over. A channel lets most of it through */
+export const through=({H0,tide=0,clean=0,gap=0})=>mix(Math.min(.45*H0,.4*Math.max(0,.65+tide+.1*H0)),.65*H0,gap)*(1-.35*clean);
+/** that wave e metres in from the edge: it starts where the breaker ends and dies away across the flat, sooner at low tide */
+export const onFlat=(e,c)=>through(c)*Math.exp(-Math.max(0,e-60)/mix(60+220*clamp((c.tide??0)+.5),350,c.gap??0))*sst(300,210,e)*sst(50,120,e);
 /** all there is to know of the water at a place: y metres above still water, H, broken, steep, hollow, u, depth */
 export function sample(prof,X,Z,t,{m,from,T,tide=0,clean=0}){const q=onSite(X,Z),d=Math.max(0,depthAt(prof,q.e-prof.skew*q.s)+tide),a=arriving({m,from,T}),v=wave(d,a);v.steep*=1-.55*Math.max(0,-clean);const u=phase(q.e,t,T,q.s),f=mix(.5+.5*Math.cos(6.28318*u),roll(u),v.steep);
-  return{...q,...v,u,depth:d,hollow:prof.hollow*v.steep*(1+.35*clean)*(1-.6*tide),y:v.H*(f-mix(.5,.22,v.steep))*q.w}}
+  const run=onFlat(q.e,{H0:a.H0,tide,clean,gap:prof.hollow?0:1});
+  return{...q,...v,u,depth:d,hollow:prof.hollow*v.steep*(1+.35*clean)*(1-.6*tide),run,y:(v.H*(f-mix(.5,.22,v.steep))*sst(130,60,q.e)+run*1.3*(roll(u)-.2))*q.w}}
