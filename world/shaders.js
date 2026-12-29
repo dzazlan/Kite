@@ -259,6 +259,8 @@ void main(){
   // ---- light on top
   float F=.02+.98*pow(1.-nv,5.)/(1.+ (var+.02)*9.);vec3 R=reflect(-V,N);R.y=abs(R.y)+.015+sqrt(var)*.35;R=normalize(R);vec3 up=.88*mix(airSea(R),mirror(P,normalize(vec3(R.x,R.y*1.15+.03,R.z))),.36);
   vec3 HH=normalize(V+uSun);float nh=max(dot(N,HH),.001),t2=(1.-nh*nh)/(nh*nh),a2=var*1.7+.0012,D=exp(-t2/a2)/(PI*a2*nh*nh*nh*nh),fh=.02+.98*pow(1.-max(dot(V,HH),0.),5.);
+  // inside the reef the mirror takes the water's own colour: the faces of the wind waves would otherwise show the dark blue overhead as spots
+  float lg_=(1.-o)*(1.-still);if(lg_>.01){vec3 low_=airSea(normalize(vec3(R.x,.05,R.z)));up=mix(up,mix(body*1.18,low_,.30),lg_*.90);}
   vec3 col=body*(1.-F)+up*F+sunC*min(D*fh/(4.*max(nv,.12)),26.)*.9;
   col*=1.-puffs*vec3(.34,.25,.18);
   col*=1.+face_*vec3(.22,.17,.14);
