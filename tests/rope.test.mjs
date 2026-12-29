@@ -6,3 +6,5 @@ test('slack comes gradually, not in one picture',()=>{const R=createRope();run(R
 test('pulled again it comes tight, and no point is ever a bad number',()=>{const R=createRope();run(R,3,1.5,{wind:[1,0,0]});const p=run(R,1.5,0);assert.ok(mid(p)<.1,`${mid(p)}`);assert.ok([...p].every(Number.isFinite))});
 test('the ends stay where they are held, and a jump of the ends does not fling it',()=>{const R=createRope();run(R,1,1);const far=[100,16,-15],p=R.step(1/60,[100,1,0],far,1,{});assert.deepEqual([...p.slice(N*3,N*3+3)].map(Math.round),far);for(let i=0;i<=N;i++)assert.ok(Math.abs(p[i*3]-100)<3)});
 test('on the water it lies on the sea',()=>{const R=createRope(),p=run(R,3,2.5,{a:[0,.2,0],b:[0,.2,-18],sea:()=>0});for(let i=1;i<N;i++)assert.ok(p[i*3+1]>=-1e-6)});
+test('carried along at speed, a nearly tight line stays nearly straight',()=>{const R=createRope();let p;for(let i=0;i<300;i++){const x=i/60*11;p=R.step(1/60,[x,1,0],[x,16,-15],.2,{})}
+  const m=N/2*3,x=299/60*11;assert.ok(Math.hypot(p[m]-x,p[m+1]-8.5,p[m+2]+7.5)<.45,`${Math.hypot(p[m]-x,p[m+1]-8.5,p[m+2]+7.5)}`)});

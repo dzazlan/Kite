@@ -14,8 +14,8 @@ import * as THREE from '../lib/three.module.min.js';
 
 // ---- to be tuned
 export const LINE_LENGTH=22;                 // metres, when the player has not chosen in Settings (18, 22, 24, 27)
-export const LINE_RADIUS=.0020;              // metres. A real line is 2 mm thick; this is a little more, for the eyes' sake
-export const LINE_PIXELS=1.6;               // but never thinner on the screen than so many dots, or it would break up against sky and sea
+export const LINE_RADIUS=.0012;              // metres. A real line is 2 mm thick; this is a little more, for the eyes' sake
+export const LINE_PIXELS=.9;               // but never thinner on the screen than so many dots, or it would break up against sky and sea
 export const LINE_COLOR='#e5ebf0',LINE_LEFT='#f23b2a',LINE_RIGHT='#1463d8',TINT=.72;   // off-white; the steering lines a little red (left hand) and blue (right hand), as on real bars. TINT 0: all the same
 export const LINE_POINTS=14;                 // pieces a hanging line is made of; a straight one needs a single piece
 export const MAX_SAG={front:.85,steer:1.75,crash:2.7};   // metres at no tension: in the air, and with the kite on the water. For lines of 22 m; longer ones hang more
@@ -72,10 +72,11 @@ export function hang(out,a,b,sag,{wind=[0,0,0],loop=0,sea=null,time=0,phase=0}={
  * so it costs a phone next to nothing. sag (m) says how much longer it is than the way between its ends, so that it comes to hang about that far */
 export const ROPE={pieces:14,fall:7,air:2.2,wind:5,rounds:10};   // fall: m/s2 (a light line in moving air); air: how quickly its swinging dies away; wind: how hard it is blown along
 export function createRope(){const N=ROPE.pieces,P=new Float32Array((N+1)*3),O=new Float32Array((N+1)*3);let live=false,left=0;
-  const lay=(a,b)=>{for(let i=0;i<=N;i++)for(let k=0;k<3;k++)P[i*3+k]=O[i*3+k]=a[k]+(b[k]-a[k])*i/N;live=true;left=0},ends=(a,b)=>{for(let k=0;k<3;k++){P[k]=O[k]=a[k];P[N*3+k]=O[N*3+k]=b[k]}};
+  const lay=(a,b)=>{for(let i=0;i<=N;i++)for(let k=0;k<3;k++)P[i*3+k]=O[i*3+k]=a[k]+(b[k]-a[k])*i/N;live=true;left=0},ends=(a,b)=>{const da=[0,1,2].map(k=>a[k]-P[k]),db=[0,1,2].map(k=>b[k]-P[N*3+k]);for(let i=1;i<N;i++)for(let k=0;k<3;k++){const j=i*3+k,m=da[k]+(db[k]-da[k])*i/N;P[j]+=m;O[j]+=m}   // riding along, the whole line goes with its ends
+    for(let k=0;k<3;k++){P[k]=O[k]=a[k];P[N*3+k]=O[N*3+k]=b[k]}};
   return{points:P,reset(){live=false},step(dt,a,b,sag,{wind=null,sea=null,time=0,phase=0}={}){
     if(!live||Math.hypot(a[0]-P[0],a[1]-P[1],a[2]-P[2])>3||Math.hypot(b[0]-P[N*3],b[1]-P[N*3+1],b[2]-P[N*3+2])>9)lay(a,b);   // the rider was set somewhere else
-    const d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),piece=(d+8*sag*sag/(3*Math.max(d,1)))/N,H=1/60;left=min(left+dt,3*H);ends(a,b);
+    const d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),piece=(d+8*sag*sag/(3*Math.max(d,1)))/N,H=1/60;left=min(left+dt,3*H);if(left>=H-1e-6)ends(a,b);else for(let k=0;k<3;k++){P[k]=a[k];P[N*3+k]=b[k]}
     for(;left>=H-1e-6;left-=H){const keep=exp(-ROPE.air*H),loose=clamp(sag);
       for(let i=1;i<N;i++){const h=4*i/N*(1-i/N),push=ROPE.wind*loose*h*(1+.35*sin(time*2.3+phase+i*.5));
         for(let k=0;k<3;k++){const j=i*3+k,x=P[j],f=(k===1?-ROPE.fall*loose:0)+(wind?wind[k]*push:0);P[j]+=(x-O[j])*keep+f*H*H;O[j]=x}}
@@ -84,10 +85,12 @@ export function createRope(){const N=ROPE.pieces,P=new Float32Array((N+1)*3),O=n
       if(sea)for(let i=1;i<N;i++){const j=i*3;if(P[j+1]<1.2){const w=sea(P[j],P[j+2]);if(P[j+1]<w){P[j+1]=w;O[j]+=(P[j]-O[j])*.5;O[j+2]+=(P[j+2]-O[j+2])*.5}}}}
     // once pulled tight it is straight: what is left of the chain's own give is taken out
     if(sag<.02){const s=1-exp(-dt*14);for(let i=1;i<N;i++)for(let k=0;k<3;k++){const j=i*3+k,m=(a[k]+(b[k]-a[k])*i/N-P[j])*s;P[j]+=m;O[j]+=m}}
+    // never further out of the straight way than its sag allows, however hard it was swung
+    for(let i=1;i<N;i++){const j=i*3,t=i/N,most=sag*5*t*(1-t)+.02;let x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t;const dx=P[j]-x,dy=P[j+1]-y,dz=P[j+2]-z,l=Math.hypot(dx,dy,dz);if(l>most){const f=most/l;P[j]=x+dx*f;P[j+1]=y+dy*f;P[j+2]=z+dz*f}}
     return P}}}
 
 /** All lines in one draw call: ribbons two triangles wide that always turn to the eye. No tubes, so no facets and very few triangles. */
-export function createLines(ctx){const MOST=4*LINE_POINTS+16,g=new THREE.InstancedBufferGeometry(),ia=k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MOST*3),3);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a},A=ia('iA'),B=ia('iB'),C=ia('iC'),uDot={value:.001},tension=createTension();
+export function createLines(ctx){const MOST=4*LINE_POINTS+24,g=new THREE.InstancedBufferGeometry(),ia=k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MOST*3),3);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a},A=ia('iA'),B=ia('iB'),C=ia('iC'),uDot={value:.001},tension=createTension();
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,-1,0,1,-1,0,1,1,0,0,1,0]),3));g.setIndex([0,1,2,0,2,3]);
   const ropes=Array.from({length:4},createRope),white=new THREE.Color(LINE_COLOR),tint=c=>white.clone().lerp(new THREE.Color(c),TINT).toArray(),WHITE=white.toArray(),SIDE=[tint(LINE_LEFT),tint(LINE_RIGHT)],pts=new Float32Array((LINE_POINTS*2+1)*3);let n=0,time=0;
   // the ribbon is one dot wider than the line, and that dot fades out: a clean, thin edge without steps
@@ -98,6 +101,7 @@ export function createLines(ctx){const MOST=4*LINE_POINTS+16,g=new THREE.Instanc
   const put=(a,ai,b,bi,c)=>{if(n>=MOST)return;for(let k=0;k<3;k++)if(!Number.isFinite(a[ai+k]+b[bi+k]))return;for(let k=0;k<3;k++){A.array[n*3+k]=a[ai+k];B.array[n*3+k]=b[bi+k];C.array[n*3+k]=c[k]}n++},
     line=(j,a,b,sag,o,c,dt)=>{const p=ropes[j].step(dt,a,b,sag,o);let loose=sag>=.02;const N=ROPE.pieces;if(!loose){const i=N/2*3;loose=Math.hypot(p[i]-(a[0]+b[0])/2,p[i+1]-(a[1]+b[1])/2,p[i+2]-(a[2]+b[2])/2)>.03}
       if(loose)for(let i=0;i<N;i++)put(p,i*3,p,i*3+3,c);else put(a,0,b,0,c)};
+  const leg=(a,b,sag,c)=>{if(sag<.05)return put(a,0,b,0,c);const m=[(a[0]+b[0])/2,(a[1]+b[1])/2-min(.22,sag*.3),(a[2]+b[2])/2];put(a,0,m,0,c);put(m,0,b,0,c)};
   return{mesh,tension,get pieces(){return n},set dot(v){uDot.value=v},
     /**
      * delta       seconds since the last picture
@@ -110,6 +114,6 @@ export function createLines(ctx){const MOST=4*LINE_POINTS+16,g=new THREE.Instanc
     updateLines(delta,kite,bar,powerFactor,isDepowered,windStrength,isCrashed,more={}){n=0;time=(time+delta)%1000;
       const S=tension.step(delta,{...more,power:powerFactor,depowered:isDepowered,wind:windStrength,crashed:isCrashed}),o={wind:more.blow,sea:more.sea,time},bulge=1+1.2*clamp(more.slack||0);
       put(bar.split[0],0,bar.split[1],0,WHITE);
-      kite.front.forEach((f,i)=>{line(i,bar.split[1],f.knot,S.sag[0]*bulge,{...o,phase:i*1.7},WHITE,delta);for(const e of f.ends)put(f.knot,0,e,0,WHITE)});
-      kite.back.forEach((b,i)=>{line(2+i,bar.ends[i],b.knot,S.sag[1+i]*bulge,{...o,phase:3+i*2.1},SIDE[i],delta);for(const e of b.ends)put(b.knot,0,e,0,SIDE[i])});
+      kite.front.forEach((f,i)=>{line(i,bar.split[1],f.knot,S.sag[0]*bulge,{...o,phase:i*1.7},WHITE,delta);for(const e of f.ends)leg(f.knot,e,S.sag[0],WHITE)});
+      kite.back.forEach((b,i)=>{line(2+i,bar.ends[i],b.knot,S.sag[1+i]*bulge,{...o,phase:3+i*2.1},SIDE[i],delta);for(const e of b.ends)leg(b.knot,e,0,SIDE[i])});
       g.instanceCount=n;for(const a of[A,B,C]){a.clearUpdateRanges();a.addUpdateRange(0,n*3);a.needsUpdate=true}return S}}}

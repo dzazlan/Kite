@@ -19,7 +19,7 @@ export const WING={
   tube:{middle:.132,tip:.050},     // radius of the front tube
   segments:12,                     // sewn pieces of the front tube: it bends at each seam
   struts:[-.50,0,.50],strut:.082,  // where the three struts sit (a) and their radius at the front
-  bridle:{front:[.13,.40,.68],at:.38,below:.92,back:[.34,.94],tip:.50},   // the end of each line: three legs to the front tube, two to the tip, and how far from the wing they part
+  bridle:{front:[.13,.40,.68],at:.38,below:.92,back:[.94],tip:.16},   // front: a bridle of three legs to the front tube; back: straight to the tip on a short pigtail. And how far from the wing they part
   blue:'#1463d8',sky:'#2f9bf0',deep:'#0a2a63',red:'#f23b2a',navy:'#0b1730',ink:'#081022',foam:'#8fe3ff',white:'#ffffff',
   roughness:{cloth:.50,tube:.40},
   glow:.62,                        // sun that comes through the cloth, seen from below (0 none)
@@ -42,7 +42,7 @@ export const at=(a,c)=>{const h=K.belly*chord(a)*2.6*c**.72*(1-c)*(1-.35*c)*(1-.
 /** where the lines are tied: for each side the knot of the Y and its two ends on the wing. First the side at -x */
 export const bridles=()=>{const B=K.bridle,low=a=>add(add(at(a,0),out(a),-tube(a)*1.7),[0,0,1],tube(a)*.2);
   return{front:[-1,1].map(s=>({knot:add(add(at(s*B.at,0),out(s*B.at*.5),-B.below),[0,0,1],-.30),ends:B.front.map(a=>low(s*a))})),
-    back:[-1,1].map(s=>({knot:add(add(at(s,mix(...B.back,.5)),out(s*.75),-B.tip),[s*-.05,0,0]),ends:B.back.map(c=>at(s,c))}))}};
+    back:[-1,1].map(s=>({knot:add(add(at(s,B.back[0]),out(s*.75),-B.tip),[s*-.05,0,0]),ends:B.back.map(c=>at(s,c))}))}};
 /** how far the wind pushes the cloth out at a, c (m): nothing at the struts, the front tube and the tips, most in the middle of each bay */
 export const puff=(a,c)=>{const[l,m,r]=K.ribs;if(a<=l||a>=r||c<=0)return 0;const t=a<m?(a-l)/(m-l):(a-m)/(r-m);return K.puff*sin(PI*t)**.8*min(1,c/.45)**.8*(1-.45*max(0,(c-.6)/.4))};
 /** the whole wing as plain arrays. M: 0 cloth, 1 front tube, 2 strut */
@@ -56,8 +56,6 @@ export function buildKite(){const P=[],N=[],T=[],M=[],I=[],NA=72,NC=12,e=.004;
       F.push(curve.map((v,q)=>mix(v,flat[q],.45)));W.push(tube(a)*(i===0||i===STEP?.86:1+.035*sin(PI*t)));A.push(a)}}
   const n=F.length-1;pipe([F[0],...F,F[n]],i=>i===0||i===n+2?.002:W[i-1],1,12,t=>min(1,max(0,A[Math.round(min(n,max(0,t*(n+2)-1)))]*.5+.5)));
   for(const a of K.struts)pipe([0,.08,.2,.34,.5,.66,.8,.9,.95].map(c=>add(at(a,c),out(a),-K.strut*(1.14-c*.6))),i=>[1,1.04,1,.9,.8,.68,.52,.36,.04][i]*K.strut,2,10);
-  // the pulleys where the bridles part
-  for(const b of bridles().front)pipe([-.045,-.03,0,.03,.045].map(y=>add(b.knot,[0,y,0])),i=>[.004,.030,.040,.030,.004][i],2,8,()=>0);
   return{P,N,T,M,I}}
 
 /** The print. Across: from tip to tip; down: from the front to the back edge. Under it two strips: the front tube and the struts */
@@ -127,6 +125,9 @@ export function createKiteRig(wing,rig){const flight=createFlight(wing.feet),now
     place(wing.mesh,S.F,S.p,k);wing.cloth(S.limp,S.luff,S.twist,time);wing.ground=q.ground(S.p);
     const on=tie(k,S.F,S.p,S),[A,B]=wing.ties.back.map(on),side=s=>{const t=(s*q.swap+1)/2;return{knot:lerp(A.knot,B.knot,t),ends:A.ends.map((e,i)=>lerp(e,B.ends[i],t))}};
     this.ends={front:wing.ties.front.map(on),back:[side(1),side(-1)]};
+    // the front bridle runs through a pulley: its knot goes where the line pulls it, so the legs change their shape as the wing turns, and tremble when the bar is out
+    this.ends.front.forEach((f,i)=>{const c=[0,1,2].map(n=>f.ends.reduce((a,e)=>a+e[n],0)/f.ends.length),d=sub(f.knot,c),l=Math.hypot(...d),to=unit(sub(q.hook,c)),shake=(.02+.07*(1-Math.min(1,q.sheet*1.6))+.12*(q.slack||0))*k;
+      f.knot=c.map((v,n)=>v+(d[n]*.4+to[n]*l*.6)+shake*Math.sin(time*(7+n*2.3)+i*2+n))});
     // deep: 0 with the kite at the edge of the wind window, 1 well down the wind
     const from=rig.update({hand:q.hand,hook:q.grip,kite:this.ends}),deep=min(1,max(0,(q.D[0]*q.wind[0]+q.D[1]*q.wind[1]+q.D[2]*q.wind[2])/.62));
     this.lines=rig.own.updateLines(delta,this.ends,from,q.sheet,q.sheet<.12,q.force,q.down||q.free,{load:q.pull,deep,steer:q.steer,climb:q.part,pulled:q.pulled,slack:q.slack,free:q.free,blow:q.blow,length:q.line,sea:(x,z)=>q.water(x,z)+.06});return S}}}
