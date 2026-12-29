@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='1.8';
+const VERSION='1.9';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {MONTHS,windDay,month,swellOf,seaOf,normalOf,pointOf,shelter,lagoonFor,conditions,LAGOONS,KNOT} from './wind.js';
@@ -26,7 +26,10 @@ import {createMenu,createTabs,createCompass,createSlider,travelOf,senseOf} from 
 import {film} from './tour.js';
 import {createChart} from './ui/chart.js';
 import {createSetup} from './ui/setup.js';
+import {checkUpdate} from './ui/update.js';
 document.getElementById('version').textContent=' · v'+VERSION;
+document.getElementById('updateBtn').onclick=async e=>{const b=e.currentTarget;b.disabled=true;
+  await checkUpdate({version:VERSION,page:location.href,loaded:performance.getEntriesByType('resource').map(r=>r.name),fetch:(u,o)=>fetch(u,o),say:s=>{b.textContent=s},reload:()=>location.reload()});b.disabled=false};
 const LOADING=globalThis.LOADING;   // loading.js; ROSE, the compass, is in ui/rose.js
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),view=$('view'),mini=$('mini');
 const WORDS={files:THEME.words.wind,isles:'Growing the islands'};
