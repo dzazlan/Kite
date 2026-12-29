@@ -11,7 +11,7 @@ export const WAKE={
   far:250,                       // and so many metres behind the ski it ends
   hull:3.1,start:.60,            // the hull's length on the water; how far from the middle the arms begin, metres
   high:.30,                      // how high the arms stand close behind the ski at full speed
-  lace:9,milk:15,                // seconds until the white in the middle, and the pale band, have lost two thirds
+  lace:12,milk:18,                // seconds until the white in the middle, and the pale band, have lost two thirds
 };
 const APART=sqrt(9.81*WAKE.hull)/(2*sqrt(2*PI));
 /** how far from the middle an arm is after so many seconds, in metres */

@@ -183,6 +183,8 @@ export function createRules(t){
       if(vh>(r.school?1:7.5)&&!easy&&!(r.school?t.pfit:near)(r.X+sin(vel)*2.5,r.Z-cos(vel)*2.5)){t.burst([r.X,0,r.Z],30,.6,[0,0,0]);wipe(r,'beach',vh*.8);r.u*=.15;return o}
       const now=r.force||want;if(now&&now!==r.side){r.mode=vh>2?'turn':'off';if(r.mode==='off')r.side=now;r.t=0;r.ch=r.load=0;r.T=1;return o}
       if(!now&&vh<.8){if((r.idle+=dt)>.9){r.mode='sit';r.t=0;r.idle=0}}else r.idle=0;
+      // over the top of a steep wave at speed the board leaves the water by itself
+      if(r.kicker&&vh>3.2&&r.mode==='ride'){const k=r.kicker;r.kicker=0;launch(r,{c:.5,k:0,late:1,when:'wave',hop:k*k/(2*G)},vh,vel,max(E,.5),wind);return o}
       if(I.real&&r.mode==='ride'){edging(r,dt,vh,vel,E,wind);if(r.mode==='air')return o;sending(r,dt,vh,vel,E,wind);if(r.mode==='air')return o}
       // JUMP. Held: he digs the edge in and the kite climbs. Let go when it is overhead: too soon and it only pulls him along, too late and the edge is gone
       if(I.jump&&!r.spent){if(vh>2.6&&E>.35){if(r.mode!=='load'){r.mode='load';r.t=0;r.load=0}r.load+=dt}else if(!r.told){r.told=true;say(r,E>.35?'slow':'weak')}}if(!I.jump)r.told=r.spent=false;

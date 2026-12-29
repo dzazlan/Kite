@@ -28,6 +28,8 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{}}
     hit:(X,Y,Z)=>land.solids.hit(X,Y,Z)||(stage.ctx.m.isles.hit(X,Y,Z)?'boat':null),
     /** how high the water stands at a place just now */
     height:land.height,
+    /** the same with the short waves and the wakes on it: what a hull feels. id: whose it is */
+    feel:(X,Z,id)=>stage.ctx.m.sea.feel(X,Z,id),
     /** the whole atoll from above as a small picture */
     chart:land.chart,/** a 5 km square of it close up, see sheet() in world/cells.js */sheet:land.sheet,size:land.size,pace:land.pace,speed:land.speed,get half(){return land.half},stats:land.stats,renderer:land.renderer,get time(){return stage.ctx.time},
     /** the wind of a day: from in radians, ms in m/s as it is over the water. Sea, clouds and kitesurfers follow it */

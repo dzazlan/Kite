@@ -111,16 +111,18 @@ try{
   const finds=createFinds(findIslands(world.chart()),store.get('islands',[])),KNOWN=[['Funadhoo',-26700,-217500],['Farukolhu',-26700,-219900],['Vagaru',-36152,-209600],['Sirru Fen Fushi',-57500,-231300]].map(([n,X,Z])=>[n,finds.list.reduce((a,q)=>Math.hypot(q.X-X,q.Z-Z)<Math.hypot(a.X-X,a.Z-Z)?q:a)]);
   const nameOf=q=>KNOWN.find(k=>k[1]===q)?.[0]||'',pedal={gas:0,brake:0};
   const unski=()=>{unquad();untow();if(!G.ski)return;G.ski=null;pedal.gas=pedal.brake=0;kites.park();sound.engine(0,false);$('stage').classList.remove('jet')};
-  const explore=async({keep=false}={})=>{sound.start();panel(null);G.dirty=false;LOADING.open('Starting the jet ski');mode='wait';bar.setEnabled(false);grips.cancel();const was=G.ski;kites.leave();unski();G.me=G.course=G.lesson=null;card(null);world.buoys.set(null);
+  const explore=async({keep=false,spot=null}={})=>{sound.start();panel(null);G.dirty=false;LOADING.open('Starting the jet ski');mode='wait';bar.setEnabled(false);grips.cancel();const was=G.ski;kites.leave();unski();G.me=G.course=G.lesson=null;card(null);world.buoys.set(null);
     try{const day=today();G.day=day;world.setWind(day);const p=placeFor(day);Object.assign(eye,{X:p.at.X,Y:4,Z:p.at.Z,yaw:day.from+Math.PI,pitch:0});world.look(eye);await world.arrive(p=>LOADING.set(p*.8));
-      let at=world.water(p.at.X,p.at.Z);if(!at){LOADING.done();S.spot='auto';show('spot');tell();go('menu');spotsAgain();return toast('No water to start in there. Tap another place',3)}world.look(Object.assign(eye,at));await world.arrive();
-      G.ski=await kites.drive(createSki({at:world.at,height:world.height,hit:kites.tools.hit},{X:at.X,Z:at.Z,h:day.from+Math.PI,bounds:BOUNDS}));
+      let at=spot||world.water(p.at.X,p.at.Z);if(!at){LOADING.done();S.spot='auto';show('spot');tell();go('menu');spotsAgain();return toast('No water to start in there. Tap another place',3)}world.look(Object.assign(eye,at));await world.arrive();
+      G.ski=await kites.drive(createSki({at:world.at,height:(X,Z)=>world.feel(X,Z,'jet'),hit:kites.tools.hit},{X:at.X,Z:at.Z,h:spot?spot.h:day.from+Math.PI,bounds:BOUNDS}));
       Object.assign(G,keep&&was?{}:{fast:0,time:0,way:0},{lee:1,up:0,side:1,note:'',noteFor:0,fresh:true,found:0});for(const l of lenses)l.yaw=l.pitch=l.px=l.py=0;G.stick.x=G.stick.y=0;$('stage').classList.add('jet');finds.step(at.X,at.Z);drone();go('ride');LOADING.done();
       toast('Hold GAS. The stick steers\nThe orange dot on the map: an island to find',4)}
     catch(e){console.warn('Jet ski',e);LOADING.fail('The jet ski could not be loaded. Check your connection.')}};
   // one picture's worth of driving
   const drive=dt=>{const m=G.ski,push=G.stick,has=(...c)=>c.some(q=>keys.has(q))?1:0;G.time+=dt;G.fast=Math.max(G.fast,m.speed);G.way=(G.way||0)+m.speed*dt;
     const x=has('ArrowRight','KeyD')-has('ArrowLeft','KeyA');m.in.steer=x||push.x;m.in.gas=Math.max(pedal.gas,has('ArrowUp','KeyW'),clamp((-push.y-.35)/.5,0,1));m.in.brake=Math.max(pedal.brake,has('ArrowDown','KeyS','Space'),clamp((push.y-.45)/.45,0,1));
+    // in the air: stick back (or BRAKE) brings the bow up, stick forward puts it down
+    m.in.lean=clamp(Math.max(pedal.brake,has('ArrowDown','KeyS'),push.y*1.2)+Math.min(0,push.y*1.2)-has('KeyE'),-1,1);
     for(const e of m.ev.splice(0)){if(e.k==='beach'){toast('Sand! Hold BRAKE to back off',2.4);sound.splash(1.5)}else if(e.k==='bump'){note('Watch out','warning',1.6);sound.splash(2)}else if(e.k==='edge')toast('Out here is only the ocean. Turn back',3);else if(e.k==='land'){sound.land(e.sink*1.3,1.5);if(e.secs>.7)pop('Airborne!',e.secs.toFixed(1)+' s',1.4)}}
     if((G.found-=dt)<=0){G.found=.4;const q=finds.step(m.X,m.Z);G.next=finds.next(m.X,m.Z);if(q){store.set('islands',finds.saved);pop(nameOf(q)||'New island!',`Island ${finds.count} of ${finds.list.length}`,2.8);sound.chime()}}
     sound.engine(m.gas,true,m.speed,m.air>.05);G.noteFor-=dt;if((G.hud-=dt)<=0){G.hud=.08;hudSki()}};
@@ -199,6 +201,8 @@ try{
   $('reefWind').onclick=()=>{windAt=S.from===null?0:(windAt+1)%WINDS.length;const[,from,knots]=WINDS[windAt];S.from=from;S.knots=knots;store.set('settings',S);pick();world.setWind(day);reefBar()};
   $('reefSwell').onclick=()=>{swellAt=(swellAt+1)%SWELLS.length;S.swell=SWELLS[swellAt];store.set('settings',S);pick();world.setWind(day);reefBar()};
   for(const b of document.querySelectorAll('[data-watch-reef]'))b.onclick=()=>{panel(null);if(mode!=='menu'&&mode!=='fly')home();G.tour=null;G.reef=true;world.setWind(day);Object.assign(eye,{X:-25908,Y:6,Z:-217958,yaw:0.89,pitch:-.12,fov:scr.upright?66:55,roll:0,near:0});go('fly');reefBar()};
+  // from the viewer straight on to the jet ski, on the reef flat, heading out into the waves
+  $('reefSki').onclick=()=>{G.reef=false;explore({spot:{X:-25894,Z:-218008,h:1.85}})};
   $('flyBtn').onclick=()=>{G.tour=0;eye.roll=eye.near=0;go('fly');toast('The drone flies round Funadhoo\nTouch the picture to fly it yourself',4)};
   // ---------- the maps to choose on: one in the menu, one while riding
   const again=()=>G.quad?takeOff(G.quad.kind):G.tow?wakeboard({keep:true}):G.ski?explore({keep:true}):ride({course:!!G.course,lesson:!!G.lesson}),land=finds.list,spotsAgain=()=>{menu.show('home');menu.show('setup');tabs.show('spots')},own=()=>SPOTS.map(s=>s.id==='own'?{...s,at:S.own}:s);

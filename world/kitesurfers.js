@@ -8,6 +8,7 @@ import {createBarAndLines} from './player/bar.js';
 import {createKite,createKiteRig} from './player/kite.js';
 import {place} from './player/light.js';
 import {createSkim} from './chop.js';
+import {probe,slopePush,createCrest} from './float.js';import {createTrail} from './trail.js';
 import {createJet} from './jetski.js';
 import {createTow} from './tow.js';
 import {V3,add,sub,dot,cross,len,unit,lerp3,fz,fy,fd,mul,rel,dirOf} from './vec.js';
@@ -126,6 +127,7 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   // the player: four assets of his own (world/player). If one cannot be loaded he looks like the others
   if(ctx.tex)try{hero=await createRider(ctx,{uB:mesh[ME].uB});plank=createBoard(ctx);if(print)plank.paint(print);gear=createBarAndLines(ctx);wing=await createKite(ctx);wire=api.rig=createKiteRig(wing,gear)}catch(e){console.warn('Rider',e);hero=null}
   state=2}
+ let trail=null;
  const drop=(p,v,size,late=0)=>{const s=spray,i=s.i=(s.i+1)%SPRAY;s.A.array.set([p[0]-s.base.X,p[1],p[2]-s.base.Z,ctx.time+late],i*4);s.B.array.set([...v,Math.floor(size*50)+rnd()*.98],i*4);s.end=ctx.time+2;s.dirty=true};
  const bead=(p,v)=>{const s=beads,i=s.i=(s.i+1)%BEADS;s.A.array.set([p[0]-spray.base.X,p[1],p[2]-spray.base.Z,ctx.time],i*4);s.B.array.set([...v,rnd()],i*4);s.end=ctx.time+1.6;s.dirty=true};
  const burst=(p,n,k,v)=>{for(let i=0;i<n*3;i++){const a=rnd()*TAU,q=(.5+rnd()*3.4)*k;bead([p[0]+cos(a)*.3,.05,p[2]+sin(a)*.3],[cos(a)*q+v[0]*.4,(1.6+rnd()*4.2)*k,sin(a)*q+v[2]*.4])}for(let i=0;i<n;i++){const a=rnd()*TAU,q=.6+rnd()*2.6*k;drop([p[0]+cos(a)*.35,.05,p[2]+sin(a)*.35],[cos(a)*q+v[0]*.45,(1.3+rnd()*3.1)*k,sin(a)*q+v[2]*.45],.14+rnd()*.36*k,rnd()*.10)}};
@@ -142,6 +144,8 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
  const step=(r,dt)=>{const w=r.w,storm=ctx.m.sky.state?.flash>0,rain=storm||ctx.wx.rain>.4;r.t+=dt;r.ph+=dt;
   const gust=clamp(wspd/7.5,.62,1.45),sit=storm&&r.i>0;
   const vel=axis(r)+(r.u<0?PI:0),vh=abs(r.u);
+  // the swell under his board: a face holds him back or pushes him on, and a steep one throws him up at its top
+  if(r.me){r.kicker=0;if(!r.air&&(r.mode==='ride'||r.mode==='load')&&ctx.m.sea?.height){const w=probe(ctx.m.sea.height,r.X,r.Z,vel,1.1,.3,r.water||={});r.u+=slopePush(w.along,.55)*dt*(r.u<0?-1:1);r.kicker=(r.crest||=createCrest({from:1.2,keep:1.15,most:6})).step(dt,w.along,vh)}else r.crest?.reset()}
   // others: the later one gives way
   let slow=1,duck=0,clash=false;if(!r.me)for(const q of riders)if(q!==r){const dx=q.X-r.X,dz=q.Z-r.Z,d=hypot(dx,dz)+.01;if(d<15){const p=(15-d)*(q.me?.6:.16)*dt;r.X-=dx/d*p;r.Z-=dz/d*p}   // drift apart when close
    if(d>75||q.i>r.i&&q.mode!=='sit')continue;const rx=sin(vel)*vh-(q.vx||0),rz=-cos(vel)*vh-(q.vz||0),rv=rx*rx+rz*rz,t=clamp((dx*rx+dz*rz)/(rv+.1),0,6),c=hypot(dx-rx*t,dz-rz*t);if(t>.05&&c<17){const w_=dirOf(wdir);duck=(dx*w_[0]+dz*w_[2])>0?1:-1;slow=min(slow,clamp((d-14)/26,.2,1));if(t<4.2&&c<12)clash=true}}r.slow+=(slow-r.slow)*min(1,dt*3);
@@ -185,7 +189,8 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   else{const d=sub(T,r.D),want=d.map(v=>v*(r.kv>2?7:2.1)),l=len(want),m=r.kv||1.05;if(l>m)for(let i=0;i<3;i++)want[i]*=m/l;for(let i=0;i<3;i++){r.Dv[i]+=(want[i]-r.Dv[i])*min(1,dt*(r.kv>2?10:3.2));r.D[i]+=r.Dv[i]*dt}r.D=unit(r.D);if(r.D[1]<(r.low??.16)){r.D[1]=r.low??.16;r.D=unit(r.D)}
    const sd=dot(r.D,dirOf(wdir+PI/2)),up=add([0,1,0],r.D,-r.D[1]),out=dirOf(wdir+PI/2),o=add(out,r.D,-dot(out,r.D)),rest=unit(add(unit(add(up,[0,1e-3,0])),unit(o),clamp(sd*1.5,-1,1)*.75)),sp=len(r.Dv),f=r.me&&r.KF||unit(lerp3(rest,sp>1e-3?unit(r.Dv):rest,sst(.12,.75,sp)*.85));r.kf=unit(lerp3(r.kf,f,min(1,dt*3.4)));r.kf=unit(add(r.kf,r.D,-dot(r.kf,r.D)))}
   // spray off the edge that is dug in, more when it bites
-  if(!r.air&&vh>2.6){r.em+=dt*(16+vh*5.5)*(r.mode==='turn'?1.7:1)*(r.me?.35+1.5*(r.edg??.45)+2.4*max(0,r.lb||0)+1.2*min(1.5,abs(r.od||0)):1);const lb=r.me?max(0,r.lb||0):0;const up=dirOf(wdir+PI);{// the fan of drops off the rail: thrown out on the side he leans away from the kite, higher the harder he digs in
+  const seen=r.me||hypot(r.X-o3.X-ctx.cam.position.x,r.Z-o3.Z-ctx.cam.position.z)<320;
+  if(!r.air&&vh>2.6&&seen){r.em+=dt*(16+vh*5.5)*(r.mode==='turn'?1.7:1)*(r.me?.35+1.5*(r.edg??.45)+2.4*max(0,r.lb||0)+1.2*min(1.5,abs(r.od||0)):1);const lb=r.me?max(0,r.lb||0):0;const up=dirOf(wdir+PI);{// the fan of drops off the rail: thrown out on the side he leans away from the kite, higher the harder he digs in
     const c=r.me?.75*(r.skid||0)+min(1.15,.22+lb*.6+min(.5,abs(r.od||0)*.5)+.25*(r.edg??.4)):.35,out=dirOf(wdir),b0=sign(r.u);r.be=(r.be||0)+dt*(vh-2.6)*(3+20*c);while(r.be>1){r.be-=1;const q=r.me?.55+rnd()*.55:rnd()*.9-.2,z=.35+rnd(),w=c*(.5+rnd()*1.5);bead([r.X-rt[0]*q*b0*.6+out[0]*.18,.04+r.y*.5,r.Z-rt[2]*q*b0*.6+out[2]*.18],[r.vx*(.35+rnd()*.4)+out[0]*(.8+2.6*w*z),.7+1.5*w+rnd()*.9,r.vz*(.35+rnd()*.4)+out[2]*(.8+2.6*w*z)])}}
    while(r.em>1){r.em-=1;const q=r.me?.85+rnd()*.7:rnd()*.8-.15,b=sign(r.u);if(r.me&&rnd()<.45)continue;drop([r.X+rt[0]*q*b*-.6+up[0]*.16,.03+r.y*.5,r.Z+rt[2]*q*b*-.6+up[2]*.16],[r.vx*(.30+rnd()*.25)-up[0]*lb*(.6+rnd()*2.6)+up[0]*(.5+rnd()*1.7),.7+rnd()*1.5+edge*1.2+lb*rnd()*1.6,r.vz*(.30+rnd()*.25)-up[2]*lb*(.6+rnd()*2.6)+up[2]*(.5+rnd()*1.7)],.10+rnd()*(.22+.12*lb))}}
   if(r.me&&sheet){const v=max(vh,.1),f=[r.vx/v,r.vz/v],q=clamp((vh-2.8)/5),big=!r.air&&r.mode!=='wipe'&&r.mode!=='sit'&&vh>2.8,w=dirOf(wdir),sd=sign(-f[1]*w[0]+f[0]*w[2])||1,sw=(X,Z)=>ctx.m.sea?.height?.(X,Z)||0;
@@ -193,7 +198,11 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
     r.skid=mix(r.skid||0,r.air?0:sst(.7,1.5,abs(r.od||0))*clamp(vh/7),1-Math.exp(-dt*6));   // a hard slide: the heel edge digs in and throws a tall fan
     sheet.forEach((m,i)=>{const s=i?1:-1,lee=s===sd,dig=clamp(abs(r.edge)*1.3+max(0,r.lb||0)*.4,0,1.2),outer=abs(r.bend)<.03?lee:s===-sign(r.bend),want=big?q*((lee?.07+.12*dig+.0045*vh:.08*(1-min(1,dig)))+(outer?SLIDE*r.skid:0)):0;m.k=(m.k||0)+(want-(m.k||0))*min(1,dt*(want?7:12));m.visible=m.k>.02;if(!m.visible)return;const u=m.material.uniforms,L=1.7+.16*vh,y=sw(r.X,r.Z);
       u.uAt.value.set(r.X-f[0]*.12-o3.X,y,r.Z-f[1]*.12-o3.Z);u.uF.value.set(f[0],f[1]);u.uO.value.set(-f[1]*s,f[0]*s);u.uK.value.set(m.k,-clamp(r.bend,-.25,.25),(sw(r.X-f[0]*L,r.Z-f[1]*L)-y)/L,L);u.uGone.value=r.gone})}
-  if(!r.air&&vh>.8)ctx.m.sea?.wake?.({X:r.X-rt[0]*sign(r.u)*.5,Z:r.Z-rt[2]*sign(r.u)*.5,hdg:vel,spd:vh*.9,width:.62,push:r.me?.45+.35*max(0,r.lb||0):.8,id:'kite'+r.i+'_'+r.n%2+(r.hops||0)%2});if(r.mode==='air'&&!r.was)r.hops=(r.hops||0)+1;r.was=r.mode==='air'};
+  // how far the board stands on its edge says what it leaves: flat, a wide soft wake; dug in, a thin hard line and more spray
+  const dig=r.me?clamp((r.edg??.45)+.5*max(0,r.lb||0)+.3*(r.skid||0)):.5;
+  if(r.me){r.carveT=(r.carveT||0)-dt;if(!r.air&&vh>5&&abs(r.od||0)>.85&&r.carveT<0){r.carveT=.22;burst([r.X-rt[0]*sign(r.u)*.5,0,r.Z-rt[2]*sign(r.u)*.5],5+(dig*9|0),.35+.3*dig,[r.vx*.6,0,r.vz*.6])}
+   if(ctx.m.sea?.height){trail??=createTrail(ctx);trail.update(dt,{X:r.X-rt[0]*sign(r.u)*.7,Z:r.Z-rt[2]*sign(r.u)*.7,on:!r.air&&vh>2.4&&r.mode!=='wipe'&&r.mode!=='sit'&&r.mode!=='walk'&&!r.lost,strong:clamp((vh-2.4)/6),dig},ctx.m.sea.height)}}
+  if(!r.air&&vh>.8)ctx.m.sea?.wake?.({X:r.X-rt[0]*sign(r.u)*.5,Z:r.Z-rt[2]*sign(r.u)*.5,hdg:vel,spd:vh*.9,wid:r.me?1.05-.55*dig:.8,push:r.me?.3+.65*dig:.8,id:'kite'+r.i+'_'+r.n%2+(r.hops||0)%2});if(r.mode==='air'&&!r.was)r.hops=(r.hops||0)+1;r.was=r.mode==='air'};
 
  // ---------- the body: from the numbers above to nineteen bones
  // The player's stance, to be tuned. Hands and feet are always put in their places first; elbows and knees follow (bend: two-bone inverse kinematics)
@@ -293,7 +302,7 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
    KT.front.forEach(q=>{const k=tied(q.k,q.a,0);long(top,k,0,mix(.03,.55,sl));for(const e of q.to)seg(k,tied(e.q,e.a,0),0)});
    for(const s of[-1,1]){const[T0,T1]=KT.back,tip=lerp3(tied(T0.q,T0.a,T0.c),tied(T1.q,T1.a,T1.c),(s*r.ls+1)/2);long(add(add(o,BB[0],s*.285),BB[1],.03),tip,s>0?1:2,mix(.05,.8,sl)+.12*abs(r.steer)+.04*sin(r.ph*1.7+s)*(.3+sl))}}};
 const own=v=>{if(hero)hero.visible=plank.visible=gear.visible=wing.visible=v};
- const hide=()=>{ctx.day.uRip?.value.forEach(q=>q.z=0);if(!shown)return;shown=false;for(const K of mesh||[])K.m.visible=K.k.visible=false;if(lines)lines.m.visible=spray.m.visible=beads.m.visible=false;for(const m of sheet)m.visible=false;own(false)};
+ const hide=()=>{ctx.day.uRip?.value.forEach(q=>q.z=0);trail?.hide();if(!shown)return;shown=false;for(const K of mesh||[])K.m.visible=K.k.visible=false;if(lines)lines.m.visible=spray.m.visible=beads.m.visible=false;for(const m of sheet)m.visible=false;own(false)};
  // ---------- the player's own rider. in: x to the right and left across the wind (one looks downwind), y + towards the wind, pow 0..1 the kite's power, jump held or not
  let me=null;const say=(r,k,o={})=>r.ev.push({k,...o});
  const wet=(X,Z)=>{ctx.chart.at(X,Z,ch);return ch.sd<-8&&ch.depth>.28},pfit=(X,Z)=>wet(X,Z)&&ch.calm!==false;
@@ -363,7 +372,7 @@ const own=v=>{if(hero)hero.visible=plank.visible=gear.visible=wing.visible=v};
  /** wakeboarding: r moves as createWakeboard says; one of the others drives the ski. His own board stays on the beach */
  const driver=()=>{const K=mesh[0];return{mesh:K.m,joints:J.joints,uB:K.uB,look:({ground})=>{K.m.visible=true;K.sea=ground;K.m.material.uniforms.uSea.value=ground;for(let i=51;i<57;i++)K.uB[i].set(0,0,0,i%3===1?-60:0)}}};
  const pull=async r=>{await ready();tow??=createTow(ctx,{hero,uB:mesh[ME].uB,plank,seg,drop,bead,burst});tow.who??=driver();towOn=r;if(spot){spot=null;riders=[]}for(const K of mesh)K.m.visible=K.k.visible=false;gear.visible=wing.visible=false;return r};
- const park=()=>{if(towOn){mesh[0].m.visible=false;tow.hide();lines.m.visible=false}jetOn=towOn=null;jet?.hide();own(false)};
+ const park=()=>{trail?.hide();if(towOn){mesh[0].m.visible=false;tow.hide();lines.m.visible=false}jetOn=towOn=null;jet?.hide();own(false)};
  const pulled=dt=>{const r=towOn,s=r.ski,w=ctx.m.sky.wind(r.X,8,r.Z,wv);wdir=atan2(w.x,-w.z);wspd=hypot(w.x,w.z);if(dt)r.step(dt);const air=[w.x,w.z];jet.draw(s,dt,{air,who:tow.who,tow:true});lines.n=0;tow.draw(r,dt,{inside:api.inside,air});const L=lines;L.m.geometry.instanceCount=L.n;L.m.visible=L.n>0;for(const a of[L.A,L.B]){a.clearUpdateRanges();a.addUpdateRange(0,max(4,L.n*4));a.needsUpdate=true}upload()};
  const api=dt=>{ctx.follow?.();if(!towOn)crowd(dt);if(towOn)return pulled(clamp(dt,0,.05));if(!jetOn)return;dt=clamp(dt,0,.05);if(!spot){const w=ctx.m.sky.wind(jetOn.X,8,jetOn.Z,wv);wdir=atan2(w.x,-w.z);wspd=hypot(w.x,w.z)}if(dt)jetOn.step(dt);jet.draw(jetOn,dt,{inside:api.inside,air:[sin(wdir)*wspd,-cos(wdir)*wspd]});upload()};
  ctx.on('org',()=>{if(!spray)return;const dx=o3.X-spray.base.X,dz=o3.Z-spray.base.Z,a=spray.A.array;for(let i=0;i<SPRAY;i++){a[i*4]-=dx;a[i*4+2]-=dz}for(let i=0,b=beads.A.array;i<BEADS;i++){b[i*4]-=dx;b[i*4+2]-=dz}beads.dirty=true;spray.base.X=o3.X;spray.base.Z=o3.Z;spray.dirty=true});
