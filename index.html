@@ -126,7 +126,8 @@
       <div class="thumb" id="thumbR" role="group" aria-label="Right stick: forward, back, left and right"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M44 14l6-6 6 6M44 86l6 6 6-6M14 44l-6 6 6 6M86 44l6 6-6 6"/></svg><b></b></div></div>
     <div id="tricks" hidden><button class="trick" type="button" data-trick="front">FRONT FLIP</button><button class="trick" type="button" data-trick="back">BACK FLIP</button><button class="trick" type="button" data-trick="spin">SPIN</button><button class="trick" type="button" data-trick="grab">GRAB</button><button class="trick" type="button" data-trick="one">ONE HAND</button><button class="trick" type="button" data-trick="board">BOARD OFF</button><button class="trick" type="button" data-trick="loop">KITE LOOP</button></div>
   </div>
-  <button id="backBtn" class="secondary" type="button" hidden>Main menu</button>
+  <div class="reef-bar" id="reefBar" hidden><button class="glass" type="button" id="reefKind"></button><button class="glass" type="button" id="reefTide"></button><button class="glass" type="button" id="reefWind"></button><button class="glass" type="button" id="reefSwell"></button></div>
+      <button id="backBtn" class="secondary" type="button" hidden>Main menu</button>
 
   <div id="panelShade" class="panel-shade" hidden>
     <section class="panel" id="pausePanel" aria-modal="true" role="dialog" aria-labelledby="pauseTitle" hidden>
@@ -157,7 +158,11 @@
       <div class="setting"><label for="month">Month</label><select id="month"></select><small data-normal></small></div>
       <div class="setting"><label for="setKnots">Wind speed<output></output></label><input id="setKnots" data-knots type="range" min="11" max="30" step="1" aria-label="Wind speed in knots"></div>
       <div class="setting"><label for="setFrom">Wind direction<output></output></label><input id="setFrom" data-from type="range" min="0" max="355" step="5" aria-label="Wind direction"></div>
-      <div class="setting"><label for="setSwell">Swell outside the reef<output></output></label><input id="setSwell" data-swell type="range" min="0.3" max="3" step="0.1" aria-label="Swell height in metres"><button class="secondary" type="button" data-real-wind hidden>Back to this month's normal</button></div>
+      <div class="setting"><label for="setSwell">Swell outside the reef<output></output></label><input id="setSwell" data-swell type="range" min="0.3" max="3" step="0.1" aria-label="Swell height in metres"></div>
+      <div class="setting"><label for="setPeriod">Swell period<output></output></label><input id="setPeriod" data-period type="range" min="6" max="18" step="1" aria-label="Swell period in seconds"></div>
+      <div class="setting"><label for="setSwellFrom">Swell direction<output></output></label><input id="setSwellFrom" data-swell-from type="range" min="0" max="355" step="5" aria-label="Swell direction"><button class="secondary" type="button" data-real-wind hidden>Back to this month's normal</button></div>
+      <div class="setting"><div class="name">Surf reef</div><div class="choices" data-set="reef"><button class="choice" type="button" data-value="steep">Steep</button><button class="choice" type="button" data-value="gradual">Gradual</button><button class="choice" type="button" data-value="channel">Channel</button></div></div>
+      <div class="setting"><div class="name">Tide</div><div class="choices" data-set="tide"><button class="choice" type="button" data-value="auto">Moving</button><button class="choice" type="button" data-value="low">Low</button><button class="choice" type="button" data-value="mid">Mid</button><button class="choice" type="button" data-value="high">High</button></div><button class="secondary" type="button" data-watch-reef>Watch the reef</button></div>
       <div class="setting"><div class="name">Wind strength</div><div class="choices" data-set="strength"><button class="choice" type="button" data-value="light">Light</button><button class="choice" type="button" data-value="good">Good</button><button class="choice" type="button" data-value="strong">Strong</button></div></div>
       <div class="setting"><div class="name">Wind</div><div class="choices" data-set="gusts"><button class="choice" type="button" data-value="0">Steady</button><button class="choice" type="button" data-value="1">Gusty</button></div></div>
       <div class="setting"><label for="size">Kite</label><select id="size"><option value="auto">Right one for the wind</option></select><small id="forecast"></small></div>

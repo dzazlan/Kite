@@ -118,3 +118,9 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
 
 select{font-family:inherit}
 .setting select{font:600 15px/1.2 var(--m-font-text)}
+
+/* the switches under the view of the surf reef */
+.reef-bar{position:absolute;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:8px;z-index:6;pointer-events:auto}
+.reef-bar[hidden]{display:none}
+.reef-bar button{min-height:46px;border-radius:14px;color:#fff;font:600 14px/1.2 inherit;text-transform:none}
+@media (orientation:landscape){.reef-bar{grid-template-columns:repeat(4,1fr)}}

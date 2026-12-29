@@ -12,8 +12,12 @@ const POINTS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W'
 export const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 /** The swell that reaches the ocean side of the reef in a month: height (m) and where it comes from (compass degrees). An estimate from published wave climate, not a measurement at this atoll:
  *  south to south-east groundswell from the Southern Ocean is biggest in June to August; in the north-east monsoon the sea is smaller and from the east, India shading the far north. */
+const PERIOD=[8,8,9,11,13,14,14,14,13,12,9,8];
 const SWELL=[[1.1,95],[.9,100],[.9,115],[1.2,140],[1.5,155],[1.7,160],[1.7,160],[1.6,155],[1.4,150],[1.3,140],[1.0,110],[1.1,95]];
-export const swellOf=m=>({m:SWELL[m][0],from:SWELL[m][1]*Math.PI/180});
+export const swellOf=m=>({m:SWELL[m][0],from:SWELL[m][1]*Math.PI/180,T:PERIOD[m]});
+/** the sea of a day: the month's swell, a strong wind adding height, shortening it and turning it a little its own way. own: what was set by hand (m in metres, from in degrees, T in seconds) */
+export const seaOf=(m,wind,own={})=>{const b=swellOf(m),over=Math.max(0,(wind.knots??0)-14),a=Math.min(.3,over*.02),x=Math.sin(b.from)*(1-a)+Math.sin(wind.from)*a,z=Math.cos(b.from)*(1-a)+Math.cos(wind.from)*a;
+  return{m:own.m??b.m+over*.025,from:own.from!=null?own.from*Math.PI/180:Math.atan2(x,z),T:own.T??Math.max(6,b.T-over*.12)}};
 /** what is normal in a month, in words: the wind at the station, the riding day the game makes of it, and the swell */
 export const normalOf=m=>{const q=month(m),s=swellOf(m);return`Normal for ${MONTHS[m]}: wind from ${[...new Set(q.from.filter(p=>p!=='VRB'))].join(' or ')}, ${Math.round(q.mean)} knots on average day and night (a good riding day: about ${Math.round(q.mean+10.5)}). Swell ${s.m} m from the ${pointOf(s.from)} outside the reef (estimate).`};
 /** the compass point of a heading in radians */

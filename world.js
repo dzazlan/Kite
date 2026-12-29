@@ -31,8 +31,10 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{}}
     /** the whole atoll from above as a small picture */
     chart:land.chart,/** a 5 km square of it close up, see sheet() in world/cells.js */sheet:land.sheet,size:land.size,pace:land.pace,speed:land.speed,get half(){return land.half},stats:land.stats,renderer:land.renderer,get time(){return stage.ctx.time},
     /** the wind of a day: from in radians, ms in m/s as it is over the water. Sea, clouds and kitesurfers follow it */
-    setWind({from,ms,gust=.24,swell}){Object.assign(stage.wind,{from,ms,gust});land.setWind({from,ms});
-      const west=clamp(.5-Math.sin(from)*.7,0,1);land.setClouds(.42+.2*west);land.setSwell({...swellOf(season),...(swell!=null&&{m:swell})});kites.reset()},   // the south-west monsoon brings more clouds; the swell comes from the south-east all year
+    setWind({from,ms,gust=.24,sea}){Object.assign(stage.wind,{from,ms,gust});land.setWind({from,ms});
+      const west=clamp(.5-Math.sin(from)*.7,0,1);land.setClouds(.42+.2*west);land.setSwell(sea??swellOf(season));kites.reset()},   // the south-west monsoon brings more clouds; the swell comes from the south-east all year
+    /** the surf reef: which shape it has ('steep', 'gradual', 'channel'), the tide in metres, and its wave at a place */
+    setReef:land.setReef,setTide:land.setTide,surf:land.surf,get tide(){return land.tide},
     /** the month, 0 to 11: mantas change sides with the monsoon */
     setMonth(m){season=m;life?.life.setMonth(m)},get life(){return life},
     /** after a jump to another place: waits for the islands there */
