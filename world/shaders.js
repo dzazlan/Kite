@@ -45,6 +45,8 @@ float oceanSide(vec2 p){return rawShape(p).z;}
 float high01(){return clamp(uTide/.9+.5,0.,1.);}
 vec3 lookAt(vec2 p){RINGS(pick,tLook)return v.rgb/1.6;}
 
+// white water has no colour of its own: under a low sun it is peach towards the glow and lilac away from it. away: from the eye to it, on the flat
+vec3 whiteWater(vec3 c,vec2 away){if(uDusk<=0.)return c;float near_=pow(dot(normalize(away+1e-4),normalize(uSun.xz+1e-4))*.5+.5,2.);return mix(c,mix(vec3(.82,.58,.82),vec3(1.75,.98,.62),.2+.8*near_),uDusk*.9);}
 vec3 glow(vec3 c,vec3 d){if(uDusk<=0.)return c;float near_=pow(max(dot(normalize(d.xz+1e-4),normalize(uSun.xz+1e-4)),0.),3.),low_=exp(-max(d.y,0.)*3.2);
   c=mix(c,mix(vec3(.72,.27,.36),vec3(1.30,.44,.05),near_),uDusk*low_*.82);return mix(c,vec3(.30,.14,.42),uDusk*(1.-low_)*smoothstep(.05,.45,d.y)*.30);}
 vec3 air(vec3 d){float y=max(d.y,0.),m=max(dot(d,uSun),0.);
@@ -310,10 +312,10 @@ void main(){
   // the satellite's patchiness, taken further: darker blue-green hollows between pale bars of sand
   float patch_=textureLod(tClouds,p/140.,2.).g*.65+textureLod(tClouds,p/46.,1.5).r*.35;body*=mix(vec3(1.),mix(vec3(.76,.90,.98),vec3(1.07,1.02,.98),smoothstep(.34,.66,patch_)),lag_*smoothstep(8.,45.,-S.y));
   // ---- light on top
-  float F=.02+.98*pow(1.-nv,5.)/(1.+ (var+.02)*9.);vec3 R=reflect(-V,N);R.y=abs(R.y)+.015+sqrt(var)*.35;R=normalize(R);vec3 up=.88*mix(airSea(R),mirror(P,normalize(vec3(R.x,R.y*1.15+.03,R.z))),.36);
+  float F=max(.02+.98*pow(1.-nv,5.)/(1.+ (var+.02)*9.),.09*uDusk);vec3 R=reflect(-V,N);R.y=abs(R.y)+.015+sqrt(var)*.35;R=normalize(R);vec3 up=.88*mix(airSea(R),mirror(P,normalize(vec3(R.x,R.y*1.15+.03,R.z))),.36);
   vec3 HH=normalize(V+uSun);float nh=max(dot(N,HH),.001),t2=(1.-nh*nh)/(nh*nh),a2=var*1.7+.0012,D=exp(-t2/a2)/(PI*a2*nh*nh*nh*nh),fh=.02+.98*pow(1.-max(dot(V,HH),0.),5.);
   // inside the reef the mirror takes the water's own colour: the faces of the wind waves would otherwise show the dark blue overhead as spots
-  float lg_=(1.-o)*(1.-still);if(lg_>.01){vec3 low_=airSea(normalize(vec3(R.x,.05,R.z)));up=mix(up,mix(body*1.18,low_,.30),lg_*.90);}
+  float lg_=(1.-o)*(1.-still);if(lg_>.01){vec3 low_=airSea(normalize(vec3(R.x,.05,R.z)));up=mix(up,mix(body*1.18,low_,.30+.25*uDusk),lg_*.90);}
   vec3 col=body*(1.-F)+up*F+sunC*min(D*fh/(4.*max(nv,.12)),26.)*.9;
   col*=1.-puffs*vec3(.34,.25,.18);
   col*=1.+face_*vec3(.22,.17,.14);
@@ -337,7 +339,7 @@ void main(){
       fa=max(fa,mix(sat(bf*.45),smoothstep(1.05-bf*.8,1.5-bf*.6,lc+.18),1./(1.+px)));}
     if(lcap>.02){vec2 q=turn(p,-atan(uWdir.y,uWdir.x));float torn=texture(tLight,q*vec2(1.7,.55)/3.1-vec2(uTime*.35,0.)).b*.6+texture(tLight,q*vec2(1.3,.8)/1.3).b*.55;fa=max(fa,lcap*smoothstep(.60,.90,torn)*.60/(1.+px*.8));}fa=max(fa,rf*mix(.35,smoothstep(.55,1.0,lc+.3*rf),1./(1.+px)));
     fa=max(fa,mix(sat(wf*.5),smoothstep(1.02-wf*.9,1.55-wf*.75,lc+.15),1./(1.+px*.7))*step(.02,wf));fa=sat(fa);
-    float puffy=.70+.38*(n3-.4)+.22*n1;vec3 white=(uAmb*.85+sunC*(uSun.y*.55+.30*max(dot(N,uSun),0.)))*puffy;col=mix(col,white,fa*.95);}
+    float puffy=.70+.38*(n3-.4)+.22*n1;vec3 white=whiteWater(uAmb*.85+sunC*(uSun.y*.55+.30*max(dot(N,uSun),0.)),-V.xz)*puffy;col=mix(col,white,fa*.95);}
   float alpha=max(smoothstep(.0,.13,lvl-S.x),fa);
   gl_FragColor=vec4(finishSea(haze(col,P)),alpha);}`};
 
@@ -347,7 +349,7 @@ void main(){vec2 p=iP.xy;vec4 K=kind(p);float along,hard,u,H,sh;vec2 n=reefOut(p
   vU=position.xy;float k=t/life;vA=(t>0.&&k<1.&&H>.45)?(1.-k)*smoothstep(0.,.08,k)*sat(H-.35)*(.38+.55*off):0.;float y=H*.75+(1.2+3.6*iP.w)*H*t*.8-3.1*t*t,size=(.45+.9*iP.z)*(1.+k*3.2)*(1.-.5*onReef(p).z);
   P=vec3(p.x,max(y,.1)+uTide,p.y)+vec3(uWdir.x,0.,uWdir.y)*uWind*(.35+.25*off)*t;if(vA<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec4 v=viewMatrix*vec4(P,1.);v.xy+=position.xy*size;gl_Position=projectionMatrix*v;}`,
- frag:'#define FRAG\n'+COMMON+/*glsl*/`varying vec2 vU;varying float vA;varying vec3 P;void main(){float r=length(vU);if(r>1.)discard;float n=texture(tClouds,vU*.21+P.xz*.013).b;float a=vA*smoothstep(1.,.15,r)*(.35+1.1*n);gl_FragColor=vec4(finish(haze((uAmb*.8+uSunC*.42)*cloudShade(P.xz),P)),sat(a));}`};
+ frag:'#define FRAG\n'+COMMON+/*glsl*/`varying vec2 vU;varying float vA;varying vec3 P;void main(){float r=length(vU);if(r>1.)discard;float n=texture(tClouds,vU*.21+P.xz*.013).b;float a=vA*smoothstep(1.,.15,r)*(.35+1.1*n);gl_FragColor=vec4(finish(haze(whiteWater((uAmb*.8+uSunC*.42)*cloudShade(P.xz),P.xz-uCam.xz),P)),sat(a));}`};
 
 export const LAND={vert:COMMON+/*glsl*/`varying vec3 P;varying float vPl;
 void main(){vec3 p=position;float pl=kind(p.xz).z;float far=smoothstep(1500.,2100.,distance(p,uCam));vPl=pl;pl*=far;float c=textureLod(tCrowns,p.xz/104.,3.).r;p.y+=pl*(.55+.6*c);p.y=mix(p.y,min(p.y,-8.),smoothstep(0.,.5,channelAt(p.xz)));vec2 away=p.xz-uCam.xz;p.y-=dot(away,away)/12742000.;P=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
@@ -528,5 +530,5 @@ void main(){float sa=position.x*${SITE.half}.,v=position.y,k=position.z,L=${SITE
  frag:'#define FRAG\n'+COMMON+/*glsl*/`varying vec2 vU;varying vec3 P,vN;varying float vA;
 void main(){vec3 V=normalize(uCam-P),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=max(dot(N,V),.04),F=.02+.98*pow(1.-nv,5.),n=texture(tClouds,vec2(vU.x/11.,vU.y*.8-uTime*.9)).b,m=texture(tClouds,vec2(vU.x/3.1,vU.y*2.2-uTime*1.7)).g;
   vec3 light=uSunC*uSun.y*.96+uAmb,col=mix(vec3(.004,.055,.075),vec3(.03,.27,.24),smoothstep(.1,.8,vU.y))*light*(.8+.45*m)+air(reflect(-V,N))*min(F,.22);
-  float white=smoothstep(.55,.85,vU.y+(n-.5)*.7+(m-.5)*.4);col=mix(col,(uAmb*.85+uSunC*.5)*(.8+.3*m),white);
+  float white=smoothstep(.55,.85,vU.y+(n-.5)*.7+(m-.5)*.4);col=mix(col,whiteWater(uAmb*.85+uSunC*.5,-V.xz)*(.8+.3*m),white);
   gl_FragColor=vec4(finishSea(haze(col,P)),vA*mix(.93,.7,white*smoothstep(.85,1.,vU.y)));}`};

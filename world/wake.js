@@ -57,7 +57,7 @@ float fo=max(max(trail,lip*.92),crumb),white=rise(1.02-fo*.95,1.42-fo*.80,lace+.
 // the finest bubbles: a pale band that the lagoon shines through
 float milk=rise(band*1.7,band*.2,a)*exp(-age/${WAKE.milk.toFixed(1)})*(.45+.75*big)*rise(.3,3.,d);
 float back=pow(max(dot(-V,normalize(vec3(uSun.x,.2,uSun.z))),0.),2.);vec3 glass=vec3(.012,.30,.30)*(sun*(.42+.55*back)+uAmb*.9)*mix(.55,1.25,smoothstep(.2,1.,N.y*N.y))+env(reflect(-V,N),1.5)*(.03+.75*pow(1.-nv,4.))+sun*pow(max(dot(N,normalize(V+uSun)),0.),180.)*1.6;
-vec3 foam=uAmb*.9+sun*(.40+.42*max(dot(N,uSun),0.)),pale=vec3(.20,.62,.60)*(uAmb*.9+sun*.78);
+vec3 foam=whiteWater(uAmb*.9+sun*(.40+.42*max(dot(N,uSun),0.)),vP.xz-uCam.xz),pale=vec3(.20,.62,.60)*(uAmb*.9+sun*.78);
 float wave=max(rise(.03,.42,w)*.74,min(.5,abs(cos(ph))*k*3.2)),slick=core*.16*rise(2.,6.,age)*exp(-age/20.);vec3 col=glass;float al=max(wave,slick);
 float am=milk*.38;col=mix(col,pale,am/max(am+al*(1.-am),.001));al=am+al*(1.-am);col=mix(col,foam,white);al=max(al,white*.95);
 al*=on*rise(0.,1.1,d);if(al<.008)discard;gl_FragColor=vec4(finish(haze(col,vP)),al);}`,

@@ -12,7 +12,7 @@ export function createTrail(ctx){const P=new Float32Array(N*6),A=new Float32Arra
     fs:`varying vec3 vP;varying vec4 vF;void main(){float q=abs(vF.x),age=vF.z,l1=texture(tLight,vec2(vF.y*.55,vF.x*.45)/2.3).b,l2=texture(tClouds,vec2(vF.y*.31,vF.x*.3+.4)/1.9).b,lace=l1*.55+l2*.55;
 float body=smoothstep(1.,.35,q),fo=body*exp(-age/2.6),white=smoothstep(1.05-fo,1.40-fo*.7,lace+.16),milk=body*.28*exp(-age/4.);
 float al=max(white*.92,milk)*vF.w*(1.-smoothstep(${(LIFE*.6).toFixed(1)},${LIFE.toFixed(1)},age));if(al<.01)discard;
-vec3 sun=uSunC*cloudShade(vP.xz),foam=uAmb*.9+sun*.62,pale=vec3(.20,.62,.60)*(uAmb*.9+sun*.78);gl_FragColor=vec4(finish(haze(mix(pale,foam,white),vP)),al);}`,
+vec3 sun=uSunC*cloudShade(vP.xz),foam=whiteWater(uAmb*.9+sun*.62,vP.xz-uCam.xz),pale=vec3(.20,.62,.60)*(uAmb*.9+sun*.78);gl_FragColor=vec4(finish(haze(mix(pale,foam,white),vP)),al);}`,
     polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));m.name='Kite_trail';m.frustumCulled=false;m.renderOrder=2.6;m.visible=false;ctx.scene.add(m);
   const pts=[];let now=0,way=0;
   return{mesh:m,points:pts,hide(){pts.length=0;m.visible=false},
