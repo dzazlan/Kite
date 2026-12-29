@@ -3,8 +3,8 @@
 import {probe,slopePush,createCrest} from './world/float.js';
 const {sin,cos,min,max,abs,hypot,exp,sign,atan}=Math,clamp=(x,a,b)=>min(b,max(a,x)),sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const G=9.81,PUSH=9.1,LONG=1.35,WIDE=.55,DEEP=.42,TOP=25.5;   // the jet's push (m/s²); from the middle to bow and stern (m); water it needs to run freely (m)
-/** the tightest circle it can turn in at v m/s, in metres: a few lengths when slow, a wide bend at full speed */
-export const radiusAt=v=>5.5+.085*v*v;
+/** the tightest circle it can turn in at v m/s, in metres: about a length when slow, a wider bend at full speed */
+export const radiusAt=v=>2.8+.03*v*v;
 /** sea: {at(X,Z): {sd, depth}, height(X,Z), hit(X,Y,Z)}. bounds: where the world ends. in: steer -1 to 1 (right), gas and brake 0 to 1; lean -1 to 1, in the air only: over 0 the bow comes up */
 export function createSki(sea,{X,Z,h=0,bounds}={}){
   const s={X,Z,h,u:0,slip:0,turn:0,y:sea.height(X,Z),vy:0,pitch:0,roll:0,wp:0,wr:0,gas:0,steer:0,air:0,speed:0,vx:0,vz:0,depth:9,slam:0,time:0,in:{steer:0,gas:0,brake:0,lean:0},ev:[]};let left=0,beached=0,bumped=0,high=0,aim=0;const water={},crest=createCrest({from:1.5,keep:.8,most:4.5});
@@ -17,10 +17,10 @@ export function createSki(sea,{X,Z,h=0,bounds}={}){
     if(!fly)a+=slopePush(water.along||0,.8);if(!fly){a-=s.u*(out?.5:2.2)*(1-sst(.15,DEEP,here.depth));if(I.brake>0)a-=I.brake*(s.u>.4?5.5+.10*v:2.6*(1-clamp(-s.u/2.9,0,1)))}
     s.u+=a*dt;
     // the nozzle turns with the handlebar: without gas there is little to steer with
-    const bite=fly?.12:.42+.58*s.gas,rate=v/radiusAt(v)+.55*s.gas*(1-sst(1,6,v));ease('turn',s.steer*bite*rate*(s.u<-.2?-1:1),fly?.6:5-2.4*sst(8,22,v));
+    const bite=fly?.12:.42+.58*s.gas,rate=v/radiusAt(v)+.9*s.gas*(1-sst(1,6,v));ease('turn',s.steer*bite*rate*(s.u<-.2?-1:1),fly?.6:7.5-2.5*sst(8,22,v));
     s.h+=s.turn*dt;
     // the way it runs does not turn at once with the bow: it slides outwards and the hull's edges catch it
-    const c=cos(s.turn*dt),q=sin(s.turn*dt),u=s.u*c+s.slip*q;s.slip=s.slip*c-s.u*q;s.u=u;if(!fly){const grip=3+2.2*sst(8,22,v),lost=s.slip*(1-exp(-dt*grip));s.slip-=lost;s.u-=abs(lost)*.16*sign(s.u)}
+    const c=cos(s.turn*dt),q=sin(s.turn*dt),u=s.u*c+s.slip*q;s.slip=s.slip*c-s.u*q;s.u=u;if(!fly){const grip=3.6+2.8*sst(6,20,v),lost=s.slip*(1-exp(-dt*grip));s.slip-=lost;s.u-=abs(lost)*.06*sign(s.u)}
     const f=[sin(s.h),-cos(s.h)],r=[cos(s.h),sin(s.h)];s.vx=f[0]*s.u+r[0]*s.slip;s.vz=f[1]*s.u+r[1]*s.slip;s.speed=hypot(s.vx,s.vz);
     let x=s.X+s.vx*dt,z=s.Z+s.vz*dt;beached-=dt;bumped-=dt;
     if(bounds){const k=clamp(x,bounds.X0,bounds.X1),l=clamp(z,bounds.Z0,bounds.Z1);if(k!==x||l!==z){x=k;z=l;s.u*=1-dt*3;if(bumped<0)s.ev.push({k:'edge'});bumped=4}}
@@ -36,7 +36,7 @@ export function createSki(sea,{X,Z,h=0,bounds}={}){
         // coming down flat or bow first on the slope that is there it keeps its way; across it, it slams
         const off=abs(s.pitch-atan(w.along));s.slam=clamp(-(s.fall||0)/6+max(0,off-.18)*1.6,0,1);s.ev.push({k:'land',secs:wasUp,sink:-s.fall,high,rough:off>.35});s.u*=1-.06*s.slam-.22*sst(.25,.7,off)}s.air=0;high=0}
     else{s.vy-=G*dt;s.air+=dt;s.fall=s.vy;high=max(high,s.y-rest)}
-    s.surge=(rest-(s.rest??rest))/dt*.9;s.rest=rest;s.y+=s.vy*dt;if(s.y<rest-.45){s.y=rest-.45;s.vy=max(s.vy,0)}s.slam*=exp(-dt*5);
+    s.surge=(rest-(s.rest??rest))/dt*.9;s.rest=rest;s.y+=s.vy*dt;if(s.y<rest-.2){s.y=rest-.2;s.vy=max(s.vy,0)}s.slam*=exp(-dt*5);
     // the bow: up while it climbs on its wave, then a little up while it planes; along the wave's slope. In the air the rider tips it (lean) and left alone it slowly drops. And the lean into the turn
     const hump=.17*s.gas*sst(.5,4,s.u)*(1-sst(7,13,s.u)),lie=atan(w.along),side=w.side*2*.5,lean=clamp(s.in.lean||0,-1,1);
     let wantP=lie*.9+hump+.075*plane-.05*s.in.brake*sst(2,8,s.u),wantR=clamp(s.turn*s.u*.034,-.35,.35)-side*.7;

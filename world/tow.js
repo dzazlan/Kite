@@ -51,11 +51,12 @@ export function stance(j,BD,{h=0,side=1,lean=0,knees=.3,to=[0,0,-1],pull=0,deep=
 /** what kitesurfers.js needs. hero, uB: the rider and his bones; plank: his board; seg(a,b,kind): a piece of rope; drop, bead, burst: water in the air */
 export function createTow(ctx,{hero,uB,plank,seg,drop,bead,burst}){const j=hero.joints,BD=bind(j),o3=ctx.org;
   const g=new THREE.CylinderGeometry(.0145,.0145,HANDLE.half*2,14,1);g.rotateZ(PI/2);const bar=new THREE.Mesh(g,daylight(ctx,new THREE.MeshStandardMaterial({color:'#101215',roughness:.8,metalness:0})));bar.name='Kite_handle';bar.frustumCulled=false;bar.matrixAutoUpdate=false;bar.visible=false;ctx.scene.add(bar);const shade=castShadow(ctx,bar);
+  let carve=0,last=0;
   const st={knees:.9,lean:0,pull:0,deep:1,look:0,nose:0,to:null};let many=0,rest=[0,0,0];
   const near=(k,v,q,dt)=>st[k]+=(v-st[k])*(1-Math.exp(-dt*q));
   return{hide(){bar.visible=false},
     draw(r,dt,{inside=false,air=[0,0]}={}){const s=r.ski,[ex,ez]=r.hook(),dx=ex-r.X,dz=ez-r.Z,l=hypot(dx,dz)||1,to=[dx/l,0,dz/l],water=r.mode==='ready'||r.mode==='swim'||r.mode==='fall'&&r.y<.05,sea=ctx.m.sea.height(r.X,r.Z),chop=r.mode==='ride'||r.mode==='start'?clamp((ctx.m.sea.feel(r.X,r.Z,'jet')-sea)*.6,-.05,.05):0;
-      near('knees',r.mode==='start'||water?1:clamp(r.knees*.85+.10+(r.sq||0)*.6+(r.mode==='air'?.12+.25*r.grab:0)),r.sq?18:14,dt);near('lean',r.lean,12,dt);near('pull',r.hold?clamp(r.pull/14):0,8,dt);near('deep',water?1:r.mode==='start'?1-r.rise:0,water?3:9,dt);near('nose',r.mode==='air'&&r.vy>1?.22:0,8,dt);near('look',r.mode==='air'&&r.wy?clamp(-r.wy*.08,-.6,.6):0,6,dt);
+      near('knees',r.mode==='start'||water?1:clamp(r.knees*.85+.10+(r.sq||0)*.6+(r.mode==='air'?.12+.25*r.grab:0)),r.sq?18:14,dt);near('lean',r.lean,12,dt);near('pull',r.hold?clamp(r.pull/14):0,8,dt);near('deep',water?1:r.mode==='start'?1-r.rise:0,water?3:9,dt);near('nose',r.mode==='air'&&r.vy>1?.22:r.mode==='ride'?clamp(Math.atan(r.along||0),-.25,.25):0,8,dt);near('look',r.mode==='air'&&r.wy?clamp(-r.wy*.08,-.6,.6):0,6,dt);
       if(!st.to)st.to=to;st.to=unit(lerp3(st.to,to,1-Math.exp(-dt*10)||1));
       const pose=stance(j,BD,{h:r.h,side:r.side,lean:st.lean,knees:st.knees,to:st.to,pull:st.pull,deep:st.deep,rx:r.rx,axis:r.flip?.axis,ry:r.ry,air:r.mode==='air',grab:r.grab,limp:r.mode==='fall'?1:0,look:st.look,nose:st.nose}),y=r.y+sea+chop+(r.mode==='ride'?.085:0),at=[r.X-o3.X,y,r.Z-o3.Z];r.gap=pose.gap;
       for(const[k,R,a,b]of pose.bones){const p=mul(R,a);for(let i=0;i<3;i++)uB[k*3+i].set(R[0][i],R[1][i],R[2][i],b[i]-p[i])}
@@ -65,6 +66,8 @@ export function createTow(ctx,{hero,uB,plank,seg,drop,bead,burst}){const j=hero.
       const F0=[ex-o3.X,s.y+.36,ez-o3.Z];let H=pose.handle,h=add(at,H.p);if(!r.hold){const b=r.trail.list,i=max(0,b.length-1-Math.round((r.rope+1)/.5)),q=b[i]||{X:r.X,Z:r.Z,h:s.h},f=[sin(q.h),0,-cos(q.h)];h=[q.X-o3.X,sea+.03+.03*sin(ctx.time*9)*min(1,s.speed/4),q.Z-o3.Z];if(r.mode==='fall')h=lerp3(add(at,H.p),h,sst(0,.8,r.t));H={F:[[cos(q.h),0,sin(q.h)],UP,f]}}
       rest=h;place(bar,H.F,h);bar.visible=true;shade.ground=sea;const d=unit(sub(F0,h)),knot=add(h,d,HANDLE.yoke);for(const g of[1,-1])seg(add(h,H.F[0],g*(HANDLE.half-.01)),knot,3);const gap=len(sub(F0,knot)),sag=r.hold?clamp((r.rope+.1-r.far)*.9,.0,1.2)+.10*(1-st.pull):.25;let p=knot;for(let i=1;i<=9;i++){const t=i/9,q=lerp3(knot,F0,t);q[1]=max(sea+.02,q[1]-sag*4*t*(1-t));seg(p,q,3);p=q}
       if(!dt)return;
+      // an edge thrown hard over from one side to the other sends up more water
+      carve-=dt;const flick=abs(r.lean-last)/dt;last=r.lean;if(r.mode==='ride'&&r.speed>5&&flick>2.2&&carve<0){carve=.25;burst([r.X,0,r.Z],14,.55,[r.vx*.6,0,r.vz*.6])}
       // ---------- water off the board: a fan from the edge that digs in, a wash behind him while he is pulled up
       const w=(x,z,y0=.03)=>[r.X+sin(r.h)*z+cos(r.h)*x,W+y0,r.Z-cos(r.h)*z+sin(r.h)*x],R=[cos(r.h),sin(r.h)],v=r.speed;
       if(r.mode==='ride'&&v>3){many+=dt*v*(3+34*abs(r.lean)*(.3+.7*st.pull));while(many>1){many--;const g=sign(r.lean||random()-.5),k=.35+random()*(1+2.4*abs(r.lean)*(.4+st.pull)),p=w(g*.18,.45-random()*1.0);const vel=[r.vx*(.35+.3*random())+R[0]*g*k*1.7,.5+k*1.25,r.vz*(.35+.3*random())+R[1]*g*k*1.7];if(random()<.12)drop(p,vel,.10+random()*.22);else bead(p,vel)}}

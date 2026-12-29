@@ -1,4 +1,4 @@
-import {SITE,PROFILES,onSite,sample,onFlat,arriving,phase} from './reef.js';
+import {SITE,PROFILES,onSite,sample,onFlat,arriving} from './reef.js';
 // Shaviyani Atoll as a 3D world of our own, with Funadhoo and Farukolhu drawn in full. Places are the game's own metres (X east, Z south).
 // It knows nothing of kites: ../world.js puts the riders into it.
 import * as THREE from './lib/three.module.min.js';
@@ -7,7 +7,7 @@ import {createMirror} from './sky.js';
 import {createTrees} from './trees.js';
 import {createRocks} from './rocks.js';
 import {createSolids} from './solids.js';import {createWake} from './boats.js';import {createChop} from './chop.js';
-import {createClouds} from './clouds.js';
+import {createClouds} from './clouds.js';import {breaker,createSampler} from './breaker.js';
 import {createTown,slopeOf} from './town.js';
 import {openMap,ground,plants,stones,drops,LEVELS,CELL,N,EDGE} from './cells.js';
 
@@ -104,9 +104,16 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   const sea=()=>{const d=U.uSwellD.value;return{m:U.uSwellH.value,from:Math.atan2(-d.x,d.y),T:U.uPeriod.value,tide:U.uTide.value,clean:(U.uWdir.value.x*SITE.out[0]+U.uWdir.value.y*SITE.out[1])*Math.min(1,U.uWind.value/8)}};
   /** the surf reef's wave at a place just now (reef.js), for a surfer to ride */
   const surf=(X,Z)=>sample(PROFILES[reef],X,Z,U.uTime.value,sea());
-  const height=(X,Z,g=at(X,Z))=>{const q=onSite(X,Z);if(!q.w)return ocean(X,Z,g)+flat(X,Z,g);const r=surf(X,Z);return ocean(X,Z,g)*(1-q.w)+(U.uTide.value+r.y)*q.w};
-  // away from the surf reef: what got over the edge, on the reefs that face the same way (near Funadhoo)
-  const flat=(X,Z,g)=>{if(g.e<=50||g.e>=300||g.sd>-30||Math.hypot(X-SITE.X,Z-SITE.Z)>3000)return 0;const c=sea(),F=onFlat(g.e,{H0:arriving(c).H0,tide:c.tide,clean:c.clean});const u=phase(g.e,U.uTime.value,c.T);return F*1.3*((u<.5?Math.exp(-u*6.5):sst(.885,1,u))-.2)};
+  // the rolling waves on every other reef (breaker.js), and what of them runs on over the flat, as SEA draws them
+  const noise=createSampler(await numbers(cloudsB),512),out=(X,Z)=>{const d=34,e=(x,z)=>at(x,z).e,x=e(X-d,Z)-e(X+d,Z),z=e(X,Z-d)-e(X,Z+d),l=Math.max(Math.hypot(x,z)/510,.02);return[x/510/l,z/510/l]};
+  const roll=u=>u<.5?Math.exp(-u*6.5):sst(.885,1,u),wash=(X,Z,g,w)=>{const c=sea(),none={y:0,dx:0,dz:0};if(g.e<=-240||g.e>=320)return none;const[nx,nz]=out(X,Z),d=U.uSwellD.value,meet=-(d.x*nx+d.y*nz);
+    const b=breaker(noise,X-CX,Z-CZ,{e:g.e,open:g.open,meet,t:U.uTime.value,tide:c.tide,swell:c.m,T:c.T}),k=1-w;let y=b.y*k;
+    if(g.e>50&&g.e<300&&g.sd<-4){const clean=(U.uWdir.value.x*nx+U.uWdir.value.y*nz)*Math.min(1,U.uWind.value/8),F=onFlat(g.e,{H0:c.m*sst(-.45,.6,meet),tide:c.tide,clean});if(w<.5)y+=F*1.3*(roll(b.u)-.2)*sst(-4,-30,g.sd)}
+    return{y,dx:-nx*b.push*k,dz:-nz*b.push*k}};
+  // the water is carried sideways as well as up: look for the drop of water that is now over (X,Z)
+  const height=(X,Z,g=at(X,Z))=>{let x=X,z=Z,h=g,v;for(let i=0;i<3;i++){const q=onSite(x,z);v=wash(x,z,h,q.w);if(q.w){const r=surf(x,z),f=r.u<.5?Math.exp(-r.u*6.5):sst(.885,1,r.u),m=r.H*(mix(.5+.5*Math.cos(6.28318*r.u),f,r.steep))**3*r.steep*(.5+.9*PROFILES[reef].hollow)*q.w*sst(130,60,q.e);v.dx+=SITE.out[0]*-m;v.dz+=SITE.out[1]*-m}
+      if(i===2||Math.hypot(v.dx,v.dz)<.05)break;x+=(X-v.dx-x)*.7;z+=(Z-v.dz-z)*.7;h=at(x,z)}
+    const q=onSite(x,z);if(!q.w)return ocean(X,Z,g)+v.y;const r=surf(x,z),k=q.w*sst(-150,-60,q.e);return ocean(X,Z,g)*(1-k)+U.uTide.value*k+r.y+v.y};
   const ocean=(X,Z,g)=>{const o=(1-sst(-90,45,g.e))*mix(.45,1,g.open);if(o<.01)return U.uTide.value;const t=U.uTime.value,A=.021*U.uWind.value+.01,G=.64*mix(.08,1,g.open)*U.uSwellH.value/1.6*(1-sst(-190,-60,g.e)),px=X-CX,pz=Z-CZ;let mx=0,mz=0,y=0;
     for(let n=0;n<2;n++){const x=px-mx*o,z=pz-mz*o;mx=mz=y=0;for(const[wind,a,L,h]of WAVES){const d=(wind?U.uWdir:U.uSwellD).value,c=Math.cos(a),s=Math.sin(a),dx=c*d.x-s*d.y,dz=s*d.x+c*d.y,Lk=wind?L:L*U.uPeriod.value**2/144,k=6.2831853/Lk,p=(dx*x+dz*z)*k-Math.sqrt(9.81*k)*t+Lk,q=h*(wind?A:G);y+=Math.sin(p)*q;mx+=dx*Math.cos(p)*q*.85;mz+=dz*Math.cos(p)*q*.85}}return U.uTide.value+y*o};
   // the lagoon's short waves as SEA draws them near by

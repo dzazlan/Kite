@@ -2,7 +2,7 @@
 // What it is built on: 30 to 34 km/h for jumping the wake and 20 to 25 to begin with; a short rope behind a jet ski, where its wake still stands steep; a cut that starts early and gets harder all the way to the wake;
 // standing up tall at its top ("pop"), the handle at the hip; landing on the far side of the second wake; staying in a ball in the deep water start until the board planes.
 // X east, Z south, metres, seconds, radians. h: 0 north and clockwise, as everywhere in the game.
-import {createSki} from './ski.js';
+import {createSki} from './ski.js';import {probe,slopePush,createCrest} from './world/float.js';
 const {sin,cos,min,max,abs,hypot,exp,sign,atan2,sqrt,round,PI}=Math,TAU=PI*2,clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},wrap=a=>atan2(sin(a),cos(a));
 
 // ---- to be tuned
@@ -49,14 +49,14 @@ export function createDriver(s,free){let wait=0,want=s.h;const home=free.home||[
   return D}
 
 /**
- * sea: {at(X,Z): {sd,depth,calm?}, height(X,Z), hit(X,Y,Z)}, free(X,Z): water deep enough to be towed over. at: {X,Z,h}
+ * sea: {at(X,Z): {sd,depth,calm?}, height(X,Z), hit(X,Y,Z), feel?(X,Z): height with the short waves and wakes, for the ski's hull}, free(X,Z): water deep enough to be towed over. at: {X,Z,h}
  * in: x the board's stick to the right -1 to 1, y down 1 to up -1; knees 0 stretched to 1 bent.
  * mode: ready (in the water, rope tight), start (being pulled up), ride, air, fall, swim (the driver comes back)
  */
 export function createWakeboard(sea,free,{X,Z,h=0,bounds,easy=true,kmh=TOW.speed.first,side=1}={}){
-  const s=createSki(sea,{X:X+sin(h)*(TOW.rope+1.6),Z:Z-cos(h)*(TOW.rope+1.6),h,bounds}),trail=createTrail(),D=createDriver(s,free);
+  const s=createSki(sea.feel?{...sea,height:sea.feel}:sea,{X:X+sin(h)*(TOW.rope+1.6),Z:Z-cos(h)*(TOW.rope+1.6),h,bounds}),trail=createTrail(),D=createDriver(s,free);
   for(let i=100;i>0;i--)trail.add(s.X-sin(h)*i*.5,s.Z+cos(h)*i*.5,h);
-  const r={ski:s,trail,X,Z,y:-.42,vx:0,vz:0,vy:0,h,e:0,lean:0,side,mode:'ready',t:0,knees:.9,kv:0,load:0,pull:0,taut:true,rope:TOW.rope,rx:0,ry:0,wx:0,wy:0,speed:0,kmh,easy,q:0,d:TOW.rope,cross:0,air:0,top:0,rise:0,hold:true,pts:0,in:{x:0,y:0,knees:0},ev:[],armed:false,grab:0,why:''};let left=0,was=0,stood=9,slack=0,pickup='',lost=0,lastq=0,goal=0,told=0;
+  const r={ski:s,trail,X,Z,y:-.42,vx:0,vz:0,vy:0,h,e:0,lean:0,side,mode:'ready',t:0,knees:.9,kv:0,load:0,pull:0,taut:true,rope:TOW.rope,rx:0,ry:0,wx:0,wy:0,speed:0,kmh,easy,q:0,d:TOW.rope,cross:0,air:0,top:0,rise:0,hold:true,pts:0,in:{x:0,y:0,knees:0},ev:[],armed:false,grab:0,why:''};const swell={},crest=createCrest({from:1.2,keep:1.1,most:5.5});let under=null,left=0,was=0,stood=9,slack=0,pickup='',lost=0,lastq=0,goal=0,told=0;
   const say=(k,o={})=>r.ev.push({k,...o}),eye=()=>[s.X-sin(s.h)*1.62,s.Z+cos(s.h)*1.62],water=(X,Z)=>{const w=trail.find(X,Z,s);return{w,y:wakeAt(w.d,w.q,abs(s.u))}};r.water=(X,Z)=>water(X,Z).y;
   const fall=(why,v=0)=>{if(r.mode==='fall'||r.mode==='swim')return;r.mode='fall';r.cue=false;r.t=0;r.why=why;r.hold=false;r.load=0;r.grab=0;say('fall',{why,v:r.speed})};
   /** the rope between stern and hands: it only pulls, and gives a little */
@@ -94,6 +94,8 @@ export function createWakeboard(sea,free,{X,Z,h=0,bounds,easy=true,kmh=TOW.speed
       // out of the ball too soon: the board digs in and he goes over it. With help the driver sees it and he gets away with it for a while
       if(kn<.3&&v<4.3){r.early=(r.early||0)+dt;if(r.early>(r.easy?1.3:.35)){r.early=0;return fall('early')}if(told<1){told=1;say('stay')}}else r.early=max(0,(r.early||0)-dt);
       if(v>5.6&&r.rise>.9){r.mode='ride';r.t=0;told=0;say('up')}if(r.t>12)fall('early');return}
+    // ---------- the swell under him. r.y counts from the water: in the air it must not rise and fall with what passes below
+    if(r.mode==='ride'||r.mode==='air'){const w=probe(sea.height,r.X,r.Z,atan2(r.vx,-r.vz),1,.3,swell);r.along=w.along;r.sea=w.y;if(r.mode==='air'&&under!==null)r.y-=w.y-under;under=w.y}else{under=null;r.along=0;crest.reset()}
     // ---------- on the board: the edge turns it out of the way, and it runs where it points, the better the harder the edge is in
     const now=water(r.X,r.Z),way=now.w,v=hypot(r.vx,r.vz);r.d=way.d;r.speed=v;const W=now.y,c=crestAt(way.d);
     if(r.mode==='ride'){const x=clamp(I.x,-1,1);r.lean+=(x-r.lean)*min(1,dt*6.5);r.e=r.lean;const wideOut=r.lean*r.q>0?1-.92*sst(TOW.wide[0],TOW.wide[1],abs(r.q)/r.rope):1,want=s.h+r.lean*TOW.out*wideOut;   // far out the rope pulls straight to the side: there is no way further
@@ -111,7 +113,10 @@ export function createWakeboard(sea,free,{X,Z,h=0,bounds,easy=true,kmh=TOW.speed
       else if(run&&r.last<0&&at>=0&&at<.6){   // over the top without standing up: bent knees swallow it, stiff legs throw him a little
         const hop=u*.40*(1-r.knees)*firmAt(abs(s.u));if(hop>.9)off(hop,{pop:0,load:0,wake:true})}
       else if(tall&&stood>.02&&stood<.05&&!lip&&v>4&&r.t>.3)off(1.5+.8*r.load,{pop:0,load:r.load,wake:false,ollie:true});
-      r.last=at;if(r.mode==='ride'){r.y+=(wat-r.y)*min(1,dt*22)}
+      r.last=at;
+      // a swell's face holds him back or pushes him on, and a steep one throws him off its top
+      if(r.mode==='ride'){const k=1+slopePush(r.along,.55)*dt/max(v,1);r.vx*=k;r.vz*=k;const up=crest.step(dt,r.along,v);if(up&&r.t>.3)off(up,{pop:0,load:0,wake:false,wave:true})}
+      if(r.mode==='ride'){r.y+=(wat-r.y)*min(1,dt*22)}
       // no pull: without the rope's pull the board sinks; too slow and he is in the water
       slack=r.taut?0:slack+dt;if(slack>.9&&told<slack-1.6){told=slack;say('slack')}if(r.taut)told=0;if(v<3.1&&r.t>.8)return fall('slow');
       const g=sea.at(r.X,r.Z);if(g.depth<.35||g.sd>-1.5)return fall('shallow');if(sea.hit?.(r.X,.6,r.Z))return fall('hit')}
