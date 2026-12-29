@@ -7,6 +7,15 @@ The rider in the game is `world/data/rider.glb` (1.1 MB). It comes from Blender 
 
 Use Blender 4.2 or later.
 
+## The man in the game now
+
+`rider.glb` is made from a downloaded man ([Man Player](https://sketchfab.com/3d-models/man-player-4c7133dbb06e4136891d59231372d818) by RiverofCreative, CC BY 4.0, GLB download). Feet and harness come from a rider built by `build_rider.py` (section B):
+
+    python tools/blender/import_man.py -- man-player.glb mpfb-rider.glb out
+    cp out/rider.glb world/data/
+
+`mpfb-rider.glb` must be the script-built one, not the current file (it is in git at commit f912c79). Colours, tan and triangles stand at the top of `import_man.py`. Sections A to C describe the script-built rider.
+
 ## A. Change him by hand (start here)
 
 1. Open `rider.blend`. It has three objects: `Armature`, `Rider` (body, T-shirt, shorts, hair) and `Harness` (belt and spreader bar, hidden on the jet ski).
