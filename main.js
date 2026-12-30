@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='3.6';
+const VERSION='3.7';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {MONTHS,windDay,month,swellOf,seaOf,normalOf,pointOf,shelter,lagoonFor,conditions,LAGOONS,KNOT} from './wind.js';
@@ -16,6 +16,7 @@ import {Lesson,STEPS,relaunchHint,dragHint} from './lesson.js';
 import {createSki} from './ski.js';import {createWakeboard,basin,TOW} from './wakeboard.js';
 import {createDrone,eyeOf,MODES as FLIGHT,STICKS} from './drone.js';import {thumbOn} from './ui/thumb.js';
 import {findIslands,createFinds} from './islands.js';
+import {createSpotView,spotAsk} from './ui/droneview.js';
 import {createKiteAudio} from './sound.js';import {LINE_LENGTH} from './world/player/lines.js';
 import {KiteBarInput} from './ui/bar.js';
 import {Grips} from './ui/grips.js';
@@ -412,7 +413,9 @@ try{
     const tx=HOME.X-Math.sin(a)*90-eye.X,tz=HOME.Z+Math.cos(a)*300-eye.Z;eye.yaw=Math.atan2(tx,-tz);eye.pitch=-Math.atan2(eye.Y*.8,Math.hypot(tx,tz));eye.fov=scr.upright?70:52};
   const move=dt=>{if(G.tour!==null&&(fingers.size||keys.size))G.tour=null;if(G.tour!==null)return tour(dt);const v=clamp(eye.Y*1.2,12,900)*(on('ShiftLeft','ShiftRight')?4:1)*dt;fly((on('KeyD','ArrowRight')-on('KeyA','ArrowLeft'))*v,(on('KeyW','ArrowUp')-on('KeyS','ArrowDown'))*v);
     eye.Y=clamp(eye.Y+(on('KeyE')-on('KeyQ'))*v*.7,Math.max(0,world.at(eye.X,eye.Z).y)+1.7,6000)};
-  let last=performance.now(),n=0,even=1/60,owed=0;
+  let scout=null,last=performance.now(),n=0,even=1/60,owed=0;
+  // one spot from the wind tracker: the kite's own Drone camera, round one of the others
+  const scoutShot=dt=>{const m=scout.rider();G.cam=4;if(scout.fresh())G.fresh=true;if(!m)return;const q=k=>G.fresh?1:1-Math.exp(-dt*k);G.fly+=dt;G.up+=(m.y-G.up)*q(2);stand(m,lens(),kites.wind[0]+Math.PI*.12+G.fly*.04,68,.68,q)};   // the Drone angle, taken higher, to see the water round him
   // what the sound needs to know of him: how fast, how hard on the edge, how much pull, which foot leads
   const hear=(paused,dt=0)=>{if(G.quad)return sound.updateAudio(dt,0,0,0,{wind:Math.min(16,G.day.ms*.6+G.quad.speed*.5),paused,down:true,jet:true});const m=G.me||G.ski||G.tow,wind=kites.wind[1]||0;if(!m)return sound.updateAudio(dt,0,0,0,{wind,paused:true});if(G.tow)return sound.updateAudio(dt,m.speed,0,0,{wind,edge:m.mode==='ride'?.45+.5*Math.abs(m.lean):.4,turn:Math.abs(m.cross)*.03,height:m.mode==='air'?1:0,paused,down:m.mode==='ready'||m.mode==='swim'||m.mode==='fall',jet:true});if(G.ski)return sound.updateAudio(dt,m.speed,0,0,{wind,edge:.55+Math.min(.45,Math.abs(m.roll||0)*.8),height:m.air>.05?1:0,paused,jet:true});
     const air=m.mode==='air',down=m.mode==='walk'||m.mode==='sit'||m.mode==='wipe'||m.mode==='off',lies=!!(m.kd||m.released);sound.updateAudio(dt,m.speed||0,m.in?.pow??.6,m.ka||0,{wind,load:lies?0:m.E||0,height:air?m.y:0,edge:down?0:clamp(m.edg||0,0,1),turn:down||air?0:m.od||0,slide:down||air?0:m.skid||0,side:down?0:Math.sign(m.u)||m.side,down:lies,lift:m.kd?m.kdp||0:0,paused,
@@ -420,11 +423,11 @@ try{
   const frame=now=>{requestAnimationFrame(frame);if(world.half&&now-last<29)return;const real=(now-last)/1000;last=now;if(real<.5&&mode!=='wait')world.pace(real);
     // pictures come a little early or late; the game goes on in even steps and makes up for it slowly
     let dt;if(real>.12){dt=.05;owed=0}else{even+=(real-even)*.1;owed+=real-even;dt=clamp(even+owed*.15,0,.05);owed=clamp(owed-(dt-even),-.05,.05)}
-    if(DEV&&mode==='ride')dt=DEV.time(dt);if(mode==='ride'){if(dt)step(dt)}else if(mode==='fly')move(dt);
+    if(DEV&&mode==='ride')dt=DEV.time(dt);if(mode==='ride'){if(dt)step(dt)}else if(mode==='fly')move(dt);else if(mode==='scout')scoutShot(dt);
     if(G.pop>0&&(G.pop-=dt)<=0)$('pop').hidden=true;if(G.toast>0&&(G.toast-=dt)<=0)$('toast').classList.remove('visible');
     // first everybody moves, then the camera goes to where they are now. The other way round it hangs a step behind, and with uneven steps the bar shakes before his eyes
     const go=mode==='pause'||mode==='wait'?0:dt;eyes();world.setTide(tideNow());world.step(go);if(mode==='menu')watch(dt);else{dark(0);if(mode==='ride'){camera(dt);lens().shift(eye)}}
-    world.buoys.step(world.time,G.course?.next??0);world.look(DEV?DEV.eye(eye):eye);world.render(go);DEV?.after();if(mode==='ride')reach();if(mode==='ride'&&!(n++%(world.half?1:2)))G.quad?maps.mini(mini,{...where(),up:eye.yaw},[G.quad.home],0,[G.day.from+Math.PI,G.day.ms]):G.ski?maps.mini(mini,{...where(),up:eye.yaw},G.next?[G.next]:[],0,kites.wind):G.tow?maps.mini(mini,{...where(),up:eye.yaw},[],0,kites.wind):maps.mini(mini,where(),G.course?.buoys,G.course?.next,kites.wind,kiteNow(G.me),G.trail,G.day?.from??null);
+    world.buoys.step(world.time,G.course?.next??0);world.look(DEV?DEV.eye(eye):eye);world.render(go);DEV?.after();scout?.draw(go);if(mode==='ride')reach();if(mode==='ride'&&!(n++%(world.half?1:2)))G.quad?maps.mini(mini,{...where(),up:eye.yaw},[G.quad.home],0,[G.day.from+Math.PI,G.day.ms]):G.ski?maps.mini(mini,{...where(),up:eye.yaw},G.next?[G.next]:[],0,kites.wind):G.tow?maps.mini(mini,{...where(),up:eye.yaw},[],0,kites.wind):maps.mini(mini,where(),G.course?.buoys,G.course?.next,kites.wind,kiteNow(G.me),G.trail,G.day?.from??null);
     hear(mode!=='ride',dt);if((G.ski||G.tow)&&mode!=='ride')sound.engine(0,false);if(G.quad&&mode!=='ride')sound.props(0,false)};
   globalThis.KITE={explore,takeOff,flightMode,thumbs,finds,world,eye,G,go,bar,grips,ride,panel,frame,menu,charts,settings:S};DEV=dev?.start(globalThis.KITE);
   createAddHome({card:$('addCard'),panel:$('addPanel'),row:$('addRow'),open:from=>panel('addPanel',from?[from]:[]),store});
@@ -432,4 +435,8 @@ try{
   // the first pictures and the riders come behind the loading screen
   LOADING.say('Pumping up the kites');for(let i=0;i<40&&!kites.riders.length;i++){LOADING.set(.9+i*.0025);await new Promise(r=>setTimeout(r,100))}
   LOADING.done();
+  // asked for by the wind tracker: its wind and place are for this visit only, not saved
+  const ask=spotAsk(location.search);
+  if(ask){$('tap').click();Object.assign(S,{month:ask.month,hour:ask.hour,from:ask.from,knots:ask.knots,gusts:1,swell:ask.swell,swellFrom:ask.swellFrom,period:ask.period});
+    scout=createSpotView(ask,{world,stage:$('stage'),lens:()=>lenses[4]});world.setSun(ask.hour);pick();mode='scout';G.fresh=true;$('hud').hidden=true}
 }catch(e){console.error(e);LOADING.fail('The world could not be started on this device: '+e.message)}

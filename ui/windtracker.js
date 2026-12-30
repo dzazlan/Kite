@@ -68,7 +68,10 @@ function rider(l,part,q){const[sx,sz]=stepOf(l.deg),[wx,wz]=stepOf(q.from+180),m
   mg.lineWidth=.9;mg.strokeStyle='#ffffffd0';mg.beginPath();mg.moveTo(kx-10,ky+3);mg.lineTo(cx+ux*4,cy+4);mg.lineTo(kx+10,ky+3);mg.stroke();
   mg.fillStyle='#38c3d6';mg.strokeStyle='#04202c';mg.lineWidth=1.5;mg.beginPath();mg.moveTo(kx-13,ky+4);mg.quadraticCurveTo(kx,ky-15,kx+13,ky+4);mg.quadraticCurveTo(kx,ky-6,kx-13,ky+4);mg.fill();mg.stroke()}
 /** the legs and the downwind warning for the pin, in the wind of the hour shown */
-function plan(){const q=hours?.[at],l=$('routes');l.replaceChildren();legs=[];down=null;const s=$('shore');s.textContent='';s.dataset.level='';
+function flyLink(){const q=hours?.[at],a=$('fly');a.hidden=!q||!water||view==='atoll'||water(place.X,place.Z)!==2;if(a.hidden)return;
+  const u=new URLSearchParams({spot:`${round(place.X)},${round(place.Z)}`,from:round(q.from),knots:round(q.knots),hour:hourOf(q.t),month:new Date((q.t+18000)*1000).getUTCMonth(),gust:round(q.gust),code:q.code,at:when(q.t)});
+  if(q.swell)for(const[k,v]of[['swell',q.swell.m.toFixed(1)],['swellFrom',round(q.swell.from)],['period',round(q.swell.T)]])u.set(k,v);a.href='./?'+u}
+function plan(){flyLink();const q=hours?.[at],l=$('routes');l.replaceChildren();legs=[];down=null;const s=$('shore');s.textContent='';s.dataset.level='';
   if(!q||!water||view==='atoll')return;const p=water(place.X,place.Z);
   if(p!==2){s.textContent=p===3?'The pin is outside the reef, in open ocean. Tap inside the lagoon.':'Tap on deeper lagoon water to see routes.';s.dataset.level='warn';return}
   down=drift(water,place.X,place.Z,q.from);legs=routes(water,place.X,place.Z,q.from);
@@ -123,4 +126,6 @@ $('again').onclick=()=>{fetchGrid(true);fetchPlace(true)};
 $('ride').onclick=()=>{const q=hours?.[at];if(!q)return;let S={};try{S=JSON.parse(localStorage.getItem('kite.settings'))||{}}catch{}
   Object.assign(S,{month:new Date((q.t+18000)*1000).getUTCMonth(),from:round(q.from),knots:round(clamp(q.knots,11,30)),swell:q.swell?+clamp(q.swell.m,.3,3).toFixed(1):null,swellFrom:q.swell?round(q.swell.from):null,period:q.swell?round(q.swell.T):null,hour:hourOf(q.t),gusts:q.gust-q.knots>2?1:0,spot:place.spot},place.own&&{own:place.own});
   try{localStorage.setItem('kite.settings',JSON.stringify(S))}catch{}location.href='./'};
-addEventListener('resize',size);size();requestAnimationFrame(frame);open('funadhoo');
+addEventListener('resize',size);size();requestAnimationFrame(frame);
+// back from the drone view: the same spot
+{const p=(new URLSearchParams(location.search).get('pin')||'').split(',').map(Number),ok=p.length===2&&p.every(Number.isFinite);open(ok&&p[1]<-219300?'faru':'funadhoo');if(ok){pin(...p,{spot:'own',own:{X:p[0],Z:p[1]}});fetchPlace()}}

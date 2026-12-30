@@ -125,4 +125,6 @@ select{font-family:inherit}
 .reef-bar button{min-height:46px;border-radius:14px;color:#fff;font:600 14px/1.2 inherit;text-transform:none}
 #reefSki{grid-column:1/-1}
 @media (orientation:landscape){.reef-bar{grid-template-columns:repeat(4,1fr)}}
-.nav .windlink{color:var(--m-teal)!important}@container stage (max-width:620px){.nav .windlink{grid-column:1/-1;text-align:center}}
+#menu .nav .windlink{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:58px;padding:6px 12px;border:1.5px solid var(--m-teal);background:linear-gradient(95deg,#38c3d64d,#3ee6a626);box-shadow:0 0 16px #3ee6a640;text-align:left}
+.windlink svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--m-teal);stroke-width:2;stroke-linecap:round}.windlink span{flex:1;min-width:0}.windlink b{display:block;font-size:16px}.windlink small{display:block;text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;opacity:.85}
+.windlink i{font-style:normal;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:20px;background:var(--m-teal);color:#04303a;white-space:nowrap}

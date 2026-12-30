@@ -24,3 +24,4 @@ h2{margin:4px 0 -4px;font-size:15px;text-transform:uppercase}
 #best{list-style:none;margin:0;padding:0;display:grid;gap:6px}#best button{width:100%;display:flex;justify-content:space-between;gap:10px;align-items:center;border-radius:12px;padding:0 14px;font-weight:650}#best button:disabled{opacity:.55;cursor:default}
 #ride{border:0;border-radius:30px;min-height:52px;background:linear-gradient(95deg,#38c3d6,#3ee6a6 65%);color:#04303a;font-weight:800;text-transform:uppercase}#ride:disabled{opacity:.4}
 .credit{margin:0;font-size:11.5px;line-height:1.4;color:#c3dee0;text-align:center}
+#fly{display:flex;align-items:center;justify-content:center;margin:10px 12px 0;min-height:52px;border-radius:30px;background:linear-gradient(95deg,#38c3d6,#3ee6a6 65%);color:#04303a;font-weight:800;text-transform:uppercase;text-decoration:none}#fly[hidden]{display:none}
