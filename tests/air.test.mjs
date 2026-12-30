@@ -3,8 +3,8 @@ import test from 'node:test';import assert from 'node:assert/strict';import {lag
 const T=Math.PI*2,turns=(L,k)=>L.has('land')?.tricks.join()||(L.has('wipe')?'crash '+L.has('wipe').why:'')+(k||'');
 /** jumps high with the real bar; push(seconds in the air, rider) gives what the hands do */
 const up=async(push,h=1.2)=>{const L=await lagoon({kn:20});L.r.in.real=true;return L.jump(h,t=>Object.assign(L.r.in,{roll:0,spin:0},push(t,L.r)||{}))};
-test('pushed and let go in good time he comes round once and stands',async()=>{const L=await up(t=>t>.2&&t<.9?{roll:-1}:0);assert.equal(turns(L),'Back flip');const F=await up(t=>t>.2&&t<.9?{roll:1}:0);assert.equal(turns(F),'Front flip')});
-test('held longer he goes round twice, without a second push',async()=>{const L=await up(t=>t>.1&&t<1.9?{roll:-1}:0);assert.equal(turns(L),'2× Back flip')});
+test('pushed and let go in good time he comes round once and stands',async()=>{const L=await up(t=>t>.2&&t<.9?{roll:-1}:0);assert.equal(turns(L),'Back roll');const F=await up(t=>t>.2&&t<.9?{roll:1}:0);assert.equal(turns(F),'Front roll')});
+test('held longer he goes round twice, without a second push',async()=>{const L=await up(t=>t>.1&&t<1.9?{roll:-1}:0);assert.equal(turns(L),'2× Back roll')});
 test('only tipped a little he comes back upright and it is no trick',async()=>{const L=await up(t=>t>.2&&t<.42?{roll:-1}:0);assert.ok(L.has('land')&&!L.has('land').tricks.length,turns(L))});
 test('still going round when the water comes, he crashes',async()=>{const L=await up((t,r)=>{const T0=Math.max(0,(r.vy+Math.sqrt(r.vy*r.vy+2*r.g*r.y))/r.g);return{roll:t>.2&&(T0>.8||T0<.8&&r.rx<0)&&(T0<.8||Math.abs(r.rx%T)<4)&&t>1?-1:0}});assert.ok(L.has('wipe')||L.has('land')?.rough,turns(L))});
 test('sideways he spins to the side of the push',async()=>{const R=await up(t=>t>.2&&t<.9?{spin:1}:0),l=[];const Q=await up((t,r)=>{l.push(r.ry);return t>.2&&t<.9?{spin:-1}:0});assert.equal(turns(R),'Spin');assert.equal(turns(Q),'Spin');assert.ok(Math.max(...l)>3)});

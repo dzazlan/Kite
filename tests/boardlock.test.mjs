@@ -1,0 +1,17 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {BoardLock} from '../ui/boardlock.js';
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} ${b}`);
+const locked=()=>{const L=new BoardLock();L.down();L.move(0,1.7);L.up();return L};
+test('pushed to the rim and let go, it springs back',()=>{const L=new BoardLock();L.down();L.move(0,1);assert.ok(!L.armed);L.up();assert.ok(!L.locked);near(L.y,0)});
+test('pulled past the rim and let go, it stays, no further than full',()=>{const L=locked();assert.ok(L.locked);near(L.x,0);near(L.y,1)});
+test('a tap lets it go',()=>{const L=locked();L.down();near(L.y,1);L.up();assert.ok(!L.locked);near(L.y,0)});
+test('a touch takes over from where it was, and a new position stays',()=>{const L=locked();L.down();L.move(.5,-.2);near(L.y,.8);L.up();assert.ok(L.locked);near(L.x,.5);near(L.y,.8)});
+test('brought back to the middle it is let go',()=>{const L=locked();L.down();L.move(0,-.9);L.up();assert.ok(!L.locked);near(L.y,0)});
+test('a finger the phone takes away neither locks nor unlocks',()=>{const L=new BoardLock();L.down();L.move(0,1.7);L.cancel();assert.ok(!L.locked);near(L.y,0);const M=locked();M.down();M.move(.4,0);M.cancel();assert.ok(M.locked);near(M.y,1);near(M.x,0)});
+test('turned round, the lock keeps pointing up the wind',()=>{const L=new BoardLock();L.down();L.move(1.2,1.2);L.up();const x=L.x;L.mirror();near(L.x,-x)});
+test('bar let out, stopped, crashed, ashore or landed: the lock goes; riding and flying keep it',()=>{const ride={mode:'ride',in:{pow:.6}};
+  const keep=(steps)=>{const L=locked();for(const m of steps)L.watch(m,.1);return L.locked};
+  assert.ok(keep([ride,ride,{mode:'air',in:{pow:1}}]));assert.ok(!keep([ride,{mode:'air',in:{pow:1}},ride]),'landed');
+  for(const mode of['sit','wipe','walk'])assert.ok(!keep([ride,{mode,in:{pow:.6}}]),mode);
+  assert.ok(!keep([{...ride,released:true}]));assert.ok(!keep([{...ride,kd:1}]));
+  assert.ok(keep(Array(3).fill({mode:'ride',in:{pow:0}})),'bar out for a moment, as before a jump');assert.ok(!keep(Array(12).fill({mode:'ride',in:{pow:0}})))});
