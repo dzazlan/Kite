@@ -34,9 +34,13 @@ export function windDay(m,strength='good',rnd=Math.random){const q=month(m),at=p
   const knots=q.mean+10.5+(strength==='light'?-1.8:strength==='strong'?6:0)+(rnd()-.5)*1.5;
   // gust: the steady north-east trade against squally westerlies, as the sky's own seasons have it
   return{from:wrap(at(p)+(rnd()-.5)*24*Math.PI/180),knots,ms:knots*KNOT,gust:m<2||m===11?.24:m>3&&m<10?.36:.3,season:m<2||m===11?'North-east monsoon':m<4||m===10?'Between the monsoons':'South-west monsoon'}}
-/** What is left of the wind behind land: 1 in the open, less within some 300 m downwind of trees. at(X,Z) gives sd (above 0: land) and veg. */
+/** What is left of the wind behind land: 1 in the open, less within some 300 m downwind of trees. Bare sand is flat and takes none, and the thicker and wider the trees the more they take.
+ *  at(X,Z) gives sd (above 0: land) and veg (0 bare, about .3 a few trees, 1 and more a wood). */
 export function shelter(at,X,Z,from){const dx=Math.sin(from),dz=-Math.cos(from);let cut=0;
-  for(const d of[12,30,55,85,120,165,220,290]){const g=at(X+dx*d,Z+dz*d);if(!(g.sd>2))continue;const h=g.veg>.3?12:4,k=.62*Math.exp(-d/(h*13));cut=Math.max(cut,k)}
+  for(const d of[12,30,55,85,120,165,220,290]){let thick=0,tall=0;
+    // across the wind as well: one tree straight upwind is not a wood
+    for(const side of[-18,0,18]){const g=at(X+dx*d-dz*side,Z+dz*d+dx*side);if(!(g.sd>2))continue;const t=Math.min(1,Math.max(0,(g.veg-.08)/.92));thick+=t/3;tall=Math.max(tall,t)}
+    if(thick)cut=Math.max(cut,.62*thick*Math.exp(-d/((5+7*tall)*13)))}
   return 1-cut*.8}   // the kite flies above the trees and keeps some of its wind
 /** Where to start for a wind: open water upwind and to both sides, and an island 120 to 250 m downwind. All round Funadhoo. */
 export const LAGOONS={E:{X:-26330,Z:-218000},W:{X:-26550,Z:-219650},N:{X:-26650,Z:-218850}};
