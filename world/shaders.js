@@ -184,13 +184,17 @@ float travel(float e){float x=clamp(e+80.,0.,80.),y=clamp(e,0.,80.);return min(e
 // Outside, the swell turns until its crests lie along the reef, slows down, grows steep and breaks. ex: how squarely this side meets the swell.
 // Low tide: breaks further out, steeper, thicker foam, nothing gets through. High tide: softer, further in, and a little of it runs on over the flat.
 // u: 0 at the crest, growing behind it, near 1 on the face ahead. H: how high. sh: 0 a round swell, 1 a breaking wave
+// an island stands between: the sea's waves end on its outer shore. Looked for on the way out to the reef's edge; 1 where the way is open water
+float gLee=1.;
+float wayOut(vec2 p,vec2 n,float e){if(e<30.)return 1.;float o=1.,L=min(e+20.,320.);for(int i=0;i<10;i++){o*=1.-smoothstep(-4.,5.,rawShape(p+n*(L*(float(i)+.5)/10.)).y);if(o<.02)return 0.;}return o;}
 void breaker(vec2 p,float e0,vec2 n,out float along,out float hard,out float u,out float H,out float sh){
   float t=high01(),e=e0-(t-.5)*36.,meet=dot(-uSwellD,n),ex=smoothstep(-.45,.60,meet)*mix(.16,1.,oceanSide(p));
   along=textureLod(tClouds,p/1700.,3.5).r*2.6+textureLod(tClouds,p/420.,4.2).g*.35;
   float part=smoothstep(.22,.70,textureLod(tClouds,p/760.+uTime*.0016,3.).r),big=uSwellH/1.6;
   hard=ex*sets(p)*(.50+.75*part)*mix(.45,1.,min(big,1.))*sqrt(max(big,.2))*mix(1.20,.80,t);u=fract((uTime-travel(e0))/uPeriod+along*2.);
   sh=smoothstep(-55.,8.,e);float pass=mix(.05,.24,t)*exp(-max(e-80.,0.)/mix(60.,190.,t));
-  H=min(hard,1.5)*1.55*(e<80.?mix(smoothstep(-190.,8.,e)*.98,mix(.15,.28,t),smoothstep(14.,80.,e)):pass/mix(.05,.24,t)*mix(.15,.28,t));}
+  H=min(hard,1.5)*1.55*(e<80.?mix(smoothstep(-190.,8.,e)*.98,mix(.15,.28,t),smoothstep(14.,80.,e)):pass/mix(.05,.24,t)*mix(.15,.28,t));
+  gLee=H>.001?wayOut(p,n,e0):1.;H*=gLee;hard*=gLee;}
 float roll(float u){return u<.5?exp(-u*6.5):smoothstep(.885,1.,u);}
 float face(float u,float sh){return mix(.5+.5*cos(6.28318*u),roll(u),sh);}
 float rollSlope(float u){float t=clamp((u-.885)/.115,0.,1.);return (u<.5?6.5*exp(-u*6.5):-6.*t*(1.-t)/.115);}   // against e
@@ -219,7 +223,7 @@ void main(){float r=position.x,an=uYaw+position.y*uFan.x;vec2 p=vec2(sin(an),-co
   float uOld=u;if(e>-195.&&H>.01){float h=face(u,sh);y+=H*(h-mix(.5,.22,sh));at+=g*H*h*h*1.15*sh;}
   if(q.z>0.){vec3 r=reefSea(max(0.,reefDepth(q.x-ledge(q.y))+uTide));float ru=reefU(q.x,q.y),k=q.z*smoothstep(16.,5.,cell)*smoothstep(130.,60.,q.x),h=mix(.5+.5*cos(6.28318*ru),ru<.5?exp(-ru*6.5):smoothstep(.885,1.,ru),r.z);y+=reefTall(ru,r.x,r.z)*k;at-=uReefAt.zw*r.x*h*h*h*r.z*(.5+.9*uReefS.y)*k;}
   if(e>50.&&e<300.&&S.y<-4.){float gap=uReefS.y>0.?0.:q.z,mt=mix(dot(-uSwellD,-g),dot(-uSwellD,uReefAt.zw),q.z),F_=onFlat(mix(e,q.x,q.z),mt,gap,mix(dot(uWdir,-g),dot(uWdir,uReefAt.zw),q.z)*sat(uWind/8.));
-    y+=F_*1.3*bore(q.z>.5?reefU(q.x,q.y):uOld)*smoothstep(16.,5.,cell)*smoothstep(-4.,-30.,S.y);}
+    y+=F_*gLee*1.3*bore(q.z>.5?reefU(q.x,q.y):uOld)*smoothstep(16.,5.,cell)*smoothstep(-4.,-30.,S.y);}
   vec2 w=(p-uWakeBox.xy)*uWakeBox.z;vec4 wk=uWakeBox.z>0.&&w.x>.01&&w.y>.01&&w.x<.99&&w.y<.99?texture(tWake,w):vec4(0.);
   // the lagoon's own short waves, near by. A board that planes presses them flat
   float n=(1.-sat(wk.a))*smoothstep(1.7,.5,cell)*(1.-S.w)*smoothstep(.10,.9,-S.x);if(n>0.){float a=atan(uWdir.y,uWdir.x);vec2 q=turn(p,-a);y+=n*(.001+.0072*uWind)*((textureLod(tWaves,(q-vec2(uTime*1.75,0.))/13.7,2.).b-.5)*1.5+(textureLod(tWaves,(turn(p,-a+.5)-vec2(uTime*2.6,0.))/41.,2.).b-.5)*2.4);}
@@ -271,7 +275,7 @@ void main(){
   if(reefy){vec2 n=reefOut(p);breaker(p,e,n,along,hard,u,H,sh);H*=smoothstep(130.,60.,e);crumb=smoothstep(.15,.9,dot(uWdir,-n))*sat(uWind/9.);if(H>.01)s+=-n*H*mix(3.14159*sin(6.28318*u),rollSlope(u),sh)*slow(e)/TB*(1.-far)*.85*(1.-rq.z);
     if(crumb>.01){vec2 q=texture(tWaves,p/9.+uDrift*.02).rg*2.-1.;s+=q*crumb*H*.16*smoothstep(-60.,0.,e);}}
   float surf=0.,lip_=0.,col_run=0.;
-  if(e>50.&&e<300.&&S.y<-4.){vec2 n=mix(reefOut(p),uReefAt.zw,rq.z);float gap=uReefS.y>0.?0.:rq.z,cl=dot(uWdir,n)*sat(uWind/8.),F_=onFlat(mix(e,rq.x,rq.z),dot(-uSwellD,n),gap,cl)*smoothstep(-4.,-30.,S.y);
+  if(e>50.&&e<300.&&S.y<-4.){vec2 n=mix(reefOut(p),uReefAt.zw,rq.z);float gap=uReefS.y>0.?0.:rq.z,cl=dot(uWdir,n)*sat(uWind/8.),F_=onFlat(mix(e,rq.x,rq.z),dot(-uSwellD,n),gap,cl)*smoothstep(-4.,-30.,S.y)*gLee;
     if(F_>.02){float uo=fract((uTime-travel(e))/uPeriod+along*2.),ub=rq.z>.5?reefU(rq.x,rq.y):uo,du=.5/(${SITE.speed}.*uPeriod);
       s+=-n*clamp(F_*1.3*(bore(fract(ub-du))-bore(fract(ub+du))),-.5,.5)*(1.-far);
       float lc_=texture(tClouds,p/11.+uDrift*.001).b*.6+texture(tClouds,p/3.7).g*.55;

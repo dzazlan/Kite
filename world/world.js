@@ -112,9 +112,11 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   const surf=(X,Z)=>sample(PROFILES[reef],X,Z,U.uTime.value,sea());
   // the rolling waves on every other reef (breaker.js), and what of them runs on over the flat, as SEA draws them
   const noise=createSampler(await numbers(cloudsB),512),out=(X,Z)=>{const d=34,e=(x,z)=>at(x,z).e,x=e(X-d,Z)-e(X+d,Z),z=e(X,Z-d)-e(X,Z+d),l=Math.max(Math.hypot(x,z)/510,.02);return[x/510/l,z/510/l]};
+  // land between a place and the open sea, as wayOut() in shaders.js looks for it
+  const wayOut=(X,Z,nx,nz,e)=>{let o=1;if(e<30)return o;const L=Math.min(e+20,320);for(let i=0;i<10&&o>.02;i++){const d=L*(i+.5)/10;o*=1-sst(-4,5,at(X+nx*d,Z+nz*d).sd)}return o};
   const roll=u=>u<.5?Math.exp(-u*6.5):sst(.885,1,u),wash=(X,Z,g,w)=>{const c=sea(),none={y:0,dx:0,dz:0};if(g.e<=-240||g.e>=320)return none;const[nx,nz]=out(X,Z),d=U.uSwellD.value,meet=-(d.x*nx+d.y*nz);
-    const b=breaker(noise,X-CX,Z-CZ,{e:g.e,open:g.open,meet,t:U.uTime.value,tide:c.tide,swell:c.m,T:c.T}),k=1-w;let y=b.y*k;
-    if(g.e>50&&g.e<300&&g.sd<-4){const clean=(U.uWdir.value.x*nx+U.uWdir.value.y*nz)*Math.min(1,U.uWind.value/8),F=onFlat(g.e,{H0:c.m*sst(-.45,.6,meet),tide:c.tide,clean});if(w<.5)y+=F*1.3*(roll(b.u)-.2)*sst(-4,-30,g.sd)}
+    const b=breaker(noise,X-CX,Z-CZ,{e:g.e,open:g.open,meet,t:U.uTime.value,tide:c.tide,swell:c.m,T:c.T}),lee=wayOut(X,Z,nx,nz,g.e),k=(1-w)*lee;let y=b.y*k;
+    if(g.e>50&&g.e<300&&g.sd<-4){const clean=(U.uWdir.value.x*nx+U.uWdir.value.y*nz)*Math.min(1,U.uWind.value/8),F=onFlat(g.e,{H0:c.m*sst(-.45,.6,meet),tide:c.tide,clean});if(w<.5)y+=F*lee*1.3*(roll(b.u)-.2)*sst(-4,-30,g.sd)}
     return{y,dx:-nx*b.push*k,dz:-nz*b.push*k}};
   // the water is carried sideways as well as up: look for the drop of water that is now over (X,Z)
   const height=(X,Z,g=at(X,Z))=>{let x=X,z=Z,h=g,v;for(let i=0;i<3;i++){const q=onSite(x,z);v=wash(x,z,h,q.w);if(q.w){const r=surf(x,z),f=r.u<.5?Math.exp(-r.u*6.5):sst(.885,1,r.u),m=r.H*(mix(.5+.5*Math.cos(6.28318*r.u),f,r.steep))**3*r.steep*(.5+.9*PROFILES[reef].hollow)*q.w*sst(130,60,q.e);v.dx+=SITE.out[0]*-m;v.dz+=SITE.out[1]*-m}
