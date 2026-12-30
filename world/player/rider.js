@@ -10,11 +10,11 @@ import {daylight,castShadow} from './light.js';
 // ---- to be tuned
 export const RIDER={
   file:'rider.glb',      // in world/data; a file of your own with the same bone names works as well
-  roughness:1.0,         // times the roughness baked in Blender: T-shirt .82, shorts .72, skin .56, spreader bar .28
+  roughness:.78,         // times the roughness baked in Blender: T-shirt .82, shorts .72, skin .56, spreader bar .28
   folds:1.15,            // how strongly the folds of the cloth show (0 none)
   hollows:.9,            // how dark it is under the arms and in folds
   sky:1.0,               // light from the sky on him
-  flutter:1.45,          // how much shirt and shorts move in the wind (0 stiff). Where the cloth is loose is told by the attribute _CLOTH from Blender
+  flutter:.85,          // how much shirt and shorts move in the wind (0 stiff). Where the cloth is loose is told by the attribute _CLOTH from Blender
   tint:'#ffffff',        // times all his colours; the colours themselves stand at the top of tools/blender/build_rider.py
 };
 /** the 17 bones the stance is made of, in the order of uB */
@@ -55,10 +55,14 @@ export async function createRider(ctx,{uB}){
   {const g=body.geometry,P=g.attributes.position,J=g.attributes.skinIndex,W=g.attributes.skinWeight,head=index('Head'),neck=index('Neck');
     for(let i=0;i<P.count;i++){if(P.getY(i)<joints.head[1]+.04)continue;let h=0;for(let k=0;k<4;k++){const b=J.getComponent(i,k);if(b===head||b===neck)h+=W.getComponent(i,k)}
       if(h<.5){J.setXYZW(i,head,0,0,0);W.setXYZW(i,1,0,0,0)}}J.needsUpdate=W.needsUpdate=true}
+  // an athlete's build: waist, chest and hips drawn in towards the spine; arms, head and legs keep their size
+  for(const o of[body,harness])if(o){const g=o.geometry,P=g.attributes.position,J=g.attributes.skinIndex,W=g.attributes.skinWeight,part=new Map([['Hips',.9],['Spine_01',1],['Spine_02',1],['Spine_03',.7],['Chest',.35],['UpperLeg_L',.3],['UpperLeg_R',.3]].map(([n,k])=>[bones.findIndex(b=>b.name===n),k]));
+    for(let i=0;i<P.count;i++){let w=0;for(let k=0;k<4;k++)w+=(part.get(J.getComponent(i,k))||0)*W.getComponent(i,k);const leg=P.getY(i)<joints.pelvis[1]-.1,cx=leg?Math.sign(P.getX(i))*Math.abs(joints.thL[0]):joints.pelvis[0],cz=joints.spine[2];
+      P.setX(i,cx+(P.getX(i)-cx)*(1-.12*w));P.setZ(i,cz+(P.getZ(i)-cz)*(1-.10*w))}P.needsUpdate=true}
   // ---- the look
   const own={uInside:{value:0},uBlow:{value:new THREE.Vector4(0,0,1,0)},uFlap:{value:0}},m=daylight(ctx,body.material,{uniforms:own,vhead:'uniform float uInside;varying float vHide;'+CLOTH.head,vnormal:CLOTH.normal,vmove:'transformed+=clothMove;',
     // seen through his own eyes, his head is not in the way
-    vmain:`vHide=0.;if(uInside>.5)for(int i=0;i<4;i++){float k=skinIndex[i];if(abs(k-${index('Head')}.)<.5||abs(k-${index('Neck')}.)<.5)vHide+=skinWeight[i];}`,fhead:'varying float vHide;'+CLOTH.fhead,fnormal:CLOTH.fnormal,fcolor:'if(vHide>.55)discard;if(!gl_FrontFacing)diffuseColor.rgb*=.35;'});
+    vmain:`vHide=0.;if(uInside>.5)for(int i=0;i<4;i++){float k=skinIndex[i];if(abs(k-${index('Head')}.)<.5||abs(k-${index('Neck')}.)<.5)vHide+=skinWeight[i];}`,fhead:'varying float vHide;'+CLOTH.fhead,fnormal:CLOTH.fnormal,fcolor:'if(vHide>.55)discard;if(!gl_FrontFacing)diffuseColor.rgb*=.35;',fglow:'{float rim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);totalEmissiveRadiance+=mix(uHor,uZen,.45)*rim*.08;}'});
   m.roughness*=RIDER.roughness;m.normalScale.setScalar(RIDER.folds);m.aoMapIntensity=RIDER.hollows;m.color.set(RIDER.tint);m.userData.sky=RIDER.sky;m.side=THREE.DoubleSide;for(const t of[m.map,m.normalMap,m.roughnessMap])if(t)t.anisotropy=8;if(harness)harness.material=m;
 
   // ---- the bones: whatever draws first asks for them, once a picture

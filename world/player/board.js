@@ -11,7 +11,7 @@ export const BOARD={
   rocker:.050,               // how much higher the tips are than the middle
   corners:.34,               // how much narrower the very end is: 0 a rectangle, 1 a point
   orange:'#f25c19',navy:'#131c2b',white:'#ffffff',under:'#f4f8fb',underBlue:'#c5e1f0',
-  roughness:{deck:.42,pads:.86,straps:.80,fins:.30,screws:.30},
+  roughness:{deck:.24,pads:.86,straps:.80,fins:.30,screws:.30},
 };
 const {abs,min,max,sin,cos,PI,sign,hypot}=Math,L=BOARD.length/2,W=BOARD.width/2;
 /** half the width, and the height of the deck, at x metres from the middle */
@@ -47,6 +47,9 @@ const WIDE=1024,HIGH=608,PLAIN=16;
 export function art(look){const c=document.createElement('canvas');c.width=WIDE+PLAIN;c.height=HIGH;const g=c.getContext('2d'),B={...BOARD,...look&&{orange:look.deck,navy:look.dark,under:look.under,underBlue:look.tint}},h=HIGH/2,poly=(f,...p)=>{g.fillStyle=f;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()};
   // the deck: one colour, the logo before the front strap and the size, small, behind the back one
   g.fillStyle=B.orange;g.fillRect(0,0,WIDE,h);
+  // two tones: dark tips and a dark line along each rail, so that its angle on the water can be read
+  for(const[x,d]of[[0,1],[WIDE,-1]]){poly(B.navy,[x,0],[x+d*205,0],[x+d*120,h],[x,h]);poly(B.white,[x+d*205,0],[x+d*222,0],[x+d*137,h],[x+d*120,h])}
+  g.fillStyle=B.navy;g.fillRect(0,0,WIDE,24);g.fillRect(0,h-24,WIDE,24);
   g.save();g.translate(WIDE-128,h/2);g.rotate(PI/2);logo(g,0,0,190);g.restore();
   g.save();g.translate(104,h/2);g.rotate(PI/2);g.fillStyle=B.white;g.textAlign='center';g.textBaseline='middle';g.font='400 24px Anton,Impact,"Arial Black",sans-serif';g.fillText(look?.size||'138 x 41',0,0);g.restore();
   g.fillStyle='#0b0f16';g.fillRect(0,0,WIDE,5);g.fillRect(0,h-5,WIDE,5);   // the rails
@@ -62,6 +65,6 @@ export function createBoard(ctx){
   for(let i=0;i<n;i++){const k=b.M[i],x=b.P[i*3]/(2*L)+.5,z=min(.995,max(.005,b.P[i*3+2]/(2*W)+.5)),u=min(.998,max(.002,x))*WIDE/(WIDE+PLAIN);uv.set(k===0?[u,z*.5]:k===5?[u,1-z*.5]:[(WIDE+PLAIN/2)/(WIDE+PLAIN),.5],i*2);
     const[hex,r,m]=look[k];c.set(hex);if(k===1&&b.N[i*3+1]>.7&&b.P[i*3+2]<-.075)c.multiplyScalar(1.9);col.set([c.r,c.g,c.b],i*3);rm.set([r,m],i*2)}
   A('position',new Float32Array(b.P),3);A('normal',new Float32Array(b.N),3);A('uv',uv,2);A('color',col,3);A('aRM',rm,2);g.setIndex(b.I);
-  const m=daylight(ctx,new THREE.MeshStandardMaterial({map:art(),vertexColors:true,roughness:1,metalness:1,side:THREE.DoubleSide}),PER_POINT),mesh=new THREE.Mesh(g,m);
+  const m=daylight(ctx,new THREE.MeshStandardMaterial({map:art(),vertexColors:true,roughness:1,metalness:1,side:THREE.DoubleSide}),{...PER_POINT,fglow:'{float rim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);totalEmissiveRadiance+=mix(uHor,uZen,.45)*rim*.22;}'}),mesh=new THREE.Mesh(g,m);
   mesh.name='Kite_board';mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.visible=false;ctx.scene.add(mesh);const shade=castShadow(ctx,mesh);
   return{mesh,/** another print: {deck, dark, under, tint, name, size}, see gear.js */paint(look){m.map.dispose();m.map=art(look)},/** height of the water under it */set ground(y){shade.ground=y},get visible(){return mesh.visible},set visible(v){mesh.visible=v},triangles:b.I.length/3}}
