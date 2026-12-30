@@ -19,6 +19,7 @@ export const LINE_PIXELS=.7;               // but never thinner on the screen th
 export const LINE_COLOR='#e5ebf0',LINE_LEFT='#f23b2a',LINE_RIGHT='#1463d8',TINT=.72;   // off-white; the steering lines a little red (left hand) and blue (right hand), as on real bars. TINT 0: all the same
 export const LINE_POINTS=14;                 // pieces a hanging line is made of; a straight one needs a single piece
 export const MAX_SAG={front:.85,steer:1.75,crash:2.7};   // metres at no tension: in the air, and with the kite on the water. For lines of 22 m; longer ones hang more
+export const TAIL=.40;                        // metres of orange leader above each float of the bar: rope like the line, so it bends with it
 export const STRAIGHT=.85;                   // over this tension a line is dead straight
 export const TENSION_SMOOTHING={tighten:6,loosen:2,crash:7,climb:1.8};   // how quickly the tension follows, shares a second; climb: the first moments after a relaunch
 export const DRIFT=.42;                      // how far the wind carries the hanging part along, as a share of the sag
@@ -96,15 +97,17 @@ export function createRope(){const N=ROPE.pieces,P=new Float32Array((N+1)*3),O=n
 /** All lines in one draw call: ribbons two triangles wide that always turn to the eye. No tubes, so no facets and very few triangles. */
 export function createLines(ctx){const MOST=4*LINE_POINTS+48,g=new THREE.InstancedBufferGeometry(),ia=k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MOST*3),3);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a},A=ia('iA'),B=ia('iB'),C=ia('iC'),uDot={value:.001},tension=createTension();
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,-1,0,1,-1,0,1,1,0,0,1,0]),3));g.setIndex([0,1,2,0,2,3]);
-  const ropes=Array.from({length:4},createRope),white=new THREE.Color(LINE_COLOR),tint=c=>white.clone().lerp(new THREE.Color(c),TINT).toArray(),WHITE=white.toArray(),SIDE=[tint(LINE_LEFT),tint(LINE_RIGHT)],pts=new Float32Array((LINE_POINTS*2+1)*3);let n=0,time=0;
+  const ropes=Array.from({length:4},createRope),white=new THREE.Color(LINE_COLOR),tint=c=>white.clone().lerp(new THREE.Color(c),TINT).toArray(),WHITE=white.toArray(),LEAD=new THREE.Color(LINE_LEFT).toArray(),SIDE=[tint(LINE_LEFT),tint(LINE_RIGHT)],pts=new Float32Array((LINE_POINTS*2+1)*3);let n=0,time=0;
   // the ribbon is one dot wider than the line, and that dot fades out: a clean, thin edge without steps
   const mesh=new THREE.Mesh(g,ctx.mat({uniforms:{uDot},transparent:true,depthWrite:false,side:THREE.DoubleSide,
     vs:`attribute vec3 iA,iB,iC;uniform float uDot;varying vec3 vP,vC;varying vec2 vA;void main(){vec3 w=mix(iA,iB,position.x),d=normalize(iB-iA),e=uCam-w;float dot_=max(1e-6,length(e)*uDot),h=clamp(${LINE_RADIUS.toFixed(5)}/dot_,${(LINE_PIXELS/2).toFixed(3)},.8);vC=iC;vA=vec2(position.y*(h+.45),h);vP=w+normalize(cross(d,e))*(h+.45)*dot_*position.y;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
     fs:`varying vec3 vP,vC;varying vec2 vA;void main(){vec3 light=uSunC*max(uSun.y,.25)*.85+uAmb;gl_FragColor=vec4(finish(haze(vC*light,vP)),.97*(1.-smoothstep(vA.y-.45,vA.y+.45,abs(vA.x))));}`}));
   mesh.name='Kite_lines_own';mesh.frustumCulled=false;mesh.renderOrder=4;mesh.visible=false;ctx.scene.add(mesh);
   const put=(a,ai,b,bi,c)=>{if(n>=MOST)return;for(let k=0;k<3;k++)if(!Number.isFinite(a[ai+k]+b[bi+k]))return;for(let k=0;k<3;k++){A.array[n*3+k]=a[ai+k];B.array[n*3+k]=b[bi+k];C.array[n*3+k]=c[k]}n++},
-    line=(j,a,b,sag,o,c,dt)=>{const p=ropes[j].step(dt,a,b,sag,o);let loose=sag>=.02;const N=ROPE.pieces;if(!loose){const i=N/2*3;loose=Math.hypot(p[i]-(a[0]+b[0])/2,p[i+1]-(a[1]+b[1])/2,p[i+2]-(a[2]+b[2])/2)>.03}
-      if(loose)for(let i=0;i<N;i++)put(p,i*3,p,i*3+3,c);else put(a,0,b,0,c)};
+    // the first metres of a steering line, from the bar, in the leader's own colour
+    led=(p,i,q,j,c,head)=>{if(!head)return put(p,i,q,j,c);const d=Math.hypot(q[j]-p[i],q[j+1]-p[i+1],q[j+2]-p[i+2]),t=min(1,TAIL/max(d,1e-6)),m=[0,1,2].map(k=>p[i+k]+(q[j+k]-p[i+k])*t);put(p,i,m,0,head);put(m,0,q,j,c)},
+    line=(j,a,b,sag,o,c,dt,head)=>{const p=ropes[j].step(dt,a,b,sag,o);let loose=sag>=.02;const N=ROPE.pieces;if(!loose){const i=N/2*3;loose=Math.hypot(p[i]-(a[0]+b[0])/2,p[i+1]-(a[1]+b[1])/2,p[i+2]-(a[2]+b[2])/2)>.03}
+      if(loose)for(let i=0;i<N;i++)led(p,i*3,p,i*3+3,c,i?null:head);else led(a,0,b,0,c,head)};
   const leg=(a,b,sag,c)=>{if(sag<.05)return put(a,0,b,0,c);const drop=min(.6,sag*.35)*min(1,Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.8);let p=a;
     for(let i=1;i<=4;i++){const t=i/4,q=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-drop*4*t*(1-t),a[2]+(b[2]-a[2])*t];put(p,0,q,0,c);p=q}};
   return{mesh,tension,get pieces(){return n},set dot(v){uDot.value=v},
@@ -120,5 +123,5 @@ export function createLines(ctx){const MOST=4*LINE_POINTS+48,g=new THREE.Instanc
       const S=tension.step(delta,{...more,power:powerFactor,depowered:isDepowered,wind:windStrength,crashed:isCrashed}),o={wind:more.blow,sea:more.sea,time},bulge=1+3*clamp(more.slack||0);   // really slack it hangs in long loops
       put(bar.split[0],0,bar.split[1],0,WHITE);
       kite.front.forEach((f,i)=>{line(i,bar.split[1],f.knot,S.sag[0]*bulge,{...o,phase:i*1.7},WHITE,delta);for(const e of f.ends)leg(f.knot,e,S.sag[0],WHITE)});
-      kite.back.forEach((b,i)=>{line(2+i,bar.ends[i],b.knot,S.sag[1+i]*bulge,{...o,phase:3+i*2.1},SIDE[i],delta);for(const e of b.ends)leg(b.knot,e,S.sag[1+i],SIDE[i])});
+      kite.back.forEach((b,i)=>{line(2+i,bar.ends[i],b.knot,S.sag[1+i]*bulge,{...o,phase:3+i*2.1},SIDE[i],delta,LEAD);for(const e of b.ends)leg(b.knot,e,S.sag[1+i],SIDE[i])});
       g.instanceCount=n;for(const a of[A,B,C]){a.clearUpdateRanges();a.addUpdateRange(0,n*3);a.needsUpdate=true}return S}}}
