@@ -135,7 +135,7 @@ The strength is a choice for the game. The measured means are 4 to 9 knots, with
 
 ## The world
 
-Coordinates are metres, X east and Z south, with the same zero as Lyzal Air. The files hold only the shape of the islands, depth, where plants grow and where reefs end (`world/data/tiles.json`, `atoll.webp`). `world/cells.js` makes sand, coral, plants and rocks from that near the player. Funadhoo and Farukolhu have finer drawings of their own (`world/data/home`).
+Coordinates are metres, X east and Z south, with the same zero as Lyzal Air. The files hold only the shape of the islands, depth, where plants grow and where reefs end (`world/data/tiles.json`, `atoll.webp`). `world/cells.js` makes sand, coral, plants and rocks from that near the player. Funadhoo and Farukolhu have finer drawings of their own (`world/data/home`). Bis Huraa, the small rocky island on the reef flat east of Funadhoo, was added to them by `tools/bishuraa.py`.
 
 The reef stops the ocean's waves, so one rides inside the atoll and behind the reefs. The rider turns back where the ocean breaks.
 
