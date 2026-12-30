@@ -4,7 +4,7 @@ export const PLACES={funadhoo:{name:'Funadhoo',lat:6.151,lon:73.290,spot:'auto'}
 /** the game's metres (X east, Z south) and the globe, anchored at Funadhoo. Good to a few hundred metres, far finer than the forecast */
 export const geoOf=(X,Z)=>({lat:6.151+(-217000-Z)/110574,lon:73.290+(X+26700)/110680});
 export const metresOf=(lat,lon)=>({X:(lon-73.290)*110680-26700,Z:-217000-(lat-6.151)*110574});
-const TAIL='&forecast_hours=72&timeformat=unixtime&timezone=Indian%2FMaldives';
+const TAIL='&forecast_hours=168&timeformat=unixtime&timezone=Indian%2FMaldives';
 const at=p=>`latitude=${p.map(q=>q.lat.toFixed(3))}&longitude=${p.map(q=>q.lon.toFixed(3))}`;
 export const gridUrl=p=>`https://api.open-meteo.com/v1/forecast?${at(p)}&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn${TAIL}`;
 export const airUrl=p=>`https://api.open-meteo.com/v1/forecast?${at([p])}&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,temperature_2m,precipitation_probability,cloud_cover&wind_speed_unit=kn${TAIL}`;

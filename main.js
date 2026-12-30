@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='3.7';
+const VERSION='3.8';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {MONTHS,windDay,month,swellOf,seaOf,normalOf,pointOf,shelter,lagoonFor,conditions,LAGOONS,KNOT} from './wind.js';
@@ -415,7 +415,7 @@ try{
     eye.Y=clamp(eye.Y+(on('KeyE')-on('KeyQ'))*v*.7,Math.max(0,world.at(eye.X,eye.Z).y)+1.7,6000)};
   let scout=null,last=performance.now(),n=0,even=1/60,owed=0;
   // one spot from the wind tracker: the kite's own Drone camera, round one of the others
-  const scoutShot=dt=>{const m=scout.rider();G.cam=4;if(scout.fresh())G.fresh=true;if(!m)return;const q=k=>G.fresh?1:1-Math.exp(-dt*k);G.fly+=dt;G.up+=(m.y-G.up)*q(2);stand(m,lens(),kites.wind[0]+Math.PI*.12+G.fly*.04,68,.68,q)};   // the Drone angle, taken higher, to see the water round him
+  const scoutShot=dt=>{const m=scout.target();G.cam=4;if(scout.fresh())G.fresh=true;const q=k=>G.fresh?1:1-Math.exp(-dt*k);G.fly+=dt;G.up+=(m.y-G.up)*q(2);stand(m,lens(),kites.wind[0]+Math.PI*.12,120,.8,q)};   // the Drone angle, high over the chosen spot
   // what the sound needs to know of him: how fast, how hard on the edge, how much pull, which foot leads
   const hear=(paused,dt=0)=>{if(G.quad)return sound.updateAudio(dt,0,0,0,{wind:Math.min(16,G.day.ms*.6+G.quad.speed*.5),paused,down:true,jet:true});const m=G.me||G.ski||G.tow,wind=kites.wind[1]||0;if(!m)return sound.updateAudio(dt,0,0,0,{wind,paused:true});if(G.tow)return sound.updateAudio(dt,m.speed,0,0,{wind,edge:m.mode==='ride'?.45+.5*Math.abs(m.lean):.4,turn:Math.abs(m.cross)*.03,height:m.mode==='air'?1:0,paused,down:m.mode==='ready'||m.mode==='swim'||m.mode==='fall',jet:true});if(G.ski)return sound.updateAudio(dt,m.speed,0,0,{wind,edge:.55+Math.min(.45,Math.abs(m.roll||0)*.8),height:m.air>.05?1:0,paused,jet:true});
     const air=m.mode==='air',down=m.mode==='walk'||m.mode==='sit'||m.mode==='wipe'||m.mode==='off',lies=!!(m.kd||m.released);sound.updateAudio(dt,m.speed||0,m.in?.pow??.6,m.ka||0,{wind,load:lies?0:m.E||0,height:air?m.y:0,edge:down?0:clamp(m.edg||0,0,1),turn:down||air?0:m.od||0,slide:down||air?0:m.skid||0,side:down?0:Math.sign(m.u)||m.side,down:lies,lift:m.kd?m.kdp||0:0,paused,
@@ -436,7 +436,8 @@ try{
   LOADING.say('Pumping up the kites');for(let i=0;i<40&&!kites.riders.length;i++){LOADING.set(.9+i*.0025);await new Promise(r=>setTimeout(r,100))}
   LOADING.done();
   // asked for by the wind tracker: its wind and place are for this visit only, not saved
-  const ask=spotAsk(location.search);
-  if(ask){$('tap').click();Object.assign(S,{month:ask.month,hour:ask.hour,from:ask.from,knots:ask.knots,gusts:1,swell:ask.swell,swellFrom:ask.swellFrom,period:ask.period});
-    scout=createSpotView(ask,{world,stage:$('stage'),lens:()=>lenses[4]});world.setSun(ask.hour);pick();mode='scout';G.fresh=true;$('hud').hidden=true}
+  const asked=spotAsk(location.search);
+  if(asked){   // the wind tracker: the sea is set to the forecast hour in hand, and nothing of it is kept
+    $('tap').click();
+    scout=createSpotView(asked,{world,stage:$('stage'),lens:()=>lenses[4],apply:({hour,...w})=>{Object.assign(S,w,{gusts:1});world.setSun(hour);pick()}});mode='scout';G.fresh=true;$('hud').hidden=true}
 }catch(e){console.error(e);LOADING.fail('The world could not be started on this device: '+e.message)}
