@@ -406,7 +406,7 @@ void main(){
   if(pl>0.){vec2 c=p/104.;float o=max(.004,px/104.);vec3 k=texture(tCrowns,c).rgb;float hx=texture(tCrowns,c+vec2(o,0.)).r-texture(tCrowns,c-vec2(o,0.)).r,hz=texture(tCrowns,c+vec2(0.,o)).r-texture(tCrowns,c-vec2(0.,o)).r;
     float f1=texture(tCrowns,p/23.).b,f2=texture(tCrowns,turn(p,1.)/7.).b,fd=exp(-dist/220.);vec2 q=vec2(hx,hz)/(2.*o*104.)*min(vPl,6.)*.75;
     N=mix(N,normalize(vec3(-q.x+(f1-.5)*.9*fd,1.,-q.y+(f2-.5)*.9*fd)),pl);
-    vec3 v=lookAt(p)*vec3(1.35,1.42,1.15);v=mix(v,vec3(.050,.092,.026),.45);v*=mix(vec3(.72,.80,.78),vec3(1.45,1.28,.82),k.g);v*=.62+.55*f1*fd+.28*(1.-fd)+.35*f2*fd;
+    vec3 v=lookAt(p)*vec3(1.35,1.42,1.15);v=mix(v,vec3(.050,.092,.026),.45);v*=mix(vec3(.72,.80,.78),vec3(1.45,1.28,.82),k.g);v*=.62+.55*f1*fd+.28*(1.-fd)+.35*f2*fd;v*=vec3(.66,.62,.68);   // the same deep olive as the plants standing on it
     ao=mix(1.,smoothstep(-.05,.62,k.r)*.88+.12,pl);a=mix(a,v,pl);sss=pl;}
   pl*=1.-stone*.85*(1.-smoothstep(1500.,2100.,dist));float roof=smoothstep(1500.,2100.,dist);if(pl>0.){vec3 v2=mix(mix(vec3(.20,.175,.12),vec3(.36,.33,.26),smoothstep(.35,.8,texture(tGround,p/23.).b)),vec3(.10,.13,.05),smoothstep(.60,.85,texture(tClouds,p/31.).g)*.8)*(.55+.9*texture(tCrowns,p/9.).b)*(.8+.4*gr);v2=mix(v2,a,smoothstep(26.,10.,S.y)*.75);a=mix(a,v2,pl*(1.-roof));N=normalize(mix(N,vec3(0.,1.,0.),pl*(1.-roof)));ao=mix(ao,.92,pl*(1.-roof));sss*=roof;}
   float nl=max(dot(N,uSun),0.)*cloudShade(p);nl=mix(nl,nl*.8+.12*uSun.y,sss);
@@ -430,7 +430,7 @@ vec2 windAt(vec2 p){float t=uTime;return uWdir*uWind*(.010+.012*sin(t*1.3+p.x*.0
 float hash(float a){return fract(sin(a*91.7+3.1)*4375.5);}
 // each plant its own green: darker or lighter by the satellite, and a little to the yellow or the blue by chance
 uniform vec4 uTint[7];
-vec3 tintOf(float t,float k,float turnBy){vec4 q=uTint[int(k+.5)];float h=(hash(turnBy+k)-.5)*q.a,d=hash(turnBy*1.7+k*3.),l=1.+.30*(hash(turnBy*3.1+t)-.5)*q.a;vec3 c=mix(vec3(.56,.60,.60),vec3(.96,.89,.76),t)*(1.+vec3(.34,.05,-.30)*h)*l*q.rgb;return mix(c,c*vec3(1.25,1.02,.66),step(.96,d)*.7);}
+vec3 tintOf(float t,float k,float turnBy){vec4 q=uTint[int(k+.5)];float h=(hash(turnBy+k)-.5)*q.a,d=hash(turnBy*1.7+k*3.),l=1.+.55*(hash(turnBy*3.1+t)-.5)*q.a;vec3 c=mix(vec3(.56,.60,.60),vec3(.96,.89,.76),t)*(1.+vec3(.34,.05,-.30)*h)*l*q.rgb*vec3(.64,.58,.64);return mix(c,c*vec3(1.25,1.02,.66),step(.96,d)*.7);}
 // each its own lean; palms the most
 vec2 leanOf(float turnBy,float k,float t){float a=hash(turnBy*2.3+t)*6.283,m=hash(turnBy+t*7.)*(k<1.5?.15:k<2.5?.07:.10);return vec2(cos(a),sin(a))*m;}
 `;
