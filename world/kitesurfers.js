@@ -207,7 +207,9 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
 
  // ---------- the body: from the numbers above to nineteen bones
  // The player's stance, to be tuned. Hands and feet are always put in their places first; elbows and knees follow (bend: two-bone inverse kinematics)
- const STANCE={
+ // the grabs: [by the front hand, how far towards the tail (m), towards the toes (m), how much that end of the board comes up]
+const GRABS={indy:[0,.06,.2,.2],melon:[1,-.06,-.2,.2],mute:[1,-.06,.2,.2],stale:[0,.14,-.2,.3],tail:[0,.62,0,.42],nose:[1,-.62,0,-.42]};
+const STANCE={
   hips:.085,          // hips pushed forward to the bar (m)
   upright:.26,        // how much his chest straightens up against the lean: 0 in one line with his legs, 1 nearly upright
   back:.075,dig:.115, // his weight over the back foot (m): always, and more with the edge dug in. The front leg gets straighter, the back knee bends
@@ -221,16 +223,16 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
  let BO=null,BH=null;const bind=j=>{const o={};for(const s of'LR'){o['a'+s]=unit(sub(j['fa'+s],lerp3(j['ua'+s],j['ha'+s],.5)));o['ua'+s]=fd(sub(j['fa'+s],j['ua'+s]),o['a'+s]);o['fa'+s]=fd(sub(j['ha'+s],j['fa'+s]),o['a'+s]);o['th'+s]=fd(sub(j['sh'+s],j['th'+s]),[0,0,1]);o['sh'+s]=fd(sub(j['fo'+s],j['sh'+s]),[0,0,1]);const d=unit(sub(j['kn'+s],j['ha'+s])),ax=unit(j['ax'+s]);o['ha'+s]=fd(ax,d);o.l=[len(sub(j['fa'+s],j['ua'+s])),len(sub(j['ha'+s],j['fa'+s])),len(sub(j['sh'+s],j['th'+s])),len(sub(j['fo'+s],j['sh'+s]))]}return o};
  const pose=(r,U)=>{const own=r.me&&hero,j=own?hero.joints:J.joints,BD=own?BH??=bind(j):BO??=bind(j);const S=r.w.size,set=(k,R,from,to)=>{if(turned){R=R.map(rot);to=add(pivot,rot(sub(to,pivot)))}const p=mul(R,from);for(let i=0;i<3;i++)U[k*3+i].set(R[0][i]*S,R[1][i]*S,R[2][i]*S,(to[i]-p[i])*S)};   // all in metres of the figure, round the board's middle
   const turned=abs(r.rx)+abs(r.ry)>.002;let pivot=null,La=null;const rot=v=>about(about(v,La,r.rx),[0,1,0],r.ry),tor=v=>about(about(v,[0,1,0],-r.ry),La,-r.rx);
-  const wk=own&&r.mode==='walk';const UP=[0,1,0],Kh=unit([r.D[0],0,r.D[2]]),th=r.th||0,cut=r.turnTo!=null,bx=axis(r)+PI*(cut?r.tb*-r.cs:th),Rt=dirOf(axis(r)),R_=dirOf(bx),L_=R_.map(v=>-v),Fb=dirOf(bx-PI/2),skim=own&&r.skim,hv=skim?skim.y:0,on=(v)=>skim?skim.gx*v[0]+skim.gz*v[2]:0,eg=r.edge*(cut?r.tb?-1:1:cos(PI*th))+Math.atan(on(Fb));   // turned round, his toes are where his heels were
+  const wk=own&&r.mode==='walk';const UP=[0,1,0],Kh=unit([r.D[0],0,r.D[2]]),th=r.th||0,cut=r.turnTo!=null,bx=axis(r)+PI*(cut?r.tb*-r.cs:th),Rt=dirOf(axis(r)),R_=dirOf(bx),L_=R_.map(v=>-v),Fb=dirOf(bx-PI/2),skim=own&&r.skim,tuck=own&&r.air?.20*sst(0,1,r.grab):0,hv=(skim?skim.y:0)+tuck,on=(v)=>skim?skim.gx*v[0]+skim.gz*v[2]:0,eg=r.edge*(cut?r.tb?-1:1:cos(PI*th))+Math.atan(on(Fb));   // turned round, his toes are where his heels were
   // the board: banked on its heel edge, its nose up
-  const ce=cos(eg),se=sin(eg),N0=[UP[0]*ce-Fb[0]*se,ce,UP[2]*ce-Fb[2]*se],gs=(r.side>0?1:-1)*sst(0,1,r.grab),bp=r.pitch-gs*.60+Math.atan(on(R_)),cp=cos(bp),sp=sin(bp);let lx=[L_[0]*cp,-sp,L_[2]*cp];lx=unit(add(lx,N0,0));const by=unit(add(N0,lx,-dot(N0,lx))),bz=cross(lx,by),WF=wk?dirOf(r.walkH||0):null,BR=wk?[cross(UP,WF),UP,WF]:[lx,by,bz],   // on foot: left, up, ahead
+  const ce=cos(eg),se=sin(eg),N0=[UP[0]*ce-Fb[0]*se,ce,UP[2]*ce-Fb[2]*se],gs=(r.side>0?1:-1)*sst(0,1,r.grab)*(GRABS[r.gk]||GRABS.tail)[3],bp=r.pitch-gs*.60+Math.atan(on(R_)),cp=cos(bp),sp=sin(bp);let lx=[L_[0]*cp,-sp,L_[2]*cp];lx=unit(add(lx,N0,0));const by=unit(add(N0,lx,-dot(N0,lx))),bz=cross(lx,by),WF=wk?dirOf(r.walkH||0):null,BR=wk?[cross(UP,WF),UP,WF]:[lx,by,bz],   // on foot: left, up, ahead
    pace=wk?clamp((r.speed||0)/2.6):0,leg=BD.l[2]+BD.l[3];
   r.tall=mix(r.tall||0,own&&(r.mode==='ride'||r.mode==='load'||r.mode==='turn')&&!r.th?1:0,.06);// the player's stance (own): how far things are done stands in STANCE, above
   const riding=own&&!r.air&&!r.swim&&(r.mode==='ride'||r.mode==='turn'||r.mode==='load'||r.mode==='carve'),q_=riding?1:0;r.go=mix(r.go??q_,q_,.07);r.dir=mix(r.dir??sign(r.u||r.side||1),sign(r.u||r.side||1),STANCE.swap);
   // in a hard carve the hand on the side he rides to lets go and is stretched out for balance
   const carve=riding&&!r.in.off&&(abs(th)<.3||r.mode==='carve')?sst(STANCE.carve[0],STANCE.carve[1],abs(r.od||0))*sst(3,6,abs(r.u)):0;r.arm=mix(r.arm||0,carve,carve>(r.arm||0)?.12:.06);const front=r.side>0?'R':'L';if(r.arm<.05)r.armS=front;   // the same hand until it is back on the bar, though his front may have changed meanwhile
   const arm=r.arm>.02&&own&&!r.in.off?r.arm:0,free=max(r.free,arm);
-  const lean=r.lean+r.roll*.3-max(0,r.lean-.55)*.55*r.tall,back=unit(add(Kh,dirOf(wdir),.6)),A=wk?unit(add(UP,WF,.03+.10*pace)):unit([-back[0]*sin(lean)+Rt[0]*sign(r.u)*.05,cos(lean),-back[2]*sin(lean)+Rt[2]*sign(r.u)*.05]),hp=clamp(r.hp+r.squat*.55,.40,.80);
+  const lean=r.lean+r.roll*.3-max(0,r.lean-.55)*.55*r.tall-(own&&r.air?.78*sst(0,1,r.grab):0),back=unit(add(Kh,dirOf(wdir),.6)),A=wk?unit(add(UP,WF,.03+.10*pace)):unit([-back[0]*sin(lean)+Rt[0]*sign(r.u)*.05,cos(lean),-back[2]*sin(lean)+Rt[2]*sign(r.u)*.05]),hp=clamp(r.hp+r.squat*.55,.40,.80);
   const f0=wk?r.walkH||0:wdir+r.face+r.roll+PI*.60*th,trail=-(own?r.dir:sign(r.u||r.side||1))*(own?mix(.05,STANCE.back+STANCE.dig*(r.edg??.4),r.go):.055);   // his weight: over the back foot when the edge is dug in, nearer the front one on a flat board
   const pel=add(add(add(mul(BR,[0,.11,-.02]),A,hp),Rt,trail),UP,hv*.25),sitb=.16*(1-sst(.5,.78,hp))+(own&&!r.air?.05*clamp(r.edg??0):0)-(own?STANCE.hips*r.go:0);for(let i=0;i<3;i++)pel[i]-=dirOf(f0)[i]*sitb;
   if(wk){const h=j['fo'+'L'][1]+leg*(.978-.025*pace)+(j.pelvis[1]-j.thL[1])-.022*pace*(1-cos(2*(r.gait||0)));for(let i=0;i<3;i++)pel[i]=UP[i]*h+BR[0][i]*.018*sin(r.gait||0)*pace}
@@ -242,6 +244,7 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   const go=(R,a,b,o)=>add(o,mul(R,sub(j[b],j[a]))),ankle=g=>{if(wk){const p=(r.gait||0)+(g>0?0:PI),s=sin(p)*.36*pace,l=max(0,cos(p))*pace,t=.45*l*(sin(p)<0?1:-.5),c=cos(t),q=sin(t);return[[BR[0],[0,1,2].map(i=>UP[i]*c+WF[i]*q),[0,1,2].map(i=>WF[i]*c-UP[i]*q)],[0,1,2].map(i=>BR[0][i]*g*.10+WF[i]*s+UP[i]*(j['fo'+(g>0?'L':'R')][1]+.13*l))]}const ya=g*.21,cy=cos(ya),sy=sin(ya),FR=[[0,1,2].map(i=>BR[0][i]*cy-BR[2][i]*sy),BR[1],[0,1,2].map(i=>BR[0][i]*sy+BR[2][i]*cy)];return[FR,add(add(mul(BR,[g*.25,.036,0]),UP,hv),mul(FR,[0,j['fo'+(g>0?'L':'R')][1],-.055]))]};
   // his feet are in the straps: he can hang back only as far as his legs are long
   if(own&&!wk)for(let n=0;n<6;n++)for(const g of[1,-1]){const d=sub(ankle(g)[1],go(P,'pelvis','th'+(g>0?'L':'R'),pel)),l=len(d),q=(BD.l[2]+BD.l[3])*.988;if(l>q)for(let i=0;i<3;i++)pel[i]+=d[i]/l*(l-q)}
+  r.foot=mix(r.foot||0,own&&r.air&&r.footT>0?1:0,.14);
   La=dirOf(f0-PI/2);pivot=go(P,'pelvis','hook',pel);set(0,P,j.pelvis,pel);const sp0=go(P,'pelvis','spine',pel);set(1,Sp,j.spine,sp0);const c0=go(Sp,'spine','chest',sp0);set(2,C,j.chest,c0);const n0=go(C,'chest','neck',c0);set(3,Ne,j.neck,n0);const h0=go(Ne,'neck','head',n0);set(4,He,j.head,h0);
   // the bar, on the line from the hook to the kite
   const hook=pivot,D=turned?unit(tor(r.D)):r.D,low=turned?1-sst(-.5,.55,dot(D,A)):0,xb=unit(add(C[0],D,-dot(C[0],D))),yb=cross(D,xb),tilt=r.steer*(own?.95:.55),cs=cos(tilt),ss=-sin(tilt),x2=[0,1,2].map(i=>xb[i]*cs-D[i]*ss*1),y2=unit(add(D,x2,-dot(D,x2))),slide=r.me?r.slide=mix(r.slide??.5,clamp(r.in.pow),.3):0,BB=[x2,y2,cross(x2,y2)],hd=unit(add(D,UP,-.55)),rear=r.side>0?'L':'R',loose=r.me&&(r.swim>.4||abs(th)>.5)?front:arm?r.armS:rear,
@@ -250,8 +253,10 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
    moved=H&&(I.at&&(r.atK=I.at),[...'LR'].forEach(s=>{const w=H[s],to=(k,v,q)=>{w[k]=mix(w[k],v,q);if(abs(w[k]-v)<.004)w[k]=v},b=arm&&!O&&s===loose?1:0;if(w.h<.05)w.b=b;else to('b',b,.12);to('h',r.grab>.3||busy===s?0:O?O===s?1:0:s===loose?free:0,.15);to('m',O&&I.mid&&O!==s?1:0,.12);to('a',busy===s?1:0,.18)})),
    // where a hand is when it holds the bar, seen from the bar's middle; and no further out than both arms reach
    HA=s=>rel(fd(x2.map(v=>s==='L'?v:-v),hd),BD['ha'+s]),wide=s=>.165-(H?.105*H[s].m:0),off=s=>add(mul(HA(s),sub(j['ha'+s],j['grip'+s])),x2,(s==='L'?1:-1)*wide(s)),
-   reach=(o,t)=>{for(const s of'LR'){if((H?H[s].h>.5||H[s].a>.5:s===loose&&free>.5)||s===rear&&r.grab>.5)continue;const p=sub(add(o,off(s)),go(C,'chest','ua'+s,c0)),h=dot(p,D),q=(BD.l[0]+BD.l[1])*(own?.955:.985),e=h*h-dot(p,p)+q*q;t=min(t,e>0?-h+sqrt(e):-h)}return t},
+   reach=(o,t)=>{for(const s of'LR'){if((H?H[s].h>.5||H[s].a>.5:s===loose&&free>.5)||s===((GRABS[r.gk]||GRABS.tail)[0]?front:rear)&&r.grab>.5)continue;const p=sub(add(o,off(s)),go(C,'chest','ua'+s,c0)),h=dot(p,D),q=(BD.l[0]+BD.l[1])*(own?.955:.985),e=h*h-dot(p,p)+q*q;t=min(t,e>0?-h+sqrt(e):-h)}return t},
    bar0=add(hook,dirOf(f0),.24*low),barS=add(bar0,xb,own&&!turned?-.17*(r.aside=mix(r.aside||0,r.in.aside||0,.35)):0),far=own?reach(barS,9):0,out=mix(.46-.11*sst(.80,.97,D[1])+.05*sin(r.ph*2.2)-.05*r.squat,.21,low),bar=add(barS,D,own?min(mix(clamp(far,.32,.58),.285,r.slide),max(.07,far))*(1-low)+low*out:out);set(17,BB,[0,0,0],bar);const Bo=r.bo>.01?mul(BR,[(r.side>0?1:-1)*.34*r.bo,.42*r.bo,-.34*r.bo]):[0,0,0];Bo[1]+=hv;
+  // a grab: what his arm cannot reach comes up to him, board and feet together, as he draws his knees to his chest
+  const pull=[0,0,0];if(own&&r.grab>.01){const g_=GRABS[r.gk]||GRABS.tail,v=go(C,'chest','ua'+(g_[0]?front:rear),c0),t_=add(mul(BR,[(r.side>0?1:-1)*g_[1],.04,g_[2]]),Bo);for(let i=0;i<3;i++)v[i]-=t_[i];const d=Math.hypot(v[0],v[1],v[2]),over=max(0,d-(BD.l[0]+BD.l[1])*.97)*sst(0,1,r.grab);for(let i=0;i<3;i++){pull[i]=v[i]/(d||1)*over;Bo[i]+=pull[i]}}
   // on foot the board is under his left arm, its deck to the outside
   const BC=wk?(()=>{const n=unit(add(WF,UP,.10+.03*sin(r.gait||0)*pace)),o=BR[0];return[n,o,cross(n,o)]})():null,BP=wk?add(add(add(pel,BR[0],.285),UP,.13),WF,.05+.02*sin(r.gait||0)*pace):null;if(wk)set(18,BC,[0,0,0],BP);else set(18,BR,[0,0,0],Bo);
   const tf=dirOf(f0);
@@ -263,11 +268,12 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
     wr=lerp3(wr,o,k);const d2=unit(add(sub(wr,sh),UP,.25)),a2=unit(add(tf.map(v=>-v),UP,-.35));const t=fd(unit(lerp3(ax,a2,k)),unit(lerp3(hd,d2,k)));H2=rel(t,BD['ha'+s])}
    if(wk&&!r.lost&&s==='L'){wr=add(add(add(BP,BC[2],-.15),BR[0],.05),WF,-.02);H2=rel(fd(WF.map(v=>-v),add(UP.map(v=>-v),BR[0],.3)),BD.haL)}   // his hand holds it from below
    if(H&&H[s].a>.01)wr=lerp3(wr,add(add(bar0,D,r.atK==='loop'?.14:.62),mul(HR,sub(j['ha'+s],j['grip'+s]))),sst(0,1,H[s].a));   // up to the trim, or down to the release
-   if(s===rear&&r.grab>.01){const k=sst(0,1,r.grab),o=add(mul(BR,[g*.46,.04,-.12]),Bo);wr=lerp3(wr,o,k)}   // down to the back edge, by the foot
+   const gr=GRABS[r.gk]||GRABS.tail,gh=gr[0]?front:rear;
+   if(s===gh&&r.grab>.01){const k=sst(0,1,r.grab),o=add(mul(BR,[(r.side>0?1:-1)*gr[1],.04,gr[2]]),Bo);wr=lerp3(wr,o,k)}   // down to the back edge, by the foot
    const pole=add(add(UP.map(v=>v*-.9),C[0],g*.62),tf,-.25),el=bend(sh,wr,BD.l[0],BD.l[1],pole),lw=add(el,unit(sub(wr,el)),BD.l[1]);
    const pk=unit(sub(el,lerp3(sh,lw,.5)));set(q,rel(fd(sub(el,sh),pk),BD['ua'+s]),j['ua'+s],sh);set(q+1,rel(fd(sub(lw,el),pk),BD['fa'+s]),j['fa'+s],el);set(q+2,H2,j['ha'+s],lw);
    // legs: heels down, knees over the toes
-   const b=11+(s==='L'?0:3),hip=go(P,'pelvis','th'+s,pel),[FR,an]=ankle(g),kp=add(add(BR[2],BR[0],g*.42),UP,.45),kn=bend(hip,an,BD.l[2],BD.l[3],kp),pk2=unit(sub(kn,lerp3(hip,an,.5)));
+   const b=11+(s==='L'?0:3),hip=go(P,'pelvis','th'+s,pel),[FR,an_]=ankle(g),an0=add(an_,pull),an=g===(r.side>0?-1:1)&&r.foot>.01?add(add(add(an0,BR[2],.55*r.foot),BR[0],g*.42*r.foot),UP,.24*r.foot):an0,kp=add(add(BR[2],BR[0],g*.42),UP,.45+5*Math.hypot(pull[0],pull[1],pull[2])),kn=bend(hip,an,BD.l[2],BD.l[3],kp),pk2=unit(sub(kn,lerp3(hip,an,.5)));
    set(b,rel(fd(sub(kn,hip),kp),BD['th'+s]),j['th'+s],hip);set(b+1,rel(fd(sub(an,kn),kp),BD['sh'+s]),j['sh'+s],kn);set(b+2,FR,j['fo'+s],an)}
   // a board that is lost lies where it lies
   if(r.lost){const b=r.lost,h=ctx.m.sea?.height?.(b.X,b.Z)||0,c=cos(b.a),s=sin(b.a),f=b.flip+.05*sin(r.ph*1.7),cf=cos(f),sf=sin(f),R=[[c,0,s],[s*sf,cf,-c*sf],[-s*cf,sf,c*cf]],t=[b.X-r.X,h+b.y+.02+.02*sin(r.ph*2.1)-r.y,b.Z-r.Z];for(let i=0;i<3;i++)U[54+i].set(R[0][i],R[1][i],R[2][i],t[i])}

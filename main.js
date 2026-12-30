@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='2.7';
+const VERSION='2.8';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {MONTHS,windDay,month,swellOf,seaOf,normalOf,pointOf,shelter,lagoonFor,conditions,LAGOONS,KNOT} from './wind.js';
@@ -251,7 +251,7 @@ try{
   const trick=t=>G.me&&rules.trick(G.me,t);for(const b of document.querySelectorAll('[data-trick]')){b.addEventListener('pointerdown',e=>{e.preventDefault();trick(b.dataset.trick)});b.addEventListener('click',e=>{if(e.detail===0)trick(b.dataset.trick)})}
   hold($('gasBtn'),()=>{pedal.gas=mode==='ride'?1:0;$('gasBtn').classList.add('on')},()=>{pedal.gas=0;$('gasBtn').classList.remove('on')});hold($('bendBtn'),()=>{bend.on=mode==='ride'?1:0;$('bendBtn').classList.add('on')},()=>{bend.on=0;$('bendBtn').classList.remove('on')});hold($('brakeBtn'),()=>{pedal.brake=mode==='ride'?1:0;$('brakeBtn').classList.add('on')},()=>{pedal.brake=0;$('brakeBtn').classList.remove('on')});
   document.addEventListener('contextmenu',e=>e.preventDefault());
-  const TRICK={Digit1:'front',Digit2:'back',Digit3:'spin',Digit4:'grab',Digit5:'one',Digit6:'loop',Digit7:'board'},keys=new Set(),on=(...c)=>c.some(k=>keys.has(k))?1:0;
+  const TRICK={Digit1:'front',Digit2:'back',Digit3:'spin',Digit4:'grab',Digit5:'one',Digit6:'loop',Digit7:'board',Digit8:'onefoot'},keys=new Set(),on=(...c)=>c.some(k=>keys.has(k))?1:0;
   addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(mode==='ride'&&G.quad){if(!e.repeat){const m={Digit1:0,Digit2:1,Digit3:2}[e.code];if(m!==undefined)flightMode(Object.keys(FLIGHT[G.quad.kind])[m]);if(e.code==='KeyH')rth();if(e.code==='Space'||e.code==='KeyB')brake();if(e.code==='KeyC')tiltOn();if(e.code==='Escape')act('pause')}}else if(mode==='ride'&&G.tow){if(!e.repeat&&e.code==='KeyE')signal(1);if(!e.repeat&&e.code==='KeyQ')signal(-1)}else if(mode==='ride'){if(e.code==='KeyB'&&!e.repeat)refit();if(e.code==='BracketLeft'||e.code==='BracketRight'){trim(G.trim+(e.code==='BracketLeft'?.1:-.1));peek()}if(!e.repeat&&TRICK[e.code])trick(TRICK[e.code]);if(e.code==='Equal'||e.code==='NumpadAdd')zoomBy(1.1);if(e.code==='Minus'||e.code==='NumpadSubtract')zoomBy(1/1.1);if(e.code==='Digit0')centre()}if(mode==='fly'||mode==='ride'&&(G.ski||G.tow||G.quad)){keys.add(e.code);if(/^(Arrow|Space)/.test(e.code))e.preventDefault()}});
   addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
   // ---------- a finger on the picture: looks about, and in the free flight two fingers fly
@@ -267,7 +267,12 @@ try{
     if(G.quad){const d=G.quad;if(sky.size===2){const now=gap();if(d.kind==='camera'&&was>20&&now>20){filmLens.pinch(was,now);glass()}}else if(d.kind==='camera')d.gimbal=clamp(d.gimbal+dy*.0032/filmLens.zoom,-Math.PI/2,Math.PI/3);return}
     if(sky.size===2){const now=gap();if(was>20&&now>20)lens().pinch(was,now);lens().slide(dx/2,dy/2,view.clientHeight);s.two=true;glass()}else if(Math.hypot(x-s.x,y-s.y)>6||s.two||s.on){s.on=true;lens().turn(dx,dy);glass()}});
   view.addEventListener('pointerup',e=>{const[x,y]=spot(e),q=taps.get(e.pointerId),s=sky.get(e.pointerId);grips.up(e.pointerId);sky.delete(e.pointerId);taps.delete(e.pointerId);if(s?.two)store.set('zoom',lenses.map(l=>l.zoom));
-    if(q&&G.me?.mode==='air'&&performance.now()-q.t<220&&Math.hypot(x-q.x,y-q.y)<10&&rules.left(G.me)>.7){trick(performance.now()-tapAt<350?'board':'grab');tapAt=performance.now()}});
+    if(q&&G.me?.mode==='air'&&performance.now()-q.t<220&&Math.hypot(x-q.x,y-q.y)<10&&rules.left(G.me)>.7){if(performance.now()-pairAt<350){if(!paired){paired=true;trick('onefoot')}return}
+      // where he taps says which grab: left the front hand, right the back hand
+      const col=Math.min(2,Math.floor(x/view.clientWidth*3)),row=y<view.clientHeight/2?0:1;
+      trick(performance.now()-tapAt<350?'board':[['nose','melon','stale'],['mute','indy','tail']][row][col]);tapAt=performance.now()}});
+  // two fingers tapped on the sky at once: a foot out of the strap
+  let pairAt=-1e9,paired=false;view.addEventListener('pointerdown',()=>{if(mode!=='ride'||G.me?.mode!=='air'||taps.size!==2)return;const[a,b]=[...taps.values()],h=view.clientHeight/2;if(a.y<h&&b.y<h&&Math.abs(a.t-b.t)<120){pairAt=performance.now();paired=false}});
   let tapAt=0;
   // a finger resting on the sky in the air: one hand off
   view.addEventListener('pointerdown',e=>{if(mode!=='ride'||!real()||G.me?.mode!=='air')return;const s=sky.get(e.pointerId);if(s)setTimeout(()=>{if(sky.get(e.pointerId)===s&&!s.on&&!s.two&&sky.size===1&&G.me?.mode==='air')trick('one')},450)});
