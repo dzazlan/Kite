@@ -1,7 +1,8 @@
 // createBarAndLines(): the control bar in his hands and the four lines to the kite.
 // A real bar is not one stiff thing: it slides and turns on the depower line, and that line ends in a loop (the "chicken loop") which hangs in the steel hook of his harness. So there are parts with frames of their own, in metres:
 //   bar    x to his left, y towards the kite          the grip with an orange float at either end
-//   middle from the harness hook along y              loop, quick release, depower line with its cleat. The bar slides on it
+//   middle from the harness hook along y              loop and quick release; low: the depower line from there to the bar, as long as that is
+//   upper  from the bar's middle towards the kite     the depower line going on through the bar, with its cleat and ball
 //   sides  from each end of the bar along y           the stiff orange floats; the rest of each leader is rope and is drawn with its line
 // Then four lines: two from the middle, that split above the bar and carry the pull, and one from each end, that steer. They are in lines.js.
 import * as THREE from '../lib/three.module.min.js';
@@ -15,8 +16,8 @@ export const BAR={
 };
 /** how far above the depower line the middle one parts into two (m) */
 export const SPLIT=.35;
-/** where the parts end: the depower line above the hook, the leader above the bar's end, and that end in the frame of the bar */
-export const MID=1.12,LEADER=.21,END=[.300,.050];
+/** where the parts end: the depower line above the bar, the leader above the bar's end, and that end in the frame of the bar */
+export const UPPER=.45,LEADER=.21,END=[.300,.050];
 /** nearer to the eye than this the lines and what hangs on them do not look any thicker (m) */
 const THIN=1.1;
 const {sin,cos,PI,min,max,sqrt}=Math,TAU=PI*2,rgb=h=>new THREE.Color(h).toArray(),ORANGE=rgb(BAR.orange),BLACK=rgb(BAR.grip),SOFT=rgb(BAR.soft),GREY=rgb(BAR.grey),WHITE=rgb(BAR.white);
@@ -49,28 +50,33 @@ export function createBarAndLines(ctx){const all=[];let count=0;
   tube([[0,-.027,0],[0,.031,0]],t=>.0135+.0035*Math.abs(2*t-1)**3,t=>t>.86||t<.14?GREY:BLACK,GLOSS,16,10);
   for(const g of[1,-1])tube([[g*.019,0,.0165],[g*.019,0,.0215]],()=>.0042,()=>GREY,METAL,10,1)});
   const mid=part(tube=>{
-  tube([[0,.15,0],[0,MID,0]],()=>.0034,t=>t<.58?GREY:ORANGE,ROPE,8,24);   // depower line
-  // the cleat above it and the ball that is pulled to give the kite away
-  tube([[0,.590,0],[0,.690,0]],t=>.0095+.0100*sin(PI*t)**.8,()=>BLACK,GLOSS,14,14,.72);tube([[-.021,.648,0],[.021,.648,0]],t=>.0085*bump(t,.2),()=>GREY,METAL,12,8);
-  tube([[.007,.60,.004],[.024,.56,.010],[.026,.500,.012]],()=>.0028,()=>GREY,ROPE,6,8);tube([[.026,.505,.012],[.026,.455,.012]],t=>.0045+.0060*bump(t,.3),t=>t>.35&&t<.5?WHITE:ORANGE,FOAM,12,10);
   // the quick release: push the orange sleeve away from the body and everything lets go
   tube([[0,.082,0],[0,.158,0]],t=>.0158*bump(t,.10)+.0034*Math.max(0,sin(t*PI*7))*(t>.12&&t<.72?1:0),t=>t>.74&&t<.84?WHITE:ORANGE,GLOSS,14,28);
   tube([[0,.150,0],[0,.176,0]],t=>.0118*bump(t,.3),()=>BLACK,GLOSS,14,6);tube([[0,.066,0],[0,.090,0]],t=>.0132*bump(t,.25),()=>GREY,METAL,14,6);
   tube([[0,.074,0],[.024,.060,0],[.0345,.028,0],[.026,-.002,0],[0,-.014,0],[-.026,-.002,0],[-.0345,.028,0],[-.024,.060,0],[0,.074,0]],()=>.0072,()=>BLACK,GLOSS,10,26);
   tube([[.004,.040,.010],[.000,.004,.016],[-.004,-.034,.012]],t=>.0055*bump(t,.2),()=>SOFT,GLOSS,10,8);   // the finger that keeps the loop on the hook
   tube([[.013,.160,.003],[.034,.150,.012],[.052,.105,.018],[.058,.045,.012],[.075,.000,-.010]],()=>.0024,()=>ORANGE,ROPE,6,16)},ropes);   // safety line, to the harness
+  // the depower line is under all the pull: from the hook to the bar, and from the bar straight on to the kite, wherever the bar is held
+  const low=part(tube=>{tube([[0,0,0],[0,1,0]],()=>.0034,()=>GREY,ROPE,8,1)});   // one metre long, stretched to the way there is
+  const upper=part(tube=>{
+    tube([[0,0,0],[0,UPPER,0]],()=>.0034,t=>t<.30?GREY:ORANGE,ROPE,8,12);
+    // the cleat above the bar and the ball that is pulled to give the kite away
+    tube([[0,.150,0],[0,.250,0]],t=>.0095+.0100*sin(PI*t)**.8,()=>BLACK,GLOSS,14,14,.72);tube([[-.021,.208,0],[.021,.208,0]],t=>.0085*bump(t,.2),()=>GREY,METAL,12,8);
+    tube([[.007,.16,.004],[.024,.12,.010],[.026,.060,.012]],()=>.0028,()=>GREY,ROPE,6,8);tube([[.026,.065,.012],[.026,.015,.012]],t=>.0045+.0060*bump(t,.3),t=>t>.35&&t<.5?WHITE:ORANGE,FOAM,12,10)},ropes);
   const sides=[0,1].map(()=>part(tube=>{tube([[0,-.004,0],[0,.050,0]],()=>.0036,()=>ORANGE,ROPE,6,2);
     tube([[0,.030,0],[0,.205,0]],t=>.0062+.0112*sin(PI*min(1,max(0,t))**.80)**.9,t=>t>.60&&t<.66||t>.70&&t<.72?WHITE:t<.10||t>.93?SOFT:ORANGE,FOAM,12,20);tube([[0,.195,0],[0,LEADER,0]],()=>.0022,()=>ORANGE,ROPE,6,2)},ropes));
 
   const own=createLines(ctx);
   const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},go=(a,d,k)=>a.map((v,i)=>v+d[i]*k),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-  return{parts:{bar,middle:mid,sides},lines:own.mesh,own,triangles:count,
+  return{parts:{bar,middle:mid,low,upper,sides},lines:own.mesh,own,triangles:count,
     /**
      * Puts bar, middle and leaders where they are now, in scene coordinates, and says where the four lines begin.
      * hand {F,p}: frame and middle of the bar; hook {F,p}: the harness hook, F[1] towards the kite; kite: its bridles (lines.js).
      */
     update({hand,hook,kite}){place(bar,hand.F,hand.p);place(mid,hook.F,hook.p);
-      const top=go(hook.p,hook.F[1],MID),far=lerp(kite.front[0].knot,kite.front[1].knot,.5),split=go(top,unit(far.map((v,i)=>v-top[i])),SPLIT);
+      const way=(a,b)=>b.map((v,i)=>v-a[i]),frame=d=>{const x=unit(cross(d,hand.F[2]));return[x,d,cross(x,d)]};
+      const from=go(hook.p,hook.F[1],.15),to=way(from,hand.p),[lx,,lz]=frame(unit(to));place(low,[lx,to,lz],from);
+      const far=lerp(kite.front[0].knot,kite.front[1].knot,.5),up=unit(way(hand.p,far)),top=go(hand.p,up,UPPER),split=go(top,up,SPLIT);place(upper,frame(up),hand.p);
       return{split:[top,split],ends:kite.back.map((b,i)=>{const s=i?-1:1,e=[0,1,2].map(k=>hand.p[k]+hand.F[0][k]*s*END[0]+hand.F[1][k]*END[1]),
         // the leader points along its line: a line that hangs leaves the bar lower than one that is tight
         aim=b.knot.map((v,k)=>v-e[k]-(k===1?min(4*own.tension.sag[1+i],.55*Math.hypot(...b.knot.map((v,q)=>v-e[q]))):0)),d=unit(aim),x=unit(cross(d,hand.F[2]));place(sides[i],[x,d,cross(x,d)],e);return go(e,d,LEADER)})}},
