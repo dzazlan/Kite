@@ -1,3 +1,4 @@
+import {ridePose} from './rider-pose.js';
 import {afloat} from '../rider.js';
 // Kitesurfers in the lagoons, three at a time, and the player's own. From Lyzal Air 10.22.0; stage.js gives them this world. The same three figures serve every place; nothing is fetched before one of them is near.
 // Each rides by himself: he picks a leg across the wind that fits the water, sails it, brings the kite over the top and goes back on the other foot, as one does on a twin tip; the body keeps facing the kite.
@@ -201,6 +202,7 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
       u.uAt.value.set(r.X-f[0]*.12-o3.X,y,r.Z-f[1]*.12-o3.Z);u.uF.value.set(f[0],f[1]);u.uO.value.set(-f[1]*s,f[0]*s);u.uK.value.set(m.k,-clamp(r.bend,-.25,.25),(sw(r.X-f[0]*L,r.Z-f[1]*L)-y)/L,L);u.uGone.value=r.gone})}
   // how far the board stands on its edge says what it leaves: flat, a wide soft wake; dug in, a thin hard line and more spray
   const dig=r.me?clamp((r.edg??.45)+.5*max(0,r.lb||0)+.3*(r.skid||0)):.5;
+  if(r.me&&r.touch&&!r.air&&(r.touchT=(r.touchT||0)-dt)<0){r.touchT=.07;burst([r.X+r.touch[0],0,r.Z+r.touch[2]],4,.16,[r.vx*.5,0,r.vz*.5])}
   if(r.me){r.carveT=(r.carveT||0)-dt;if(!r.air&&vh>5&&abs(r.od||0)>.85&&r.carveT<0){r.carveT=.22;burst([r.X-rt[0]*sign(r.u)*.5,0,r.Z-rt[2]*sign(r.u)*.5],5+(dig*9|0),.35+.3*dig,[r.vx*.6,0,r.vz*.6])}
    if(ctx.m.sea?.height){trail??=createTrail(ctx);trail.update(dt,{X:r.X-rt[0]*sign(r.u)*.7,Z:r.Z-rt[2]*sign(r.u)*.7,on:!r.air&&vh>2.4&&r.mode!=='wipe'&&r.mode!=='sit'&&r.mode!=='walk'&&!r.lost,strong:clamp((vh-2.4)/6),dig},ctx.m.sea.height)}}
   if(!r.air&&vh>.8)ctx.m.sea?.wake?.({X:r.X-rt[0]*sign(r.u)*.5,Z:r.Z-rt[2]*sign(r.u)*.5,hdg:vel,spd:vh*.9,wid:r.me?1.05-.55*dig:.8,push:r.me?.3+.65*dig:.8,id:'kite'+r.i+'_'+r.n%2+(r.hops||0)%2});if(r.mode==='air'&&!r.was)r.hops=(r.hops||0)+1;r.was=r.mode==='air'};
@@ -228,6 +230,12 @@ const STANCE={
   // the board: banked on its heel edge, its nose up
   const ce=cos(eg),se=sin(eg),N0=[UP[0]*ce-Fb[0]*se,ce,UP[2]*ce-Fb[2]*se],gs=(r.side>0?1:-1)*sst(0,1,r.grab)*(GRABS[r.gk]||GRABS.tail)[3],bp=r.pitch+ride*.025*sin(T*4.3-.9)-gs*.60+Math.atan(on(R_)),cp=cos(bp),sp=sin(bp);let lx=[L_[0]*cp,-sp,L_[2]*cp];lx=unit(add(lx,N0,0));const by=unit(add(N0,lx,-dot(N0,lx))),bz=cross(lx,by),WF=wk?dirOf(r.walkH||0):null,BR=wk?[cross(UP,WF),UP,WF]:[lx,by,bz],   // on foot: left, up, ahead
    pace=wk?clamp((r.speed||0)/2.6):0,leg=BD.l[2]+BD.l[3];
+  // Only the player's on-water rig. Preserve wave slopes and the native
+  // walking, AI, jet-ski and tow animations.
+  if(own&&!wk){
+    const sea=r.lost?ctx.m.sea?.height?.(r.lost.X,r.lost.Z)||0:0;
+    return ridePose(r,j,U,tick,wdir,sea,BR,GRABS[r.gk]||GRABS.tail,hv,STANCE.carve);
+  }
   r.tall=mix(r.tall||0,own&&(r.mode==='ride'||r.mode==='load'||r.mode==='turn')&&!r.th?1:0,.06);// the player's stance (own): how far things are done stands in STANCE, above
   const riding=own&&!r.air&&!r.swim&&(r.mode==='ride'||r.mode==='turn'||r.mode==='load'||r.mode==='carve'),q_=riding?1:0;r.go=mix(r.go??q_,q_,.07);r.dir=mix(r.dir??sign(r.u||r.side||1),sign(r.u||r.side||1),STANCE.swap);
   // in a hard carve the hand on the side he rides to lets go and is stretched out for balance
@@ -387,3 +395,4 @@ const own=v=>{if(hero)hero.visible=plank.visible=gear.visible=wing.visible=v};
  const api=dt=>{ctx.follow?.();if(!towOn)crowd(dt);if(towOn)return pulled(clamp(dt,0,.05));if(!jetOn)return;dt=clamp(dt,0,.05);if(!spot){const w=ctx.m.sky.wind(jetOn.X,8,jetOn.Z,wv);wdir=atan2(w.x,-w.z);wspd=hypot(w.x,w.z)}if(dt)jetOn.step(dt);jet.draw(jetOn,dt,{inside:api.inside,air:[sin(wdir)*wspd,-cos(wdir)*wspd]});upload()};
  ctx.on('org',()=>{if(!spray)return;const dx=o3.X-spray.base.X,dz=o3.Z-spray.base.Z,a=spray.A.array;for(let i=0;i<SPRAY;i++){a[i*4]-=dx;a[i*4+2]-=dz}for(let i=0,b=beads.A.array;i<BEADS;i++){b[i*4]-=dx;b[i*4+2]-=dz}beads.dirty=true;spray.base.X=o3.X;spray.base.Z=o3.Z;spray.dirty=true});
  Object.defineProperties(api,{meshes:{get:()=>mesh},riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});api.burst=burst;api.paint=look=>{print=look;plank?.paint(look)};api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;api.drive=drive;api.pull=pull;api.splash=(r,v)=>tow?.splash(r,v);api.park=park;api.leave=leave;api.trick=trick;api.tools={wind:()=>[wdir,wspd],axis,wet:(X,Z)=>{ctx.chart.at(X,Z,ch);return ch.sd<-1&&ch.depth>.16},pfit,at:(X,Z)=>{ctx.chart.at(X,Z,ch);ch.y??=ch.depth?-ch.depth:.5;return ch},burst,hit:(X,Y,Z)=>ctx.m.isles?.hit?.(X,Y,Z),riders:()=>riders};Object.defineProperties(api,{me:{get:()=>me}});return api}
+
