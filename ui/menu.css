@@ -125,3 +125,4 @@ select{font-family:inherit}
 .reef-bar button{min-height:46px;border-radius:14px;color:#fff;font:600 14px/1.2 inherit;text-transform:none}
 #reefSki{grid-column:1/-1}
 @media (orientation:landscape){.reef-bar{grid-template-columns:repeat(4,1fr)}}
+.nav .windlink{color:var(--m-teal)!important}@container stage (max-width:620px){.nav .windlink{grid-column:1/-1;text-align:center}}

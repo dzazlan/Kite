@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08293a">
+<title>Wind tracker · Funadhoo</title>
+<link rel="icon" href="ui/icon/touch-180.png"><link rel="stylesheet" href="ui/wind.css">
+</head>
+<body>
+<main>
+  <section class="chart" aria-label="Wind map">
+    <canvas id="map" aria-label="Wind over the islands. Tap a place for its forecast"></canvas>
+    <header><a href="./" class="pill">‹ Game</a><h1>Wind tracker</h1><button type="button" class="pill" id="again" aria-label="Get the forecast again">↻</button></header>
+    <div class="views" role="group" aria-label="Map"><button type="button" data-view="funadhoo" aria-pressed="true">Funadhoo</button><button type="button" data-view="faru" aria-pressed="false">Farukolhu</button><button type="button" data-view="atoll" aria-pressed="false">Atoll</button></div>
+    <div class="legend" aria-label="Colour by knots"><span>0</span><i></i><span>35+ kn</span></div>
+    <p class="clock" id="clock"></p>
+  </section>
+  <section class="timeline" aria-label="Next three days">
+    <button type="button" id="play" aria-label="Play the forecast">▶</button>
+    <canvas id="bars" tabindex="0" role="slider" aria-label="Hour of the forecast" aria-valuemin="0" aria-valuemax="71" aria-valuenow="0"></canvas>
+  </section>
+  <section class="details" aria-live="polite">
+    <div class="now"><div class="arrow" id="arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22 5 7l7 4 7-4z"/></svg></div><p class="knots"><b id="knots">–</b><span>knots</span></p><p class="verdict"><b id="word">Getting the forecast…</b><span id="advice"></span></p></div>
+    <p class="hint">Tap the water to see where you can ride from there.</p>
+    <p id="shore"></p>
+    <ul id="routes"></ul>
+    <dl>
+      <div><dt>From</dt><dd id="from">–</dd></div><div><dt>Gusts</dt><dd id="gust">–</dd></div><div><dt>Kite</dt><dd id="kite">–</dd></div>
+      <div><dt>Air</dt><dd id="air">–</dd></div><div><dt>Rain</dt><dd id="rain">–</dd></div><div><dt>Cloud</dt><dd id="cloud">–</dd></div>
+      <div><dt>Waves</dt><dd id="wave">–</dd></div><div><dt>Swell</dt><dd id="swell">–</dd></div><div><dt>Water</dt><dd id="water">–</dd></div>
+      <div class="wide"><dt>Tide (sea level, estimate)</dt><dd id="tide">–</dd></div>
+    </dl>
+    <h2>Best time to kite</h2>
+    <ul id="best"></ul>
+    <button type="button" id="ride">Use this wind in the game</button>
+    <p class="credit">These are weather models' forecasts, not a sensor on the beach, and the models are too coarse to tell the two islands far apart. Tide is rough near reefs: do not navigate by it. Routes come from the game's own map of the islands, at middle tide: they do not know coral heads, boats, current or how the island blocks the wind. Ask local riders and check the sky and sea before you go out.<br><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0)</p>
+  </section>
+</main>
+<script type="module" src="ui/windtracker.js"></script>
+</body>
+</html>
