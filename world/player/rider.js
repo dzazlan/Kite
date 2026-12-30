@@ -51,6 +51,10 @@ export async function createRider(ctx,{uB}){
   const bones=body.skeleton.bones,rest=body.skeleton.boneInverses.map(m=>m.clone().invert()),index=n=>{const i=bones.findIndex(b=>b.name===n);if(i<0)throw Error(`${RIDER.file}: the bone ${n} is missing`);return i};
   const joints=jointsOf(n=>{const e=rest[index(n)].elements,l=Math.hypot(e[4],e[5],e[6]);return{p:[e[12],e[13],e[14]],y:[e[4]/l,e[5]/l,e[6]/l]}});
 
+  // the eyes of this body are tied to its chest: they stayed behind when the head turned, and hung before him when the view was through them. What lies above the head joint is head
+  {const g=body.geometry,P=g.attributes.position,J=g.attributes.skinIndex,W=g.attributes.skinWeight,head=index('Head'),neck=index('Neck');
+    for(let i=0;i<P.count;i++){if(P.getY(i)<joints.head[1]+.04)continue;let h=0;for(let k=0;k<4;k++){const b=J.getComponent(i,k);if(b===head||b===neck)h+=W.getComponent(i,k)}
+      if(h<.5){J.setXYZW(i,head,0,0,0);W.setXYZW(i,1,0,0,0)}}J.needsUpdate=W.needsUpdate=true}
   // ---- the look
   const own={uInside:{value:0},uBlow:{value:new THREE.Vector4(0,0,1,0)},uFlap:{value:0}},m=daylight(ctx,body.material,{uniforms:own,vhead:'uniform float uInside;varying float vHide;'+CLOTH.head,vnormal:CLOTH.normal,vmove:'transformed+=clothMove;',
     // seen through his own eyes, his head is not in the way
