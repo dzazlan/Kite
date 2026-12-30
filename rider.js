@@ -36,19 +36,21 @@ export function createRules(t){
   const left=r=>{const h=max(0,r.y),g=r.g||G;return(r.vy+sqrt(max(0,r.vy*r.vy+2*g*h)))/g};
   const wipe=(r,why,hurt)=>{r.mode='wipe';r.t=0;r.ch=0;r.load=0;r.lp=null;r.kv=0;r.wipeT=1.5+min(1.6,hurt*.17);r.drop=hurt>6.2;r.boT=0;r.grabT=r.oneT=0;r.force=0;r.over=0;r.sent=null;r.ready=false;say(r,'wipe',{why,sink:hurt});if(r.lose&&!r.lost&&why!=='beach'&&(why==='board'||hurt>5))loseBoard(r)};
   /** off the water. c: how well the edge was loaded, k: how well the kite stood overhead, late: what is left of the tension */
-  const launch=(r,{c,k,late,when,hop},vh,vel,E,wind)=>{r.perfect=when==='green'&&k>.8;const hh=(r.board?.pop||1)*(hop||(1+.75*r.ten)*clamp((.35+4.8*c**1.2*k*late)*clamp(vh/9,.3,1.25)*clamp(E,.3,1.6)**.7*clamp(wind/8.2,.6,1.8)**1.4*(r.perfect?1.12:1),.2,16));r.kv=0;r.ready=false;r.sent=null;r.pop=r.ten=r.tenT=r.loopT=0;r.hop1=!!hop;
-    Object.assign(r,{mode:'air',t:0,g:G,vy:sqrt(2*G*hh),air:.001,tw:0,rx:0,ry:0,gx:0,gy:0,wx:0,wy:0,done:[],grabT:0,oneT:0,boT:0,lp:null,top:0,long:0,redirect:0,dive:'',cue:false,load:0,push:null,diveTo:0,nx:0,ny:0,asked:0,wind0:wind,take:{when,speed:vh,pull:E}});say(r,'off',{h:hh,perfect:r.perfect});t.burst([r.X,0,r.Z],24+(hh*8|0),.6+.10*min(8,hh),dir(vel).map(v=>v*vh))};
+  const launch=(r,{c,k,late,when,hop,snap},vh,vel,E,wind)=>{r.perfect=when==='green'&&k>.8;const hh=(r.board?.pop||1)*(hop||(1+.75*r.ten)*clamp((.35+4.8*c**1.2*k*late)*clamp(vh/9,.3,1.25)*clamp(E,.3,1.6)**.7*clamp(wind/8.2,.6,1.8)**1.4*(r.perfect?1.12:1),.2,16));r.kv=0;r.ready=false;r.sent=null;r.pop=r.ten=r.tenT=r.loopT=0;r.hop1=!!hop;
+    Object.assign(r,{mode:'air',t:0,g:G,vy:sqrt(2*G*hh),air:.001,tw:0,rx:0,ry:0,gx:0,gy:0,wx:0,wy:0,done:[],grabT:0,oneT:0,boT:0,lp:null,top:0,long:0,redirect:0,dive:'',cue:false,load:0,push:null,diveTo:0,nx:0,ny:0,asked:0,wind0:wind,take:{when,speed:vh,pull:E}});say(r,'off',{h:hh,perfect:r.perfect,pop:snap});if(snap>.8)t.burst([r.X,0,r.Z],30*snap|0,.55*snap,dir(vel).map(v=>v*vh*.3));   // the tail throws water
+    t.burst([r.X,0,r.Z],24+(hh*8|0),.6+.10*min(8,hh),dir(vel).map(v=>v*vh))};
   // JUMPING WITH THE BAR ALONE. The kite is sent up from its side quickly, and pulled in when it is overhead. Sent but not pulled he only turns; pulled too low it is a hop
   const sending=(r,dt,vh,vel,E,wind)=>{const I=r.in,h=r.ka*r.side;let s=r.sent;
     if(!s){if(r.kr*r.side<-.42&&h>.34&&vh>3.4&&E>.3)r.sent={t:0,low:I.pow};return}
     s.t+=dt;s.low=min(s.low,I.pow);r.ready=h<.38&&h>-.16;if(h<-.18||s.t>1.7||h>.5&&r.kr*r.side>.1){r.sent=null;r.ready=false;return}
     if(I.pow>.62&&I.pow>s.low+.18)launch(r,{c:clamp(s.t/.45,.7,1),k:h>.38?.12*sst(.75,.38,h):sst(.62,.30,abs(h-.06)),late:s.t>1.3?.6:1,when:h>.38?'early':s.t>1.3?'late':'green'},vh,vel,E,wind)};
   // THE EDGE. Leaning back over the heels (in.lean 1) holds him against the kite: more of its pull becomes speed, and the lines load up. He can ride like that as long as he likes, and stand up again
-  // without leaving the water. Stood up from a loaded edge with the kite sent up, he jumps; thrown forward from it (in.lean below 0) without the kite, the board gives a small pop
+  // without leaving the water. Stood up from a loaded edge with the kite sent up, he jumps; thrown forward from it (in.lean below 0) without the kite, the board pops:
+  // the sharper he lets the edge go the higher, as a loaded spring does, and let go slowly it hardly clears the water
   const edging=(r,dt,vh,vel,E,wind)=>{const l=r.in.lean||0;if(l>.5&&vh>3.2&&E>.3){r.tenT+=dt;r.ten=min(1,r.ten+dt/.85);r.pop=0;return}
     if(r.ten>.55&&r.tenT){r.pop=.3}r.tenT=0;if(r.pop>0){r.pop-=dt;const h=r.ka*r.side;
       if((r.sent||r.kr*r.side<-.2)&&h<.42&&h>-.2)launch(r,{c:1,k:sst(.62,.30,abs(h-.06)),late:1,when:'green'},vh,vel,E,wind);
-      else if(l<-.3&&!r.sent)launch(r,{c:1,k:0,late:1,when:'pop',hop:(.35+.75*r.ten)*clamp(vh/9,.5,1.2)},vh,vel,E,wind)}
+      else if(l<-.3&&!r.sent){const snap=mix(1.4,.45,sst(.05,.22,.3-r.pop));launch(r,{c:1,k:0,late:1,when:'pop',snap,hop:(.35+.75*r.ten)*clamp(vh/9,.5,1.2)*snap},vh,vel,E,wind)}}
     else r.ten=max(0,r.ten-dt*2)};
   // THE BOARD COMES OFF. It keeps his speed, skips and turns, and then lies there, drifting with the wind a little less than he does
   const loseBoard=r=>{r.tack=0;const v=hypot(r.vx,r.vz)||1,q=1.05+.35*sin(r.X*7.3+r.Z*3.1),a=.35*sin(r.X*3.7+r.Z);r.lost={X:r.X,Z:r.Z,y:max(0,r.y)+.3,vx:(r.vx*cos(a)-r.vz*sin(a))*q,vz:(r.vz*cos(a)+r.vx*sin(a))*q,vy:2.1+v*.12,a:r.X%6,w:3+v*.5,flip:0,t:0};say(r,'lost')};

@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='2.2';
+const VERSION='2.3';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {MONTHS,windDay,month,swellOf,seaOf,normalOf,pointOf,shelter,lagoonFor,conditions,LAGOONS,KNOT} from './wind.js';
@@ -321,7 +321,7 @@ try{
     if(!kites.inside){const lies=m.kd||m.released,r=real();hand.step(dt,{sheet:r?grips.sheet:b.sheet,steer:m.released?0:x,aside:r?grips.aside:0,held:r?grips.count:b.steer?1:0,kite:lies?0:Math.sin(m.ka||0),pull:lies?0:m.E||0,rough:clamp((m.speed||0)/10)},r?{top:46,trim:G.trim,slack:lies?1:0}:{top:52,travel:30,slack:lies?1:0})}
     for(const e of m.ev.splice(0)){
       if(e.k==='kitehit')sound.splash(1.6);else if(e.k==='snatch')sound.splash(.9);else if(e.k==='plop')sound.splash(e.sink*.9);else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
-      else if(e.k==='off'){if(!seen.jump){seen.jump=1;store.set('seen',seen)}if(e.perfect)note('Perfect take-off','good',1)}
+      else if(e.k==='off'){if(!seen.jump){seen.jump=1;store.set('seen',seen)}if(e.perfect)note('Perfect take-off','good',1);else if(e.pop>1.1)note('Sharp pop','good',1);else if(e.pop<.75)note('Soft pop: flick faster','warning',1.4)}
       else if(e.k==='kitedown'){if(e.why==='calm')toast('Too little wind here: the kite came down',2.6);else if(e.why==='stall')toast('Held in too long: the kite stalled and fell back\nLet the bar out sooner',3);else if(e.why==='slack')toast('The lines went slack and the kite fell out of the sky\nDo not ride at it: edge away',3);else if(e.why==='flown')toast('The kite sank into the water\nHold it up with a little pull on the upper end',3)}
       else if(e.k==='lost')toast('Your board floats away. Fly the kite to its side: it drags you there',4);else if(e.k==='board')toast('You have the board. Fly the kite to one side to start',2.6);else if(e.k==='boardback')toast('Your board is back. Fly the kite to one side to start',2.4)
       else if(e.k==='rescue'){ride({course:!!G.course,lesson:!!G.lesson,keep:true,said:'A boat brought you back to the wind'});return}

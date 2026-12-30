@@ -109,3 +109,5 @@ test('a second tap straight after the grab makes it a board off',async()=>{const
 // ---------- the kite brought low while the edge is held: more power, and still upwind
 test('leaning back with the board set up the wind, the bar held over to bring the kite low: he keeps climbing',async()=>{for(const kn of[18,24]){const L=await cruise({kn}),c={lean:1,y:1};L.run(3,c);let X=L.r.X,Z=L.r.Z,low=0;
   L.run(4,()=>{const k=L.r.ka*L.r.side;low=Math.max(low,k);return{...c,x:k<1.15?L.r.side:0}});assert.ok(low>1,`${low}`);assert.ok(L.r.Z<Z-3,`${kn} kn: ${Z-L.r.Z} up the wind`);assert.ok(!L.has('wipe'))}});
+// ---------- the pop: how sharply the edge is let go
+test('a sharp flick pops higher than a slow one, and says which it was',async()=>{const pop=async slow=>{const L=await cruise();L.run(1.5,{lean:1});if(slow){L.run(.09,{lean:.2});L.run(.09,{lean:-.1})}L.run(4,()=>({lean:L.r.mode==='air'?0:-1}),()=>L.has('land'));return[L.has('off'),L.has('land')]},[a,al]=await pop(false),[b,bl]=await pop(true);assert.ok(al&&bl,'both leave the water');assert.ok(al.height>bl.height*1.6,`${al.height} ${bl.height}`);assert.ok(a.pop>1.1&&b.pop<.8,`${a.pop} ${b.pop}`)});
