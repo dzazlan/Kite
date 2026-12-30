@@ -1,12 +1,16 @@
-// The board's stick can be left where it is, as a rider settles into his heels and stays there: pull it a little past its rim and let go. A touch takes it over again, a tap lets it go.
+// The board's stick can be left where it is, as a rider settles into his heels and stays there: pull it well past its rim, keep it there until the padlock fills, and let go. Hard steering alone never does it. A touch takes it over again, a tap lets it go.
 // It also lets go by itself when the ride it was set for is over. x right, y down, 1 is the rim
-const PAST=1.5,BACK=1.3,MIDDLE=.35;
+const PAST=1.8,BACK=1.5,MIDDLE=.35,HOLD=.7;
 export class BoardLock{
   constructor(){this.clear()}
-  clear(){this.x=this.y=0;this.locked=this.armed=this.held=false;this.out=0;this.was=''}
-  down(){this.from=[this.x,this.y,this.locked];this.held=true;this.moved=false;this.armed=false}
+  clear(){this.x=this.y=0;this.locked=this.armed=this.held=this.past=false;this.t=this.out=0;this.was=''}
+  down(){this.from=[this.x,this.y,this.locked];this.held=true;this.moved=false;this.armed=this.past=false;this.t=0}
   /** how far the thumb is from where it came down */
-  move(dx,dy){let x=this.from[0]+dx,y=this.from[1]+dy;const l=Math.hypot(x,y);if(Math.hypot(dx,dy)>.2)this.moved=true;this.armed=this.armed?l>BACK:l>PAST;if(l>1){x/=l;y/=l}this.x=x;this.y=y}
+  move(dx,dy){let x=this.from[0]+dx,y=this.from[1]+dy;const l=Math.hypot(x,y);if(Math.hypot(dx,dy)>.2)this.moved=true;this.past=this.past?l>BACK:l>PAST;if(!this.past){this.armed=false;this.t=0}if(l>1){x/=l;y/=l}this.x=x;this.y=y}
+  /** every frame while the thumb is down: true the moment it has been held out long enough */
+  tick(dt){if(!this.held||!this.past||this.armed)return false;this.t+=dt;return this.armed=this.t>=HOLD}
+  /** how full the padlock is, 0..1 */
+  get fill(){return this.armed?1:this.past?Math.min(1,this.t/HOLD):0}
   up(){if(!this.held)return;this.locked=this.armed||this.from[2]&&this.moved&&Math.hypot(this.x,this.y)>MIDDLE;this.held=this.armed=false;if(!this.locked)this.x=this.y=0}
   /** the phone took the finger away */
   cancel(){if(!this.held)return;[this.x,this.y,this.locked]=this.from;this.held=this.armed=false}

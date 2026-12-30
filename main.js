@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='2.1';
+const VERSION='2.2';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {MONTHS,windDay,month,swellOf,seaOf,normalOf,pointOf,shelter,lagoonFor,conditions,LAGOONS,KNOT} from './wind.js';
@@ -275,11 +275,13 @@ try{
   // the board's stick: down leans back over the heels, up stands on a flat board, sideways turns the board. It counts from where the thumb came down, so one need not look. The other hand has the bar in
   // the middle meanwhile. In the air it turns his body for as long as it is pushed
   const boardLock=new BoardLock();let locks=null;   // locks: whose ride the lock belongs to
-  const showStick=()=>{const p=$('stick');p.style.setProperty('--x',G.stick.x);p.style.setProperty('--y',G.stick.y);p.classList.toggle('arm',boardLock.armed);p.classList.toggle('locked',boardLock.locked&&!boardLock.held);p.classList.toggle('pushed',boardLock.held&&Math.hypot(boardLock.x,boardLock.y)>.7)};
+  const showStick=()=>{const p=$('stick');p.style.setProperty('--x',G.stick.x);p.style.setProperty('--y',G.stick.y);p.classList.toggle('arm',boardLock.armed);p.classList.toggle('filling',!boardLock.armed&&boardLock.fill>0);p.style.setProperty('--arm',boardLock.fill);p.classList.toggle('locked',boardLock.locked&&!boardLock.held);p.classList.toggle('pushed',boardLock.held&&Math.hypot(boardLock.x,boardLock.y)>.7)};
   {const p=$('stick'),FULL=34,soft=v=>Math.sign(v)*Math.max(0,Math.abs(v)-.1)/.9;let at=null;
+    // a thumb that is held still sends nothing: the padlock fills by the clock
+    const hold=()=>{let was=performance.now();const step=now=>{if(!at)return;boardLock.tick(Math.min(.25,(now-was)/1000));was=now;showStick();requestAnimationFrame(step)};requestAnimationFrame(step)};
     const read=()=>{G.stick.x=soft(boardLock.x);G.stick.y=soft(boardLock.y);showStick()},off=end=>{if(!at)return;at=null;boardLock[end]();p.classList.remove('on');read()};
     const to=e=>{const[x,y]=turned(e.clientX-at.x,e.clientY-at.y);boardLock.move(x/FULL,y/FULL);read()};
-    p.addEventListener('pointerdown',e=>{if(!holds())return;e.preventDefault();p.setPointerCapture(e.pointerId);if(G.me?.mode==='air')boardLock.clear();at={id:e.pointerId,x:e.clientX,y:e.clientY};boardLock.down();p.classList.add('on');read();if(G.me)grips.middle()});
+    p.addEventListener('pointerdown',e=>{if(!holds())return;e.preventDefault();p.setPointerCapture(e.pointerId);if(G.me?.mode==='air')boardLock.clear();at={id:e.pointerId,x:e.clientX,y:e.clientY};boardLock.down();p.classList.add('on');read();hold();if(G.me)grips.middle()});
     p.addEventListener('pointermove',e=>{if(at?.id===e.pointerId)to(e)});p.addEventListener('pointerup',e=>{if(at?.id===e.pointerId)off('up')});for(const n of['pointercancel','lostpointercapture'])p.addEventListener(n,e=>{if(at?.id===e.pointerId)off('cancel')});
     letGo=()=>off('cancel');for(const n of['touchend','touchcancel'])addEventListener(n,e=>{if(at&&![...e.touches].some(t=>p.contains(t.target)))off(n==='touchend'?'up':'cancel')},{capture:true,passive:true})}
   const taken=()=>{grips.cancel();sky.clear();taps.clear()},all=()=>{taken();letGo();thumbs.l.letGo();thumbs.r.letGo()};view.addEventListener('pointercancel',taken);addEventListener('blur',all);screen.orientation?.addEventListener?.('change',all);

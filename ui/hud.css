@@ -40,6 +40,7 @@
 #stick{bottom:34px}
 /* a small padlock under the stick: it shows while the thumb pushes, lights up past the rim and stays while the board is held */
 #stick.pushed::before,#stick.arm::before,#stick.locked::before{content:"";position:absolute;left:50%;bottom:-24px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#0a253699 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='1.6'%3E%3Crect x='5.5' y='9' width='9' height='6.5' rx='1.5' fill='%23fff'/%3E%3Cpath d='M7 9V7.2a3 3 0 0 1 6 0V9'/%3E%3C/svg%3E") center/100% no-repeat}
+#stick.filling::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='1.6'%3E%3Crect x='5.5' y='9' width='9' height='6.5' rx='1.5' fill='%23fff'/%3E%3Cpath d='M7 9V7.2a3 3 0 0 1 6 0V9'/%3E%3C/svg%3E"),conic-gradient(var(--m-teal) calc(var(--arm)*1turn),#0a253699 0);background-size:100%;width:26px;height:26px;margin-left:-13px;bottom:-27px}
 #stick.arm::before,#stick.locked::before{background-color:var(--m-teal)}#stick.locked{border-color:var(--m-teal);box-shadow:0 0 0 2px var(--m-teal)}
 #stick svg{stroke-width:2.4}
 

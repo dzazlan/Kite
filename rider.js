@@ -168,7 +168,9 @@ export function createRules(t){
       // unless the stick holds the board down the wind, which is how a turn begins
       slid=r.slid=(r.slid||0)+((slide(r,dt,vh,E)?1:0)-(r.slid||0))*min(1,dt*6),
       brace=r.brace=(r.brace||0)+((I.real&&r.mode==='ride'&&r.sent&&(I.y||0)>-.3?1:0)-(r.brace||0))*min(1,dt*7),
-      hard=r.mode==='ride'&&!r.force?sst(.45,.95,I.x*r.side)*sst(.6,1.0,r.ka*r.side):0,Y=clamp((I.y||0)+(r.lb>0?.3:.75)*r.lb,-1,1),up0=Y>0?Y*high*(1-.35*abs(r.th)):Y*1.3;r.bear+=(hard-r.bear)*min(1,dt*(hard>r.bear?1.3:1.0));const up1=mix(up0,-1.25,r.bear),up=mix(mix(up1,max(up1,.6),brace),-1.1,r.glide?.k==='dark'?slid:0);
+      // unless he holds his edge against it: heels down or the board set up the wind, he takes the power and keeps climbing. Far too much of it drags him off all the same
+      grip=max(sst(.2,.7,r.lb),sst(.2,.6,I.y||0))*(1-sst(1.45,1.8,E)),
+      hard=r.mode==='ride'&&!r.force?sst(.45,.95,I.x*r.side)*sst(.6,1.0,r.ka*r.side)*(1-grip):0,Y=clamp((I.y||0)+(r.lb>0?.3:.75)*r.lb,-1,1),up0=Y>0?Y*high*(1-.35*abs(r.th)):Y*1.3;r.bear+=(hard-r.bear)*min(1,dt*(hard>r.bear?1.3:1.0));const up1=mix(up0,-1.25,r.bear),up=mix(mix(up1,max(up1,.6),brace),-1.1,r.glide?.k==='dark'?slid:0);
     if(I.y>.6&&!want&&r.mode!=='air'){if((r.push=(r.push||0)+dt)>.7){r.push=-9;say(r,'wind')}}else if(r.push>0||want)r.push=min(0,r.push||0);
     if((r.hold-=dt)<0)r.force=0;const side=r.force||want,offFor=(s,u)=>s>0?u:-u,head=(s,u)=>t.axis(r,offFor(s,u))+(s<0?PI:0),far=vh*2.1+9,
       sea=(s,c)=>{const q=head(s,c);return t.at(r.X+sin(q)*20,r.Z-cos(q)*20).sd},off_=s=>[.1,-.4,.3,.5].reduce((a,c)=>sea(s,c)<sea(s,a)-2?c:a,-.1);   // off a beach: how far up or down the wind leads away from the sand on that side
