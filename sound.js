@@ -93,7 +93,7 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
   /** a soft blow: a low note that falls */
   const thud=(f0,f1,v,secs,{at=0,side=0}={})=>{const t=A.currentTime+at,o=A.createOscillator(),g=A.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+secs*.7);swell(g.gain,t,v,.03,secs);o.connect(g);place(g,side);o.start(t);o.stop(t+secs*2.2)};
 
-  const api={start,get volume(){return vol},set(v){vol=clamp(v);if(A){A.resume?.();to(out.gain,loud(),.08)}},
+  const api={start,get context(){return A},get volume(){return vol},set(v){vol=clamp(v);if(A){A.resume?.();to(out.gain,loud(),.08)}},
     /**
      * delta      seconds since the last picture
      * speed      of the rider, m/s

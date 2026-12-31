@@ -53,7 +53,7 @@ export function createTrack(){let list=[],lag=null,last=-1e9;return{
 
 // ---------- who is there
 /** what somebody told of himself, or null */
-export function cleanWho(m,b){if(!m||typeof m!=='object'||m.v!==PROTOCOL)return null;const n=cleanName(m.n),ok=(v,a,c)=>typeof v==='number'&&v>=a&&v<=c;if(!n||!KINDS.includes(m.k)||!ok(m.X,b.X0,b.X1)||!ok(m.Z,b.Z0,b.Z1)||!ok(m.h,-1e3,1e3))return null;return{name:n,kind:m.k,X:m.X,Z:m.Z,h:m.h,voice:m.s===1||m.s===2?m.s:0}}
+export function cleanWho(m,b){if(!m||typeof m!=='object'||m.v!==PROTOCOL)return null;const n=cleanName(m.n),ok=(v,a,c)=>typeof v==='number'&&v>=a&&v<=c;if(!n||!KINDS.includes(m.k)||!ok(m.X,b.X0,b.X1)||!ok(m.Z,b.Z0,b.Z1)||!ok(m.h,-1e3,1e3))return null;return{name:n,kind:m.k,X:m.X,Z:m.Z,h:m.h,voice:m.s===1||m.s===2?m.s:0,tie:typeof m.t==='number'&&m.t>=0&&m.t<1?m.t:0}}
 
 /** join: joinRoom of Trystero. lagoon: 1, or the next one when that is full. on: {people(), came(name), left(name), full(), trouble(text)} */
 export function createOnline({join,name,bounds,relays,on,lagoon=1,clock=()=>performance.now()/1000}){
@@ -70,6 +70,6 @@ export function createOnline({join,name,bounds,relays,on,lagoon=1,clock=()=>perf
     step(dt,at,me,{head=0,sea=0,paused=false,craft=''}={}){const was=mine;mine=at;if((told-=dt)<=0||was?.k!==at.k||was?.s!==at.s){told=TELL;tell()}
       if((wait-=dt)>0||!me)return;const near=[...all].filter(([,p])=>p.name&&Math.hypot(p.X-at.X,p.Z-at.Z)<NEAR).map(([id])=>id);if(!near.length)return;wait=Math.max(0,wait+(paused?.5:RATE));move.send(craft?packCraft(craft,me,{sea,t:clock()+1}):pack(me,{head,sea,t:clock()+1,paused}),{target:near}).catch(()=>{})},
     /** everybody, nearest to (X,Z) first: {id, name, kind, X, Z, h, away, body}. body: how he and what he rides stand just now, when he is near. voice: as s above */
-    people(X,Z){const now=clock();return shown().map(([id,p])=>{const b=p.track.age(now)<8?p.track.at(now):null,body=b?.on===p.kind?b:null,x=body?body.X:p.X,z=body?body.Z:p.Z;return{id,name:p.name,kind:p.kind,voice:p.voice,X:x,Z:z,h:p.h,body,away:Math.hypot(x-X,z-Z)}}).sort((a,b)=>a.away-b.away)},
+    people(X,Z){const now=clock();return shown().map(([id,p])=>{const b=p.track.age(now)<8?p.track.at(now):null,body=b?.on===p.kind?b:null,x=body?body.X:p.X,z=body?body.Z:p.Z;return{id,name:p.name,kind:p.kind,voice:p.voice,tie:p.tie,X:x,Z:z,h:p.h,body,away:Math.hypot(x-X,z-Z)}}).sort((a,b)=>a.away-b.away)},
     hide(id){hidden.add(id);on.people()},
     leave(){shut=true;all.clear();return room.leave()?.catch?.(()=>{})}}}

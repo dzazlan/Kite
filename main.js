@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='4.5';
+const VERSION='4.6';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {TIDE,moving} from './world/lagoon.js';
@@ -140,12 +140,17 @@ try{
   const windNow=()=>{const t=new Date(),m=t.getUTCMonth(),d=windDay(m,'good',dice(Math.floor(t/864e5)));return{month:m,from:Math.round((d.from*180/Math.PI+360)%360),knots:Math.round(d.knots),gusts:1,swell:null,swellFrom:null,period:null}};
   const onlineSay=t=>{$('onlineSay').textContent=t};
   const placeOf=p=>{const q=SPOTS.filter(s=>s.at&&s.id!=='own').map(s=>[Math.hypot(s.at.X-p.X,s.at.Z-p.Z),s.name]).sort((a,b)=>a[0]-b[0])[0];return q[0]<600?q[1]:'near '+islandNear(p.X,p.Z).name},far=m=>m<995?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
-  const hereNow=()=>{const m=craft(),k=!m||mode==='menu'?'menu':G.quad?'drone':G.ski?'ski':G.tow?'tow':'kite',p=m||placeFor(day).at||START;return{k,X:clamp(p.X,BOUNDS.X0,BOUNDS.X1),Z:clamp(p.Z,BOUNDS.Z0,BOUNDS.Z1),h:where().turn||0,s:voice&&voice.state!=='starting'?voice.mode:0}};
+  const hereNow=()=>{const m=craft(),k=!m||mode==='menu'?'menu':G.quad?'drone':G.ski?'ski':G.tow?'tow':'kite',p=m||placeFor(day).at||START;return{k,X:clamp(p.X,BOUNDS.X0,BOUNDS.X1),Z:clamp(p.Z,BOUNDS.Z0,BOUNDS.Z1),h:where().turn||0,s:voice&&voice.state!=='starting'?voice.mode:0,t:TIE}};
   // voice (voice.js): off until he turns it on, and off again with every visit
-  let voice=null,talkAt=0;const WAYS=['Voice is off. Nobody hears you.','People within about 300 m who have voice on hear each other.','You hear and are heard by everybody online who chose Everyone, and by those who are near.'];
+  const TIE=Math.random();let voice=null,talkAt=0,checkAt=0;const WAYS=['Voice is off. Nobody hears you.','People within about 300 m who have voice on hear each other.','You hear and are heard by everybody online who chose Everyone, and by those who are near.'];
   const voiceView=()=>{const m=voice?.mode||0,s=voice?.state,b=$('micNow');b.hidden=!live||!m;b.textContent=s==='starting'?'Mic…':s==='listening'?'Listening':voice?.muted?'Mic off':'Mic on';b.classList.toggle('live',s==='on'&&!voice.muted);b.setAttribute('aria-label',voice?.muted?'Microphone is off. Turn it on':'Microphone is on. Turn it off');
     for(const c of $('voiceWay').children){const on=+c.dataset.voice===m;c.classList.toggle('active',on);c.setAttribute('aria-pressed',on)}
     const who=m&&live?voice.talking.map(id=>crowd.find(p=>p.id===id)?.name).filter(Boolean):[];$('voiceSay').textContent=WAYS[m]+(s==='listening'?' The microphone is not allowed, so you can only listen.':'')+(who.length?' Now: '+who.join(', ')+'.':'')};
+  // what arrives and what goes out, while the panel is open: so one sees which side is silent
+  const voiceCheck=async()=>{const v=voice,box=$('voiceCheck');if(!v?.mode||v.state==='starting'){box.replaceChildren();$('voiceAgain').hidden=true;return}const l=await v.listen();if(v!==voice||!v.mode)return;$('voiceAgain').hidden=!v.talking.length;
+    const line=(name,text,ok)=>{const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span');b.textContent=name;s.textContent=text;li.className=ok?'ok':'no';li.append(b,s);return li};
+    box.replaceChildren(line('Your microphone',v.state==='listening'?'not allowed in this browser':v.muted?'off':l.mine===null?'on':l.mine>.004?'picks up sound':'on, but silent just now',v.state==='on'&&!v.muted),...v.talking.map(id=>{const q=l.from[id];return line(crowd.find(p=>p.id===id)?.name||'?',!q?.come?'nothing arrives from here':q.loud>.004?'sound arrives':'connected, but silent just now',q?.come)}))};
+  $('voiceAgain').onclick=()=>{sound.start();const w=voice?.again();if(w)store.set('voiceWay',w);$('voiceAgain').textContent='Started again. Still nothing? Tap once more'};
   const speak=(m,muted=false)=>{if(!live)return;voice.set(m).then(()=>{if(muted&&voice?.mode)voice.mute(true);sound.start()});voiceView()};
   for(const c of $('voiceWay').children)c.onclick=()=>speak(+c.dataset.voice);
   $('micNow').onclick=()=>{if(voice?.state==='on')voice.mute(!voice.muted);else panel('onlinePanel')};
@@ -156,7 +161,7 @@ try{
   const connect=async(name,lagoon,quiet)=>{const mine=++turnNo;try{net??=await import('./lib/trystero.min.js');await leaving}catch{onlineSay('That did not load. Check your connection.');return false}
     if(mine!==turnNo)return false;let hush=quiet;setTimeout(()=>hush=false,8000);live=createOnline({join:net.joinRoom,name,lagoon,bounds:BOUNDS,relays:globalThis.KITE_RELAYS,on:{people:()=>{onlineView();for(const k in charts)charts[k].draw()},came(n){if(!hush){sound.chime();toast(n+' is online',2)}},left:n=>toast(n+' went offline',2),
       full(){if(lagoon<4){voice?.leave();voice=null;leaving=live?.leave();live=null;connect(name,lagoon+1,quiet)}else{offline();onlineSay('Everything is full just now. Try again later.')}},trouble:t=>onlineSay(t)}});
-    voice=createVoice({room:live.room,on:()=>voiceView()});kites.together=true;onlineSay(lagoon>1?`The first lagoon is full. You are in lagoon ${lagoon}.`:'');onlineView();return true};
+    voice=createVoice({room:live.room,tie:TIE,context:()=>sound.context,way:store.get('voiceWay','player'),on:()=>voiceView()});kites.together=true;onlineSay(lagoon>1?`The first lagoon is full. You are in lagoon ${lagoon}.`:'');onlineView();return true};
   const goOnline=async name=>{offline();onlineSay('Going online…');if(await connect(name,1,false))lend(windNow())};
   const offline=()=>{turnNo++;if(!live&&!borrowed)return;voice?.leave();voice=null;leaving=live?.leave();live=null;crowd=[];kites.together=false;for(const id of[...kites.guests.keys()])kites.guest(id,null);for(const e of marks.values())e.remove();marks.clear();giveBack();onlineSay('');onlineView();for(const k in charts)charts[k].draw()};
   // a phone that slept has lost the others: come in again under the same name. Closing the page says goodbye
@@ -168,7 +173,7 @@ try{
   // a name over everybody who is not too far: where he is when he is not in the picture. The nearest are drawn, on whatever they ride: eight figures, a wakeboarder and his driver are two
   const marks=new Map();
   const together=dt=>{if(!live)return;const at=hereNow(),kiting=at.k==='kite',m=at.k==='menu'?null:craft(),low=m&&(G.tow?.ski||m);live.step(dt,at,m,m?{sea:world.height(low.X,low.Z),paused:mode!=='ride',...kiting?{head:kites.heading()}:{craft:at.k}}:{});
-    crowd=live.people(at.X,at.Z);if((talkAt-=dt)<0){talkAt=.25;voice?.step(crowd)}const bodies=m?crowd.filter(p=>p.body).slice(0,10):[],ids=new Set(bodies.map(p=>p.id));for(const id of[...kites.guests.keys()])if(!ids.has(id))kites.guest(id,null);for(const p of bodies)kites.guest(p.id,p.body);if((listed-=dt)<0){listed=1;onlineView();for(const k in charts)charts[k].draw()}};
+    crowd=live.people(at.X,at.Z);if((talkAt-=dt)<0){talkAt=.25;voice?.step(crowd);if(!$('onlinePanel').hidden&&performance.now()>checkAt){checkAt=performance.now()+1200;voiceCheck()}}const bodies=m?crowd.filter(p=>p.body).slice(0,10):[],ids=new Set(bodies.map(p=>p.id));for(const id of[...kites.guests.keys()])if(!ids.has(id))kites.guest(id,null);for(const p of bodies)kites.guest(p.id,p.body);if((listed-=dt)<0){listed=1;onlineView();for(const k in charts)charts[k].draw()}};
   const others=()=>live?crowd.filter(p=>p.kind!=='menu'):[];
   const markAll=()=>{if(!live)return;const W=view.clientWidth,H=view.clientHeight,on=mode==='ride',l=on?crowd.filter(p=>p.kind!=='menu'&&p.away<3000).slice(0,10):[],ids=new Set(l.map(p=>p.id)),put=[];
     for(const[id,e]of marks)if(!ids.has(id)){e.remove();marks.delete(id)}
