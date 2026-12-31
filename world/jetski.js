@@ -45,14 +45,17 @@ export async function createJet(ctx,{hero,uB,sheet,drop,bead,burst}){const G=rea
   const dash=new THREE.Mesh(new THREE.PlaneGeometry(...PLACE.screen.size),ctx.std({double:true,uniforms:{tFace:{value:tex}},vhead:'varying vec2 vU;',vtx:'vU=uv;',fhead:'uniform sampler2D tFace;varying vec2 vU;',srf:'vec3 c=texture(tFace,vU).rgb;s.alb=c*.3;s.trans=vec3(0.);s.rough=.12;s.bend=vec3(0.);s.alb+=c*.9;'}));dash.name='Kite_jetdash';dash.frustumCulled=false;dash.matrixAutoUpdate=false;dash.visible=false;ctx.scene.add(dash);
   const paint=(v,gas)=>{const t=Math.round(v*3.6)+'|'+Math.round(gas*10);if(t===shown)return;shown=t;pen.fillStyle='#04161c';pen.fillRect(0,0,256,128);pen.fillStyle='#eafff8';pen.font='italic 900 84px Anton,Impact,"Arial Black",sans-serif';pen.textAlign='right';pen.textBaseline='middle';pen.fillText(String(Math.round(v*3.6)),168,56);pen.font='700 24px system-ui,sans-serif';pen.textAlign='left';pen.fillText('km/h',178,76);for(let i=0;i<10;i++){pen.fillStyle=i<gas*10?i>7?'#ff6236':'#1fd6c8':'#173a44';pen.fillRect(16+i*23,106,18,12)}tex.needsUpdate=true};
   const to=(m,F,p)=>{m.matrix.set(F[0][0],F[1][0],F[2][0],p[0],F[0][1],F[1][1],F[2][1],p[1],F[0][2],F[1][2],F[2][2],p[2],0,0,0,1);m.matrixWorldNeedsUpdate=true},st={steer:0,lean:0,fore:.4,rise:0,look:0},parts=[body,bar,dash];let own=0,gone=0,many=0,rain=0,flown=0,carve=0;
-  const wrapX=(A,B)=>[mul(A,B[0]),mul(A,B[1]),mul(A,B[2])],near=(k,v,q,dt)=>st[k]+=(v-st[k])*(1-Math.exp(-dt*q));
+  const wrapX=(A,B)=>[mul(A,B[0]),mul(A,B[1]),mul(A,B[2])],near=(k,v,q,dt,st)=>st[k]+=(v-st[k])*(1-Math.exp(-dt*q));
   const hide=()=>{for(const m of parts)m.visible=false;for(const m of sheet)m.visible=false;hero.visible=false;wake.hide()};
-  const draw=(s,dt,{inside=false,air=[0,0],who=self,tow=false}={})=>{const j=who.joints,uB=who.uB;if(!binds.has(who))binds.set(who,bind(j));const BD=binds.get(who);const F=frameOf(s),at=[s.X-o3.X,s.y,s.Z-o3.Z],sea=ctx.m.sea.height(s.X,s.Z),v=max(0,s.u),plane=sst(4,13,v);
+  // the rider on it, the hull and the handlebar: the same for the player's and for the skis of those who ride online. st: how he sits just now, B, R: hull and bar
+  const seat=(s,dt,{inside=false,air=[0,0],who},st,B,R)=>{const j=who.joints,uB=who.uB;if(!binds.has(who))binds.set(who,bind(j));const BD=binds.get(who);const F=frameOf(s),at=[s.X-o3.X,s.y,s.Z-o3.Z],sea=ctx.m.sea.height(s.X,s.Z),v=max(0,s.u),plane=sst(4,13,v);
     // he stands up a little in the air and when it lands hard, bends down at speed, leans into the turn and looks where it goes
-    near('steer',clamp(s.steer,-1,1)*.36,14,dt);near('lean',clamp(s.turn*v*.060,-.75,.75)*(inside?.3:1),6,dt);near('fore',.25+.35*plane+.25*s.gas*(1-plane),3,dt);near('rise',s.air>.08?.75:s.slam>.3?.05:.16*plane*(.6+.4*sin(ctx.time*7.3)),s.air>.08?7:10,dt);near('look',clamp(s.turn*.75,-.8,.8),4,dt);
+    near('steer',clamp(s.steer,-1,1)*.36,14,dt,st);near('lean',clamp(s.turn*v*.060,-.75,.75)*(inside?.3:1),6,dt,st);near('fore',.25+.35*plane+.25*s.gas*(1-plane),3,dt,st);near('rise',s.air>.08?.75:s.slam>.3?.05:.16*plane*(.6+.4*sin(ctx.time*7.3)),s.air>.08?7:10,dt,st);near('look',clamp(s.turn*.75,-.8,.8),4,dt,st);
     const pose=sit(j,st,BD);for(const[k,R,a,b]of pose.bones){const p=mul(R,a);for(let i=0;i<3;i++)uB[k*3+i].set(R[0][i],R[1][i],R[2][i],b[i]-p[i])}
-    for(const m of parts)m.visible=true;for(const q of shades)q.ground=sea;dash.material.uniforms.uSea.value=sea;who.look({ground:sea,inside,wind:[air[0]-(s.vx||0),0,air[1]-(s.vz||0)],time:ctx.time});
-    to(body,F,at);to(who.mesh,F,at);to(bar,wrapX(F,turnOf(st.steer)),add(at,mul(F,PLACE.column)));const L=PLACE.screen.lean,T=[[-1,0,0],[0,cos(L),sin(L)],[0,sin(L),-cos(L)]];to(dash,wrapX(F,T),add(at,mul(F,PLACE.screen.at)));if((late-=dt)<0){late=.12;paint(s.speed,s.gas)}
+    who.look({ground:sea,inside,wind:[air[0]-(s.vx||0),0,air[1]-(s.vz||0)],time:ctx.time});
+    to(B,F,at);to(who.mesh,F,at);to(R,wrapX(F,turnOf(st.steer)),add(at,mul(F,PLACE.column)));B.visible=R.visible=true;return{F,at,sea,v,plane,pose,uB}};
+  const draw=(s,dt,{inside=false,air=[0,0],who=self,tow=false}={})=>{const{F,at,sea,v,plane,pose,uB}=seat(s,dt,{inside,air,who},st,body,bar);dash.visible=true;for(const q of shades)q.ground=sea;dash.material.uniforms.uSea.value=sea;
+    const L=PLACE.screen.lean,T=[[-1,0,0],[0,cos(L),sin(L)],[0,sin(L),-cos(L)]];to(dash,wrapX(F,T),add(at,mul(F,PLACE.screen.at)));if((late-=dt)<0){late=.12;paint(s.speed,s.gas)}
     const u=uB,e=k=>u[k].y*1.70+u[k].z*.10+u[k].w,eye=mul(F,[e(12),e(13),e(14)]);s.eye=[s.X+eye[0],s.y+eye[1],s.Z+eye[2]];s.gap=pose.gap;
     wake.update(s,dt,{tow});if(!dt)return;
     // ---------- water
@@ -68,4 +71,10 @@ export async function createJet(ctx,{hero,uB,sheet,drop,bead,burst}){const G=rea
     if(wet&&flown>.3){burst([s.X-b[0]*.5,0,s.Z-b[1]*.5],(24+min(1.5,flown)*30)|0,.7+min(.8,flown*.5),[s.vx,0,s.vz])}flown=wet?0:flown+dt;
     carve-=dt;if(wet&&v>9&&abs(s.turn*v)>7&&carve<0){carve=.16;const g=s.turn>0?-1:1;burst([s.X+r[0]*g*.7-b[0],0,s.Z+r[1]*g*.7-b[1]],7,.55,[s.vx*.5+r[0]*g*3,0,s.vz*.5+r[1]*g*3])}
     if(s.slam>.12&&!st.hit){st.hit=true;burst([s.X+b[0]*.4,0,s.Z+b[1]*.4],(40*s.slam+14)|0,.7+.8*s.slam,[s.vx,0,s.vz])}else if(s.slam<.08)st.hit=false};
-  return{draw,hide,parts,wake}}
+  /** one more ski, for somebody who rides online: the same hull and handlebar, no wake of its own mesh, only foam and what its jet throws up */
+  const twin=()=>{const two=[body,bar].map(m=>{const q=new THREE.Mesh(m.geometry,m.material);q.name=m.name+'2';q.frustumCulled=false;q.matrixAutoUpdate=false;q.visible=false;ctx.scene.add(q);return q}),shade=two.map(m=>castShadow(ctx,m)),st={steer:0,lean:0,fore:.4,rise:0,look:0},id='jetg'+twins++;let many=0,flown=0;
+    return{hide(){for(const m of two)m.visible=false},draw(s,dt,who){const{sea}=seat(s,dt,{who},st,...two);for(const q of shade)q.ground=sea;if(!dt)return;const wet=s.air<.05,b=[sin(s.h),-cos(s.h)],r=[cos(s.h),sin(s.h)];
+      if(wet&&s.speed>.6)ctx.m.sea.wake?.({X:s.X-b[0]*.25,Z:s.Z-b[1]*.25,hdg:s.h,spd:s.speed*(s.u<0?-.8:.9),push:.7+.7*min(1,abs(s.turn)),len:3.1,wid:1.12,id});
+      if(wet&&hypot(s.X-ctx.view.X,s.Z-ctx.view.Z)<260){many=min(6,many+dt*(s.gas*26*(.35+sst(0,6,s.u))+max(0,s.u)));while(many>1){many--;const k=.45+.75*s.gas*random();drop([s.X-b[0]*1.84+r[0]*(random()-.5)*.24,s.y+.02,s.Z-b[1]*1.84+r[1]*(random()-.5)*.24],[s.vx*.35-b[0]*2.6*k+(random()-.5)*1.1,1.1+3.1*s.gas*random(),s.vz*.35-b[1]*2.6*k+(random()-.5)*1.1],.16+random()*.34)}
+        if(flown>.3)burst([s.X-b[0]*.5,0,s.Z-b[1]*.5],(24+min(1.5,flown)*30)|0,.7+min(.8,flown*.5),[s.vx,0,s.vz])}flown=wet?0:flown+dt}}};let twins=0;
+  return{draw,hide,parts,wake,twin}}
