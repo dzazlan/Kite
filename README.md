@@ -106,6 +106,7 @@ The jet ski has a driver and pulls you on a 15 m rope, short because its wake is
 - **Landings** are soft when the kite is dived in the last second (DIVE, a fifth more points and speed kept); dived sooner its lift is gone. Assisted riding dives a little by itself, without the bonus. Without assistance steering the way he rides does the same. Hard ones halve the points or are crashes. After a slam the kite lies in the water, and holding the bar to one side brings it up.
 - **A lost board** floats away after a hard crash, slowly drifting with the wind. The kite drags him through the water to its side; leaning on the edge takes him up the wind. He picks the board up when he reaches it. With assistance a boat brings it after 75 seconds.
 - **The beach.** Ride up to the sand and he steps off, the board under his arm. The board stick walks him (arrow keys), as seen by the camera. To launch, wade in to the knees and steer the kite to one side. In the lesson the kite still turns before the beach.
+- **Jump start.** Near the water, with the wind along the beach or out to sea, he can leap straight off the sand: stand still, hold JUMP and let go when the button lights up. With the bar controls: kite to one side, send it up quickly, both ends in when it is overhead.
 - **Kite assist** leads clear of the sand after a beach launch, lets the bar out in gusts, dives the kite and brings it up from the water. It does not save a trick begun too late.
 
 ### Marine life
@@ -116,9 +117,9 @@ The jet ski has a driver and pulls you on a 15 m rope, short because its wake is
 | --- | --- | --- |
 | Turtle | Reefs, and now and then the lagoon; comes up to breathe about once a minute | 1 |
 | Stingray (pink whipray) | Shallow sand near a beach; often lies still until one comes near | 1 or 2 |
-| Spotted eagle ray | Sandy lagoon, reef flats, channels; leaps now and then | 1 to 3 |
+| Spotted eagle ray | The lagoons of Funadhoo and Farukolhu, often; elsewhere sandy lagoon and channels, seldom; leaps now and then | 1 to 3 |
 | Dolphins | Deep water inside the atoll and its channels, never the shallow lagoon; come alongside | 4 to 8 |
-| Reef manta | The reef's slope: west side of the atoll from December to March, east side the rest of the year | 1 or 2 |
+| Reef manta | The channels between the islands, all year; seldom the reef's slope: west side of the atoll from December to March, east side the rest of the year | 1 or 2 |
 | Blacktip reef shark | Along the beaches and over the reef flat; shy | 1 to 4 |
 | Flying fish | Blue water inside the atoll and out; break out ahead of a board and glide 30 to 60 m | 5 to 10 |
 

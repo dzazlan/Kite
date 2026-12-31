@@ -30,14 +30,15 @@ const REST=[45,110];      // seconds between one meeting and the chance of the n
 const AWAY=120;           // so far off nobody sees them any more
 
 /** how well a kind likes a place, 0 to 1. g: as world.at() gives it; month 0 to 11; west: on the west side of the atoll */
-export function fit(kind,g,{month=6,west=false}={}){const d=g.depth,out=-g.sd,e=g.e;if(out<4||d<.4)return 0;
+export function fit(kind,g,{month=6,west=false,home=false}={}){const d=g.depth,out=-g.sd,e=g.e;if(out<4||d<.4)return 0;
   if(kind==='turtle')return band(d,.7,1.4,9,16)*sst(10,30,out)*(e<-60?0:e<200?1:.40);
   if(kind==='sting')return band(d,.4,.7,2.6,4.5)*sst(4,9,out)*(1-.75*sst(45,120,out))*sst(110,170,e);                      // sand, not reef
-  if(kind==='eagle')return band(d,1.1,1.8,14,22)*sst(25,60,out)*(e<-70?0:e<120?.7:1);
+  if(kind==='eagle')return home?band(d,.7,1.1,14,22)*sst(20,45,out)*(e<0?0:1):.5*band(d,1.1,1.8,14,22)*sst(25,60,out)*(e<-70?0:e<120?.7:1);   // Jazlan sees them in the lagoons of Funadhoo and Farukolhu: home
   if(kind==='dolphin')return sst(10,16,d)*(out>100?1:0)*(1-sst(.70,.90,g.open));                                         // deep water inside the ring, and its channels
   if(kind==='shark')return band(d,.45,.8,6,12)*sst(6,14,out)*(e<-60?0:1)*(1-.45*sst(50,110,out));                        // along the beach, and over the reef flat
   if(kind==='flying')return sst(18,26,d)*(out>100?1:0);                                                                  // blue water, inside the atoll or out
-  const side=(month===11||month<3)===!!west;return side?band(d,4,8,30,45)*band(e,-190,-110,25,70)*(1-sst(.85,1,g.open)):0}   // manta: the reef's slope
+  // manta: the channels between the islands, deep gaps in the ring of the atoll, all year; now and then along a reef's slope on the side of the season
+  const gap=(e<-25?1:0)*sst(8,14,d)*(out>60?1:0)*band(g.open??0,.22,.34,.66,.80),side=(month===11||month<3)===!!west;return max(gap,side?.3*band(d,4,8,30,45)*band(e,-190,-110,25,70)*(1-sst(.85,1,g.open)):0)}
 
 const mix_=(a,b,t)=>a+(b-a)*t;   // in the shallows a blacktip cruises half its time with its fins out of the water
 const noise=(x,z)=>{const h=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296},i=floor(x),j=floor(z),s=t=>t*t*(3-2*t),a=s(x-i),b=s(z-j);return(h(i,j)*(1-a)+h(i+1,j)*a)*(1-b)+(h(i,j+1)*(1-a)+h(i+1,j+1)*a)*b};
@@ -76,10 +77,12 @@ export function fishAt(s,i,t,o={}){const F=FISH[s.kind],b=i*2.39996+s.a,q=sqrt(i
 
 /** Those who live in the shallows and are there every day: young blacktip sharks and stingrays along the beaches and on the flats. Each has its own herd beside the chance meetings, so where they like it one soon sees one.
  *  rate as in KINDS, wait: seconds to the first, rest: between two */
-export const LOCALS=[{only:'shark',rate:9,wait:[3,9],rest:[14,40]},{only:'sting',rate:12,wait:[5,14],rest:[12,36]}];
+/** the reef that Funadhoo and Farukolhu share */
+const atHome=(X,Z)=>X>-27800&&X<-25200&&Z>-223300&&Z<-214800;
+export const LOCALS=[{only:'eagle',rate:6,wait:[8,20],rest:[30,80]},{only:'manta',rate:6,wait:[6,15],rest:[30,80]},{only:'shark',rate:9,wait:[3,9],rest:[14,40]},{only:'sting',rate:12,wait:[5,14],rest:[12,36]}];
 /** at(X,Z): as world.at(); height(X,Z): the water just now; middle: X of the middle of the atoll */
 export function createSealife({at,height=()=>0,rnd=Math.random,middle=0,tide=()=>0,local=null}){const REST_=local?.rest||REST;
-  const list=[],past={X:0,Z:0,vx:0,vz:0,on:false};let month=6,wait=local?local.wait[0]+rnd()*(local.wait[1]-local.wait[0]):20+rnd()*30,meet=0,look=0;const span=([a,b])=>a+rnd()*(b-a),env=X=>({month,west:X<middle}),likes=(k,X,Z,g=at(X,Z))=>fit(k,g,env(X));
+  const list=[],past={X:0,Z:0,vx:0,vz:0,on:false};let month=6,wait=local?local.wait[0]+rnd()*(local.wait[1]-local.wait[0]):20+rnd()*30,meet=0,look=0;const span=([a,b])=>a+rnd()*(b-a),env=(X,Z)=>({month,west:X<middle,home:atHome(X,Z)}),likes=(k,X,Z,g=at(X,Z))=>fit(k,g,env(X,Z));
   /** puts them there. rest: a ray lies on the sand for so many seconds */
   const call=(kind,{X,Z,h=rnd()*TAU,n,rest})=>{const K=KINDS[kind],N=n??Math.round(span(K.many));list.length=0;meet++;for(let i=0;i<N;i++){const a=i?rnd()*TAU:0,r=i?(kind==='dolphin'?1.6+rnd()*5:2.7+rnd()*1.6):0,x=X+sin(a)*r,z=Z-cos(a)*r,g=at(x,z);
     list.push({kind,meet,i,X:x,Z:z,y:0,h:h+(i?(rnd()-.5)*.3:0),pitch:0,roll:0,spin:0,g,size:.86+.28*rnd(),off:[sin(a)*r,-cos(a)*r],beat:rnd()*TAU,flap:1,v:K.v,rush:0,t:0,turn:0,look:rnd(),leap:0,splash:0,tone:rnd(),

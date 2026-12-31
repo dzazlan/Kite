@@ -2,7 +2,7 @@
 // The way it is solved, how foam is carried and how it is drawn come from three-waterworks 0.4.1 (MIT, lib/three-waterworks-LICENSE.txt), written anew for WebGL 2 and this game's sea floor.
 import * as THREE from './lib/three.module.min.js';
 import {createLee,N as LN,CELL as LC} from './lee.js';
-import {peaked,reefOf,heightAt,waves as seaWaves} from './lagoon.js';
+import {bearing,peaked,reefOf,heightAt,waves as seaWaves} from './lagoon.js';
 import {pack,makeFroth} from './froth.js';
 import {COMMON} from './shaders.js';
 import {INC,VERT} from './shoreglsl.js';
@@ -68,9 +68,9 @@ export function createShore({R,U,at,C,lite,scene}){
   const mat=(fs,u=own,o={})=>new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:u,vertexShader:QUAD,fragmentShader:fs.replace('NN',N),depthTest:false,depthWrite:false,blending:THREE.NoBlending,...o});
   const mStep=mat(STEP),mShow=mat(SHOW),mBed=mat(BED,{...U,uGrid:own.uGrid},{glslVersion:null});
   const draw=(m,t)=>{quad.material=m;R.setRenderTarget(t);R.render(s,cam)};
-  // where the waves run to: at the nearest beach. When one is far from there it is asked anew, and the sea calms down for a moment in between
+  // where the waves run to (lagoon.js). When one is far from there it is asked anew, and the sea calms down for a moment in between
   let anchor=null,angle=0,amp=0,clock=0,sim=0,look=0,beach=false,gi=NaN,gj=NaN,tide=NaN,live=false,lead=false;
-  const aim=(X,Z)=>{let x=0,z=0;for(const d of[12,40,90,160]){const g=(p,q)=>Math.max(-125,at(p,q).sd);const u=g(X+d,Z)-g(X-d,Z),w=g(X,Z+d)-g(X,Z-d);x+=u/d;z+=w/d}return Math.hypot(x,z)>.02?Math.atan2(z,x):Math.atan2(U.uWdir.value.y,U.uWdir.value.x)};
+const aim=(X,Z)=>bearing(at,X,Z,[U.uSwellD.value.x,U.uSwellD.value.y]),from_=()=>Math.atan2(U.uSwellD.value.y,U.uSwellD.value.x);let sd0=0;
   let seen={x:0,z:0,ex:0,ez:0},tide0=0,T0=0,d0=0,wd0=0,ws0=0,seaR=null;
   // the sea as it is now, just where the eye is: how much of the swell this side of the reef lets in (lagoon.js)
   const shelter=(X,Z,dt)=>{const g=at(X+C.X,Z+C.Z),s=U.uSwellD.value,w=U.uWdir.value,c=Math.cos(angle),n=Math.sin(angle),r=reefOf({swell:U.uSwellH.value,T:U.uPeriod.value,tide:U.uTide.value,meet:s.x*c+s.y*n,open:g.open,wind:U.uWind.value,on:w.x*c+w.y*n});
@@ -82,7 +82,7 @@ export function createShore({R,U,at,C,lite,scene}){
     if(leeNew&&lee.step(far>600?1e4:lite?3:8)){open_.set(lee.out);leeT.needsUpdate=true;leeAt=leeNew;leeNew=null;leeAge=0;U.uOpBox.value.set(leeAt.box[0]-C.X,leeAt.box[1]-C.Z,1/(LN*LC),0)}};
   const openAt=(x,z)=>{const B=U.uOpBox.value;if(!B.z)return[1,1];const u=Math.min(LN-1.001,Math.max(0,(x-B.x)/LC-.5)),v=Math.min(LN-1.001,Math.max(0,(z-B.y)/LC-.5)),i=u|0,j=v|0,a=u-i,b=v-j,o=(j*LN+i)*4,q=k=>((open_[o+k]*(1-a)+open_[o+4+k]*a)*(1-b)+(open_[o+LN*4+k]*(1-a)+open_[o+LN*4+4+k]*a)*b)/255;return[q(0),q(1),q(2)]};
   const wrap=a=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a))),blow=()=>Math.atan2(U.uWdir.value.y,U.uWdir.value.x);
-  const begin=(X,Z)=>{anchor={x:X,z:Z};seen={x:X,z:Z,ex:seen.ex,ez:seen.ez};angle=aim(X+C.X,Z+C.Z);T0=U.uPeriod.value;wd0=blow();ws0=U.uWind.value;let d=0,n=0;for(let i=0;i<12;i++){const g=at(X+C.X+Math.sin(i)*30,Z+C.Z+Math.cos(i)*30);if(g.depth>.3){d+=g.depth;n++}}d0=Math.min(3,Math.max(.4,n?d/n:1));tide0=U.uTide.value;fresh=true;
+  const begin=(X,Z)=>{anchor={x:X,z:Z};seen={x:X,z:Z,ex:seen.ex,ez:seen.ez};angle=aim(X+C.X,Z+C.Z);T0=U.uPeriod.value;wd0=blow();sd0=from_();ws0=U.uWind.value;let d=0,n=0;for(let i=0;i<12;i++){const g=at(X+C.X+Math.sin(i)*30,Z+C.Z+Math.cos(i)*30);if(g.depth>.3){d+=g.depth;n++}}d0=Math.min(3,Math.max(.4,n?d/n:1));tide0=U.uTide.value;fresh=true;
     seaWaves(T0,d0,angle,wd0,ws0).forEach((q,i)=>{U.uIw.value[i].set(Math.cos(q.angle)*q.k,Math.sin(q.angle)*q.k,q.w,q.phase);U.uIg.value[i]=q.gain});U.uIn.value.x=X;U.uIn.value.y=Z};
   let fresh=true;
   // what floats asks for the height: a small piece round the asked place is read back, a picture or two late
@@ -104,7 +104,7 @@ void main(){float life=.55+.5*aR.w,k=uIn.z/life+aR.z*7.,t=fract(k),n=floor(k);ve
       const m=eye.matrixWorld.elements,fl=Math.hypot(m[8],m[10])||1,ahead=N*DX*.26,X=eye.position.x-m[8]/fl*ahead,Z=eye.position.z-m[10]/fl*ahead,was=U.uShOn.value;clock+=dt;if(Math.hypot(eye.position.x-seen.ex,eye.position.z-seen.ez)>60)SHORE.anew=true;   // set down somewhere else
       const ex=eye.position.x,ez=eye.position.z;
       let away=anchor?Math.hypot(X-seen.x,Z-seen.z):1e9;if(away>260&&away<1500&&was&&wrap(aim(X+cx,Z+cz)-angle)<.4){seen={x:X,z:Z,ex:seen.ex,ez:seen.ez};away=0}if(away>1500||!was&&away>260||SHORE.anew){anchor=null;SHORE.anew=false}
-      const other=anchor&&(away>260||Math.abs(U.uPeriod.value-T0)>.6||Math.abs(U.uTide.value-tide0)>.3||wrap(blow()-wd0)>.5||Math.abs(U.uWind.value-ws0)>3);
+      const other=anchor&&(away>260||Math.abs(U.uPeriod.value-T0)>.6||Math.abs(U.uTide.value-tide0)>.3||wrap(blow()-wd0)>.5||wrap(from_()-sd0)>.17||Math.abs(U.uWind.value-ws0)>3);
       if(!anchor){amp=1;seaR=null;begin(X,Z);gi=NaN}else if(other){amp=Math.max(0,amp-dt*.35);if(amp<=0)begin(X,Z)}else amp=Math.min(1,amp+dt*.35);
       land(ex,ez,dt);shelter(X,Z,dt);if(fresh){fresh=false;const[a,b,c]=peaked(heightAt(200,seaR,d0)[0],2*Math.PI/Math.hypot(U.uIw.value[1].x,U.uIw.value[1].y),d0);U.uPk.value.set(a,b,c)}
       U.uIn.value.z=clock;U.uShOn.value=1;seen.ex=ex;seen.ez=ez;

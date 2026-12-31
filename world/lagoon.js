@@ -28,3 +28,12 @@ const gS=even(SWELL),gW=even(WIND);
 /** the seven waves: {k, w, angle, phase, gain}. dir: where they run to, wdir: where the wind blows to */
 export function waves(T,depth,dir,wdir,wind){const turn=Math.atan2(Math.sin(wdir-dir),Math.cos(wdir-dir)),wd=dir+max(-1.1,min(1.1,turn*.6)),f=min(1.35,max(.75,(wind/7.5)**.4));
   return[...SWELL.map(([t,,a],i)=>({T:T*t,angle:dir+a,gain:gS[i],phase:[1.3,3.35,.77,4.85][i]})),...WIND.map(([t,,a],i)=>({T:t*f,angle:wd+a,gain:gW[i],phase:[4,.25,2.16][i]}))].map(q=>({...q,w:2*Math.PI/q.T,k:wavenumber(q.T,depth)}))}
+
+/** Where the waves in a lagoon run to, as an angle atan2(z, x). They come from the ocean, so the swell decides: it is followed back to the reef it came in over. There it slows down in the shallow water and
+ *  turns towards the reef's inner side, but never all the way (Snell: sin after = sin before x speed after / speed before); it keeps that way over the lagoon, and only the last hundred metres before a beach
+ *  that lies ahead turn it on to the sand. A beach beside or behind does not draw it. at(X,Z): {sd, e}, metres; swell: [x, z] where it runs to */
+export function bearing(at,X,Z,[sx,sz]){const near=a=>Math.atan2(Math.sin(a),Math.cos(a)),ease=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},l=Math.hypot(sx,sz)||1;sx/=l;sz/=l;let a=Math.atan2(sz,sx);const here=at(X,Z);
+  if(here.e>15)for(let d=25;d<=3200;d+=25){const x=X-sx*d,z=Z-sz*d;if(at(x,z).e>=15)continue;let u=0,w=0;for(const q of[40,90]){u+=at(x+q,z).e-at(x-q,z).e;w+=at(x,z+q).e-at(x,z-q).e}
+    if(Math.hypot(u,w)>1){const n=Math.atan2(w,u),t=near(a-n);if(Math.abs(t)<1.5)a=n+Math.asin(Math.sin(t)*.55)}break}
+  let x=0,z=0;for(const d of[12,40,90]){const g=(p,q)=>Math.max(-125,at(p,q).sd);x+=(g(X+d,Z)-g(X-d,Z))/d;z+=(g(X,Z+d)-g(X,Z-d))/d}
+  if(Math.hypot(x,z)>.02){const t=near(Math.atan2(z,x)-a),k=Math.abs(t);a+=t*ease(-120,-20,here.sd)*.85*(1-ease(1.2,1.75,k))}return near(a)}

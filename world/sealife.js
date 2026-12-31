@@ -7,7 +7,7 @@ import * as THREE from './lib/three.module.min.js';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {COMMON} from './shaders.js';import {CORALS,FISH,LOCALS,corals,schools,startle,fishAt,createSealife} from '../sealife.js';
 const {sin,cos,hypot,min,max}=Math;
-const FORM={turtle:['Turtle',0],sting:['Sting',1],eagle:['Eagle',2],manta:['Manta',3],dolphin:['Dolphin',4],shark:['Shark',5],flying:['Flying',6]},MOST=14,SWARM=80,REACH=42,HERD=90;
+const FORM={turtle:['Turtle',0],sting:['Sting',1],eagle:['Eagle',2],manta:['Manta',3],dolphin:['Dolphin',4],shark:['Shark',5],flying:['Flying',6]},MOST=18,SWARM=80,REACH=42,HERD=90;
 
 // uMove: beat, how strongly, which kind, size
 const MOVE=/*glsl*/`uniform vec4 uMove;attribute vec4 color;centroid varying vec4 vC;centroid varying vec3 vAt;
