@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='3.9';
+const VERSION='4.0';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {TIDE,moving} from './world/lagoon.js';
@@ -31,13 +31,16 @@ import {createSetup} from './ui/setup.js';
 import {BoardLock} from './ui/boardlock.js';
 import {trickHint} from './ui/trickhint.js';
 import {checkUpdate} from './ui/update.js';
-document.getElementById('version').textContent=' · v'+VERSION;
+import {createOnline,cleanName,dice} from './online.js';
+const TEST=/\/test\//.test(location.pathname);   // the copy for trying things out: tools/make-test.mjs
+document.getElementById('version').textContent=' · v'+VERSION+(TEST?' test':'');
 document.getElementById('updateBtn').onclick=async e=>{const b=e.currentTarget;b.disabled=true;
   await checkUpdate({version:VERSION,page:location.href,loaded:performance.getEntriesByType('resource').map(r=>r.name),fetch:(u,o)=>fetch(u,o),say:s=>{b.textContent=s},reload:()=>location.reload()});b.disabled=false};
 const LOADING=globalThis.LOADING;   // loading.js; ROSE, the compass, is in ui/rose.js
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),view=$('view'),mini=$('mini');
 const WORDS={files:THEME.words.wind,isles:'Growing the islands'};
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('kite.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('kite.'+k,JSON.stringify(v))}catch{}}};
+// the test copy reads what the real game has saved, but keeps its own beside it. borrowed: the player's own settings while he rides in a friend's day
+let borrowed=null;const store={get(k,d){try{return JSON.parse((TEST?localStorage.getItem('kitetest.'+k):null)??localStorage.getItem('kite.'+k))??d}catch{return d}},set(k,v){if(k==='settings'&&borrowed)v={...v,...borrowed};try{localStorage.setItem((TEST?'kitetest.':'kite.')+k,JSON.stringify(v))}catch{}}};
 const eye={...START},clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
 const dev=new URLSearchParams(location.search).has('dev')?await import('./dev.js'):null;let DEV=null;   // for work on the figure: see dev.js
 let mode='menu';   // menu, ride, pause (a ride that waits behind a panel), fly (looking around), wait (loading)
@@ -72,7 +75,7 @@ try{
   const tabs=createTabs(document.querySelector('.setup'),{shown:id=>{if(id==='spots')charts?.spot.open(placeFor(day).at);else charts?.spot.close()}});
   let letGo=()=>{};   // the thumb off the board's stick
   const go=m=>{mode=m;letGo();if(m==='ride'&&G.quad?.byHand()){G.quad.brake();thumbs.l.middle()}G.edge=false;bar.jump=false;$('hud').className=m==='pause'?'ride':m;$('backBtn').hidden=m!=='fly';if(m!=='fly')G.reef=false;$('reefBar').hidden=!G.reef;bar.setEnabled(m==='ride'&&!G.quad);if(m==='menu'){G.fresh=true;G.film=0;$('records').hidden=!G.best&&!G.top;$('records').textContent=`Best trick ${G.best} points, highest jump ${G.top.toFixed(1)} m`}if(m==='ride'){G.fresh=G.fresh||false;G.quad?hudQuad():hud()}document.activeElement?.blur?.()};
-  const panel=(id,keep=[])=>{const open=!!id;under=keep;if(open&&mode==='ride')go('pause');for(const p of document.querySelectorAll('.panel'))p.hidden=p.id!==id;$('panelShade').hidden=!open;if(id==='pausePanel')session();if(id==='settingsPanel')paceNote();if(id==='mapPanel')charts.ride.start();else charts?.ride.close();if(open)document.querySelector('.panel:not([hidden]) [data-close]').focus({preventScroll:true})};
+  const panel=(id,keep=[])=>{const open=!!id;under=keep;if(open&&mode==='ride')go('pause');for(const p of document.querySelectorAll('.panel'))p.hidden=p.id!==id;$('panelShade').hidden=!open;if(id==='pausePanel')session();if(id==='settingsPanel')paceNote();if(id==='onlinePanel')onlineView();if(id==='mapPanel')charts.ride.start();else charts?.ride.close();if(open)document.querySelector('.panel:not([hidden]) [data-close]').focus({preventScroll:true})};
   const close=()=>{if(under.length)return panel(under[under.length-1],under.slice(0,-1));panel(null);if(mode==='pause'){if(G.dirty&&G.quad)takeOff(G.quad.kind);else if(G.dirty&&G.tow)wakeboard({keep:true});else if(G.dirty&&G.ski)explore({keep:true});else if(G.dirty)ride({course:!!G.course,lesson:!!G.lesson,keep:true});else go('ride')}G.dirty=false};
   const session=()=>{const rows=G.quad?[['Time',clock(G.time)],['Way',(G.way/1000).toFixed(1)+' km'],['Top speed',Math.round(G.fast*3.6)+' km/h'],['Highest',Math.round(G.high)+' m']]:G.ski?[['Time',clock(G.time)],['Way',(G.way/1000).toFixed(1)+' km'],['Top speed',Math.round(G.fast*3.6)+' km/h'],['Islands found',finds.count+' of '+finds.list.length]]:G.tow?[['Time',clock(G.time)],['Points',G.pts],['Highest jump',G.high.toFixed(1)+' m'],['Top speed',Math.round(G.fast*3.6)+' km/h'],['Best trick ever',store.get('wakebest',0)+' points'],['Highest jump ever',store.get('waketop',0).toFixed(1)+' m']]:[['Time',clock(G.time)],['Points',G.pts],['Highest jump',G.high.toFixed(1)+' m'],['Top speed',Math.round(G.fast*3.6)+' km/h'],['Distance',(G.dist/1000).toFixed(1)+' km'],['Best trick ever',G.best+' points'],['Highest jump ever',G.top.toFixed(1)+' m']];const c=store.get('course',0);if(c&&G.me)rows.push(['Best buoy course',clock(c)]);$('session').innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')};
   for(const b of document.querySelectorAll('[data-close]'))b.onclick=close;for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{const from=b.closest('.panel')?.id;panel(b.dataset.panel+'Panel',from?[...under,from]:[])};
@@ -112,8 +115,8 @@ try{
   kites.lee=(X,Z)=>{if(world.time-G.leeAt>.25||world.time<G.leeAt){G.leeAt=world.time;G.lee=shelter(world.at,X,Z,G.day.from)}return G.lee};
   // ---------- on to the board, and off. The first lesson has its own wind: good and steady
   const today=()=>day,school=()=>{const d={...windDay(+S.month,'good')};d.gust=.03;d.sea=seaOf(+S.month,d);return d};
-  const ride=async({course=false,lesson=false,keep=false,said=''}={})=>{sound.start();panel(null);G.dirty=false;LOADING.open('Blowing up the kite');mode='wait';bar.setEnabled(false);kites.leave();unski();G.me=null;
-    try{const day=lesson?school():today();G.day=day;world.setWind(day);const p=lesson?{at:lagoonFor(day.from)}:placeFor(day);let at=p.at,own=null;Object.assign(eye,{X:at.X,Y:4,Z:at.Z,yaw:day.from+Math.PI,pitch:0});world.look(eye);await world.arrive(p=>LOADING.set(p*.8));
+  const ride=async({course=false,lesson=false,keep=false,said='',spot=null}={})=>{sound.start();panel(null);G.dirty=false;LOADING.open('Blowing up the kite');mode='wait';bar.setEnabled(false);kites.leave();unski();G.me=null;if(live&&!lesson)lend(windNow());
+    try{const day=lesson?school():today();G.day=day;world.setWind(day);const p=lesson?{at:lagoonFor(day.from)}:spot?{at:spot}:placeFor(day);let at=p.at,own=null;Object.assign(eye,{X:at.X,Y:4,Z:at.Z,yaw:day.from+Math.PI,pitch:0});world.look(eye);await world.arrive(p=>LOADING.set(p*.8));
       if(!Object.values(LAGOONS).includes(at)){at=world.water(at.X,at.Z);if(!at){LOADING.done();S.spot='auto';show('spot');tell();go('menu');spotsAgain();return toast('No lagoon to ride in there. Tap another place',3)}own={X:at.X,Z:at.Z,h:day.from+Math.PI/2};world.look(Object.assign(eye,at));await world.arrive()}
       G.me=await kites.ride(at.X,at.Z,{easy:lesson||!!+S.easy,...own&&{spot:own}});G.me.size=lesson?kiteFor(day.knots*.92):sizeNow();G.me.lose=lesson||!!+S.lose;G.me.line=+S.line;G.me.park=lesson||!!+S.park;G.me.board=boardOf(lesson?'':S.board);G.lesson=lesson?new Lesson(store.get('lesson',0)):null;G.lesson?.begin(G.me);if(lesson&&G.cam>2){G.cam=2;drone()}const buoys=course?layCourse(G.me.X,G.me.Z,day.from,world.rideable):null;G.course=buoys&&createCourse(buoys);world.buoys.set(buoys);
       Object.assign(G,keep?{}:{pts:0,high:0,fast:0,time:0,dist:0,trail:[],trim:0},{side:1,up:0,lee:1,mean:day.ms,gust:0,note:'',noteFor:0,fresh:true});for(const l of lenses)l.yaw=l.pitch=l.px=l.py=0;bar.reset({sheet:.6});grips.cancel();Object.assign(grips,{sheet:.5,held:false});G.hint=0;release(false);trim(0);go('ride');LOADING.done();
@@ -130,6 +133,40 @@ try{
       Object.assign(G,keep&&was?{}:{fast:0,time:0,way:0},{lee:1,up:0,side:1,note:'',noteFor:0,fresh:true,found:0});for(const l of lenses)l.yaw=l.pitch=l.px=l.py=0;G.stick.x=G.stick.y=0;$('stage').classList.add('jet');finds.step(at.X,at.Z);drone();go('ride');LOADING.done();
       toast('Hold GAS. The stick steers\nThe orange dot on the map: an island to find',4)}
     catch(e){console.warn('Jet ski',e);LOADING.fail('The jet ski could not be loaded. Check your connection.')}};
+  // ---------- online (online.js): one open lagoon for everybody. All ride in the wind of the day; one's own settings are kept aside and come back when one leaves
+  let live=null,net=null,crowd=[],listed=0;const SHARED=['from','knots','gusts','month','swell','swellFrom','period'],DOES={kite:'Kiting',ski:'On a jet ski',tow:'Wakeboarding',drone:'Flying a drone',menu:'In the menu'};
+  const lend=d=>{borrowed??=Object.fromEntries(SHARED.map(k=>[k,S[k]]));Object.assign(S,d);for(const k in d)show(k);pick()};
+  const giveBack=()=>{if(!borrowed)return;const was=borrowed;borrowed=null;Object.assign(S,was);store.set('settings',S);for(const k of SHARED)show(k);pick()};
+  const windNow=()=>{const t=new Date(),m=t.getUTCMonth(),d=windDay(m,'good',dice(Math.floor(t/864e5)));return{month:m,from:Math.round((d.from*180/Math.PI+360)%360),knots:Math.round(d.knots),gusts:1,swell:null,swellFrom:null,period:null}};
+  const onlineSay=t=>{$('onlineSay').textContent=t};
+  const placeOf=p=>{const q=SPOTS.filter(s=>s.at&&s.id!=='own').map(s=>[Math.hypot(s.at.X-p.X,s.at.Z-p.Z),s.name]).sort((a,b)=>a[0]-b[0])[0];return q[0]<600?q[1]:'near '+islandNear(p.X,p.Z).name},far=m=>m<995?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
+  const hereNow=()=>{const m=craft(),k=!m||mode==='menu'?'menu':G.quad?'drone':G.ski?'ski':G.tow?'tow':'kite',p=m||placeFor(day).at||START;return{k,X:clamp(p.X,BOUNDS.X0,BOUNDS.X1),Z:clamp(p.Z,BOUNDS.Z0,BOUNDS.Z1),h:where().turn||0}};
+  const onlineView=()=>{$('onlineIdle').hidden=!!live;$('onlineRoom').hidden=!live;$('onlineNow').hidden=!live;if(!live)return;const l=live.people(hereNow().X,hereNow().Z),n=l.length+1;$('onlineNow').textContent=n+' online';$('onlineCount').textContent=n===1?'Only you are here now':n+' riders online';
+    if($('onlinePanel').hidden)return;$('onlineGo').textContent=mode==='menu'?'Start riding':'Back to the ride';const box=$('onlineList');box.replaceChildren(...[{id:null,name:live.name+' (you)',kind:hereNow().k,...hereNow(),away:0},...l].map(p=>{const li=document.createElement('li'),t=document.createElement('span'),b=document.createElement('b'),i=document.createElement('small');b.textContent=p.name;i.textContent=[DOES[p.kind],p.kind==='menu'?'':placeOf(p),p.id&&p.kind!=='menu'&&mode!=='menu'?far(p.away)+' away':''].filter(Boolean).join(', ');t.append(b,i);li.append(t);
+      if(p.id){const bt=(text,f)=>{const e=document.createElement('button');e.type='button';e.textContent=text;e.setAttribute('aria-label',text+': '+p.name);e.onclick=f;li.append(e)};if(p.kind!=='menu')bt('Ride there',()=>ride({spot:{X:p.X+45,Z:p.Z+20},said:'Riding with '+p.name}));bt('Hide',()=>{live?.hide(p.id);onlineView()})}return li}))};
+  let turnNo=0,leaving=null;
+  const connect=async(name,lagoon,quiet)=>{const mine=++turnNo;try{net??=await import('./lib/trystero.min.js');await leaving}catch{onlineSay('That did not load. Check your connection.');return false}
+    if(mine!==turnNo)return false;let hush=quiet;setTimeout(()=>hush=false,8000);live=createOnline({join:net.joinRoom,name,lagoon,bounds:BOUNDS,relays:globalThis.KITE_RELAYS,on:{people:()=>{onlineView();for(const k in charts)charts[k].draw()},came(n){if(!hush){sound.chime();toast(n+' is online',2)}},left:n=>toast(n+' went offline',2),
+      full(){if(lagoon<4){leaving=live?.leave();live=null;connect(name,lagoon+1,quiet)}else{offline();onlineSay('Everything is full just now. Try again later.')}},trouble:t=>onlineSay(t)}});
+    kites.together=true;onlineSay(lagoon>1?`The first lagoon is full. You are in lagoon ${lagoon}.`:'');onlineView();return true};
+  const goOnline=async name=>{offline();onlineSay('Going online…');if(await connect(name,1,false))lend(windNow())};
+  const offline=()=>{turnNo++;if(!live&&!borrowed)return;leaving=live?.leave();live=null;crowd=[];kites.together=false;for(const id of[...kites.guests.keys()])kites.guest(id,null);for(const e of marks.values())e.remove();marks.clear();giveBack();onlineSay('');onlineView();for(const k in charts)charts[k].draw()};
+  // a phone that slept has lost the others: come in again under the same name. Closing the page says goodbye
+  let slept=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)slept=Date.now();else if(live&&Date.now()-slept>15000){const{name,lagoon}=live;leaving=live.leave();live=null;connect(name,lagoon,true)}});
+  addEventListener('pagehide',()=>live?.leave());
+  $('onlineName').value=store.get('name','');
+  $('onlineIdle').onsubmit=e=>{e.preventDefault();const n=cleanName($('onlineName').value);$('onlineName').blur();if(!n)return onlineSay('Type a name first.');store.set('name',n);sound.start();goOnline(n)};
+  $('onlineLeave').onclick=()=>offline();$('onlineGo').onclick=()=>{if(mode==='menu')ride();else close()};$('onlineNow').onclick=()=>panel('onlinePanel');
+  // a name over everybody who is not too far: where he is when he is not in the picture. The eight nearest who kite are drawn
+  const marks=new Map();
+  const together=dt=>{if(!live)return;const m=G.me,at=hereNow(),kiting=at.k==='kite';live.step(dt,at,kiting?m:null,kiting?{head:kites.heading(),sea:world.height(m.X,m.Z),paused:mode!=='ride'}:{});
+    crowd=live.people(at.X,at.Z);const bodies=crowd.filter(p=>p.body).slice(0,8),ids=new Set(bodies.map(p=>p.id));for(const id of[...kites.guests.keys()])if(!ids.has(id))kites.guest(id,null);for(const p of bodies)kites.guest(p.id,p.body);if((listed-=dt)<0){listed=1;onlineView();for(const k in charts)charts[k].draw()}};
+  const markAll=()=>{if(!live)return;const W=view.clientWidth,H=view.clientHeight,on=mode==='ride'&&!G.quad,me=hereNow(),l=on?crowd.filter(p=>p.kind!=='menu'&&p.away<3000).slice(0,10):[],ids=new Set(l.map(p=>p.id)),put=[];
+    for(const[id,e]of marks)if(!ids.has(id)){e.remove();marks.delete(id)}
+    for(const p of l){let e=marks.get(p.id);if(!e){e=document.createElement('div');e.className='friend-mark';e.innerHTML='<b></b><i></i>';$('hud').append(e);marks.set(p.id,e)}
+      const g=kites.guests.get(p.id),v=world.cam.position.clone().set(p.X-world.origin.X,(g?g.y:0)+2.5,p.Z-world.origin.Z).project(world.cam),back=v.z>1,x=back?(v.x>0?0:W):(v.x+1)/2*W,y=back?H*.45:(1-v.y)/2*H;
+      e.dataset.to=x<30?'left':x>W-30?'right':'';const ex=clamp(x,30,W-30);let ey=e.dataset.to?clamp(y,H*.52,H*.72):clamp(y,H*.16,H*.72);while(put.some(q=>Math.abs(q[0]-ex)<100&&Math.abs(q[1]-ey)<20))ey-=21;put.push([ex,ey]);   // names keep clear of each other, the nearest stays where it is
+      e.style.left=ex+'px';e.style.top=ey+'px';const t=p.name+' · '+(p.away<995?Math.round(p.away)+' m':far(p.away));if(e.firstChild.textContent!==t)e.firstChild.textContent=t}};
   // one picture's worth of driving
   const drive=dt=>{const m=G.ski,push=G.stick,has=(...c)=>c.some(q=>keys.has(q))?1:0;G.time+=dt;G.fast=Math.max(G.fast,m.speed);G.way=(G.way||0)+m.speed*dt;
     const x=has('ArrowRight','KeyD')-has('ArrowLeft','KeyA');m.in.steer=x||push.x;m.in.gas=Math.max(pedal.gas,has('ArrowUp','KeyW'),clamp((-push.y-.35)/.5,0,1));m.in.brake=Math.max(pedal.brake,has('ArrowDown','KeyS','Space'),clamp((push.y-.45)/.45,0,1));
@@ -218,7 +255,7 @@ try{
   $('flyBtn').onclick=()=>{G.tour=0;eye.roll=eye.near=0;go('fly');toast('The drone flies round Funadhoo\nTouch the picture to fly it yourself',4)};
   // ---------- the maps to choose on: one in the menu, one while riding
   const again=()=>G.quad?takeOff(G.quad.kind):G.tow?wakeboard({keep:true}):G.ski?explore({keep:true}):ride({course:!!G.course,lesson:!!G.lesson}),land=finds.list,spotsAgain=()=>{menu.show('home');menu.show('setup');tabs.show('spots')},own=()=>SPOTS.map(s=>s.id==='own'?{...s,at:S.own}:s);
-  const common={world,bounds:BOUNDS,islands:ISLANDS,land,wind:()=>day.from};let want=null;
+  const common={people:()=>live?crowd.filter(p=>p.kind!=='menu'):[],world,bounds:BOUNDS,islands:ISLANDS,land,wind:()=>day.from};let want=null;
   charts={spot:createChart($('spotMap'),{...common,spots:own,chosen:()=>placeFor(day).id,pick(id,at){if(!id)return toast('Open sea: too deep to ride. Tap a green point or a lagoon',2.4);if(id==='own')S.own={X:at.X,Z:at.Z};set('spot',id)}}),
     ride:createChart($('rideMap'),{...common,spots:()=>want?.id==='own'?own().map(s=>s.id==='own'?{...s,at:want.at}:s):own(),chosen:()=>want?.id||(G.ski?'':placeFor(day).id),me:()=>craft()?where():null,finds:()=>G.ski?finds:null,
       pick(id,at){want=id?{id,at}:null;$('mapGo').disabled=!id;$('mapSay').textContent=!id?'Open sea: too deep to ride.':id==='own'?`Your own spot near ${islandNear(at.X,at.Z).name}.`:`${SPOTS.find(s=>s.id===id).name}. ${about(SPOTS.find(s=>s.id===id))}`}})};
@@ -427,10 +464,10 @@ try{
     if(DEV&&mode==='ride')dt=DEV.time(dt);if(mode==='ride'){if(dt)step(dt)}else if(mode==='fly')move(dt);else if(mode==='scout')scoutShot(dt);
     if(G.pop>0&&(G.pop-=dt)<=0)$('pop').hidden=true;if(G.toast>0&&(G.toast-=dt)<=0)$('toast').classList.remove('visible');
     // first everybody moves, then the camera goes to where they are now. The other way round it hangs a step behind, and with uneven steps the bar shakes before his eyes
-    const go=mode==='pause'||mode==='wait'?0:dt;eyes();world.setTide(tideNow());world.step(go);if(mode==='menu')watch(dt);else{dark(0);if(mode==='ride'){camera(dt);lens().shift(eye)}}
-    world.buoys.step(world.time,G.course?.next??0);world.look(DEV?DEV.eye(eye):eye);world.render(go);DEV?.after();scout?.draw(go);if(mode==='ride')reach();if(mode==='ride'&&!(n++%(world.half?1:2)))G.quad?maps.mini(mini,{...where(),up:eye.yaw},[G.quad.home],0,[G.day.from+Math.PI,G.day.ms]):G.ski?maps.mini(mini,{...where(),up:eye.yaw},G.next?[G.next]:[],0,kites.wind):G.tow?maps.mini(mini,{...where(),up:eye.yaw},[],0,kites.wind):maps.mini(mini,where(),G.course?.buoys,G.course?.next,kites.wind,kiteNow(G.me),G.trail,G.day?.from??null);
+    const go=mode==='pause'||mode==='wait'?0:dt;eyes();world.setTide(tideNow());together(dt);world.step(go);if(mode==='menu')watch(dt);else{dark(0);if(mode==='ride'){camera(dt);lens().shift(eye)}}
+    world.buoys.step(world.time,G.course?.next??0);world.look(DEV?DEV.eye(eye):eye);world.render(go);DEV?.after();scout?.draw(go);markAll();if(mode==='ride')reach();if(mode==='ride'&&!(n++%(world.half?1:2)))G.quad?maps.mini(mini,{...where(),up:eye.yaw},[G.quad.home],0,[G.day.from+Math.PI,G.day.ms]):G.ski?maps.mini(mini,{...where(),up:eye.yaw},G.next?[G.next]:[],0,kites.wind):G.tow?maps.mini(mini,{...where(),up:eye.yaw},[],0,kites.wind):maps.mini(mini,where(),G.course?.buoys??(live?crowd.filter(p=>p.kind!=='menu'):undefined),G.course?G.course.next:live?-1:undefined,kites.wind,kiteNow(G.me),G.trail,G.day?.from??null);
     hear(mode!=='ride',dt);if((G.ski||G.tow)&&mode!=='ride')sound.engine(0,false);if(G.quad&&mode!=='ride')sound.props(0,false)};
-  globalThis.KITE={explore,takeOff,flightMode,thumbs,finds,world,eye,G,go,bar,grips,ride,panel,frame,menu,charts,settings:S};DEV=dev?.start(globalThis.KITE);
+  globalThis.KITE={get live(){return live},goOnline,offline,get mode(){return mode},explore,takeOff,flightMode,thumbs,finds,world,eye,G,go,bar,grips,ride,panel,frame,menu,charts,settings:S};DEV=dev?.start(globalThis.KITE);
   createAddHome({card:$('addCard'),panel:$('addPanel'),row:$('addRow'),open:from=>panel('addPanel',from?[from]:[]),store});
   go('menu');requestAnimationFrame(frame);
   // the first pictures and the riders come behind the loading screen

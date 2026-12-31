@@ -43,6 +43,8 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
   - With the classic water nothing of it is built (`NOSHORE`). A device that cannot build it remembers that and starts again with the classic water.
 - `world/wake.js`: the wake of the jet ski, some 250 m long. Its V gets narrower the faster the ski goes, as measured on real boats ([Rabaud and Moisy 2013](https://arxiv.org/abs/1304.2653)); `WAKE` at the top has the numbers.
 - `wakeboard.js`: the rules of wakeboarding (the driver, the rope, the wake, edge, pop, tricks, falls), no drawing. `world/tow.js` draws the rope, handle and the standing rider. `world/vec.js`: the vector helpers both riders use.
+- `online.js`: riding online, one open lagoon for up to 16 (then the next lagoon). Everybody tells name and place every 1.5 s; those who kite within 900 m also send how they stand, 15 times a second. Games talk directly (WebRTC) through `lib/trystero.min.js` (Trystero 0.27.1, bundled with esbuild: `export {joinRoom} from 'trystero'`); public relays only introduce them. `guest()` in `world/kitesurfers.js` draws the eight nearest; the rest are on the map and in the list. The wind is worked out from the date, so it is the same for all.
+- `node tools/make-test.mjs`: makes `test/`, a copy of the code to try things out beside the live game. It uses the live game's `world/data` and keeps its own settings.
 - `islands.js`: finds the islands in the atoll's chart and remembers which ones were visited.
 - `world.js`: puts the riders and the wind into the world. `world/stage.js` gives the riders this world's light, shadows, gusts and wakes.
 - `world/sky.js`: the sky picture that the rider, his bar and his kite mirror, made when the game starts.

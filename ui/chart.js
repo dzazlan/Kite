@@ -18,7 +18,7 @@ export const free=l=>{const out=[];for(const a of l)if(!out.some(b=>hits(a,b)))o
 const TEXT='600 %px Figtree,system-ui,sans-serif';
 /** box: an element with a canvas in it and buttons [data-zoom="1.6"], [data-zoom="all"]. world: chart() and sheet(). islands: [{name, X, Z, lived}]; land: [{X, Z}] every piece of land.
  *  spots(): [{id, name, at}], chosen(): the id; pick(id, at) is told what was tapped. wind(): where it comes from. me(): {X, Z, turn} or null. finds(): the islands of the jet ski, or null */
-export function createChart(box,{world,bounds,islands,land,spots,chosen,pick,wind,me=()=>null,finds=()=>null}){
+export function createChart(box,{world,bounds,islands,land,spots,chosen,pick,wind,me=()=>null,finds=()=>null,people=()=>[]}){
   const c=box.querySelector('canvas'),g=c.getContext('2d'),v=new View(bounds),cv=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),sheets=new Map();let whole=null,over=null,asked=0,open=false,glide=0;
   const base=()=>{if(whole)return;over=world.chart();whole=cv(over.nx,over.nz);whole.getContext('2d').putImageData(new ImageData(over.data,over.nx,over.nz),0,0)};
   // the squares close up, as they arrive; the oldest go when there are many
@@ -36,6 +36,8 @@ export function createChart(box,{world,bounds,islands,land,spots,chosen,pick,win
     // riding points, the chosen one last
     const l=spots().filter(s=>s.at).map(s=>({s,p:v.screen(s.at.X,s.at.Z),on:s.id===chosen()})).filter(q=>seen(q.p)).sort((a,b)=>a.on-b.on);
     for(const{p,on}of l){if(on){round(p.x,p.y,19,'#3ee6a640');round(p.x,p.y,12,'#3ee6a6','#fff',2.5);const a=9;g.save();g.translate(p.x,p.y);g.rotate(to);g.fillStyle='#04333a';g.beginPath();g.moveTo(0,-a+1);g.lineTo(5,5);g.lineTo(0,2.4);g.lineTo(-5,5);g.closePath();g.fill();g.restore()}else round(p.x,p.y,near?7:5,'#3ee6a6','#04333a',2)}
+    // who else is online
+    const others=people().map(q=>({...q,p:v.screen(q.X,q.Z)})).filter(q=>seen(q.p));for(const q of others)round(q.p.x,q.p.y,6.5,'#ff7a4d','#fff',2);
     const m=me();if(m){const p=v.screen(m.X,m.Z);g.save();g.translate(p.x,p.y);g.rotate(m.turn);g.beginPath();g.moveTo(0,-11);g.lineTo(7,8);g.lineTo(0,4);g.lineTo(-7,8);g.closePath();g.fillStyle='#ffd23f';g.fill();g.lineWidth=1.5;g.strokeStyle='#182839';g.stroke();g.restore()}
     // names: the chosen point first, then the islands, then the other points when one is close. What would lie on another is left out
     const names=[],say=(t,x,y,size,colour,keep)=>{g.font=TEXT.replace('%',size);const W=g.measureText(t).width+6;names.push({t,x:clamp(x-W/2,2,max(2,w-W-2)),y,w:W,h:size+4,size,colour,keep})},isles=islands.map(q=>({...q,p:v.screen(q.X,q.Z)})).filter(q=>seen(q.p));
@@ -43,6 +45,7 @@ export function createChart(box,{world,bounds,islands,land,spots,chosen,pick,win
     // the card and the buttons lie over the map, names keep clear of them
     const at=c.getBoundingClientRect();for(const e of box.querySelectorAll('.here,[data-zoom]')){const r=e.getBoundingClientRect();if(r.width)pins.push({x:r.left-at.left,y:r.top-at.top,w:r.width,h:r.height})}
     for(const q of[...isles.filter(q=>q.lived),...isles.filter(q=>!q.lived)])if(near||q.lived)say(q.name,q.p.x,q.p.y+(near?-7:6),near?14:12.5,q.lived?'#fff':'#dcebea');
+    for(const q of others){pins.push({x:q.p.x-8,y:q.p.y-8,w:16,h:16});say(q.name,q.p.x,q.p.y+9,13,'#ffd0bd')}names.unshift(...names.splice(names.length-others.length));
     if(k>.035)for(const q of l)if(!q.on&&!isles.some(i=>i.name===q.s.name))say(q.s.name,q.p.x,q.p.y+10,12.5,'#a5f7d8');
     const put=pins;for(const n of names){const q=[n,{...n,y:n.y-n.h-14},{...n,x:n.x+n.w/2+9,y:n.y-n.h/2-5},{...n,x:n.x-n.w/2-9,y:n.y-n.h/2-5},{...n,y:n.y+12},{...n,x:n.x+n.w/2+22,y:n.y-n.h/2+4}].find(a=>a.x>=0&&a.x+a.w<=w&&!put.some(b=>hits(a,b)));if(!q)continue;put.push(q);g.font=TEXT.replace('%',q.size);g.textAlign='left';g.textBaseline='top';g.lineJoin='round';g.lineWidth=3.5;g.strokeStyle='#052f3dd0';g.strokeText(q.t,q.x+3,q.y+2);g.fillStyle=q.colour;g.fillText(q.t,q.x+3,q.y+2)}
     // how far is far

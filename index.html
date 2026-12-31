@@ -39,6 +39,7 @@
   <button class="map-wrap riding" id="mapWrap" type="button" aria-label="Open the map"><canvas id="mini" width="230" height="230"></canvas></button>
   <div id="lens" class="riding" role="group" aria-label="Camera: zoom" hidden><button id="nearer" type="button" aria-label="Zoom in">+</button><button id="farther" type="button" aria-label="Zoom out">−</button><button id="lensBack" type="button" aria-label="Camera back to normal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2"/></svg></button></div>
   <div id="status" role="status" class="status riding"><span></span><b>Ready to ride</b></div>
+  <button id="onlineNow" type="button" hidden></button>
   <div id="boardMark" hidden><i></i><b></b></div>
   <div id="coach" class="riding" role="status" hidden><div class="signs" aria-hidden="true"><svg class="bar" viewBox="0 0 64 44"><path class="lines" d="M12 22 26 2M52 22 38 2M32 22V2"/><g><path class="l" d="M10 24H31"/><path class="r" d="M33 24H54"/></g><path class="al" d="M12 31v9m-4-4 4 4 4-4"/><path class="ar" d="M52 31v9m-4-4 4 4 4-4"/><path class="ul" d="M12 17V8m-4 4 4-4 4 4"/><path class="ur" d="M52 17V8m-4 4 4-4 4 4"/></svg><svg class="stk" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="k" cx="22" cy="22" r="8"/></svg></div>
     <div class="say"><div><b id="coachTitle"></b><span id="coachStep"></span></div><p id="coachText"></p><i><i id="coachFill"></i></i></div><button id="coachSkip" type="button" hidden>Skip</button></div>
@@ -55,6 +56,7 @@
         <button class="windlink" type="button" onclick="location.href='./?spot=-26300,-218300'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h11.500a3 3 0 1 0-2.800-4M2 13h16a3 3 0 1 1-2.800 4M2 17h7.500a2.400 2.400 0 1 1-2.200 3.300"/></svg><span><b>Wind tracker</b><small>Forecast wind at your spot</small></span><i>Real wind</i></button>
         <button type="button" data-page-to="setup" data-open-tab="boards">Kite &amp; board gear</button>
         <button type="button" data-page-to="setup" data-open-tab="spots">Choose spot</button>
+        <button type="button" data-panel="online">Ride online</button>
         <button type="button" data-page-to="play">Challenges</button>
         <button type="button" data-panel="settings">Settings</button>
       </nav>
@@ -102,6 +104,7 @@
       <div class="top"><button class="back" type="button" data-page-back>Back</button><h2>Challenges</h2></div>
       <nav class="modes" aria-label="Challenges">
         <button class="glass mode" id="learnBtn" type="button"><b>Learn to kite</b><span>Your first ride in twelve steps</span></button>
+        <button class="glass mode" id="onlineBtn" type="button" data-panel="online"><b>Ride online</b><span>See everyone who is on the water</span></button>
         <button class="glass mode" id="courseBtn" type="button"><b>Buoy course</b><span>Against the clock</span></button>
         <button class="glass mode" id="jetBtn" type="button"><b>Jet ski</b><span>Find the islands of the atoll</span></button>
         <button class="glass mode" id="wakeBtn" type="button"><b>Wakeboard</b><span>Pulled by the jet ski, off its wake</span></button>
@@ -137,9 +140,17 @@
     <section class="panel" id="pausePanel" aria-modal="true" role="dialog" aria-labelledby="pauseTitle" hidden>
       <div class="panel-heading"><h2 id="pauseTitle">Ride paused</h2><button class="close" data-close type="button" aria-label="Close">×</button></div>
       <dl id="session"></dl>
-      <div class="panel-buttons two"><button class="primary" data-close type="button">Resume</button><button class="secondary" id="resetBtn" type="button">Start again</button><button class="secondary" data-panel="map" type="button">Map</button><button class="secondary" data-panel="settings" type="button">Settings</button><button class="secondary" data-panel="guide" type="button">Controls</button><button class="secondary" id="homeBtn" type="button">Main menu</button></div>
+      <div class="panel-buttons two"><button class="primary" data-close type="button">Resume</button><button class="secondary" id="resetBtn" type="button">Start again</button><button class="secondary" data-panel="map" type="button">Map</button><button class="secondary" data-panel="settings" type="button">Settings</button><button class="secondary" data-panel="guide" type="button">Controls</button><button class="secondary" data-panel="online" type="button">Riders online</button><button class="secondary" id="homeBtn" type="button">Main menu</button></div>
       <h3>Change to</h3>
       <div class="panel-buttons three"><button class="secondary" id="freeBtn" type="button">New free ride</button><button class="secondary" id="learn2Btn" type="button">Lesson</button><button class="secondary" id="course2Btn" type="button">Buoys</button><button class="secondary" id="jet2Btn" type="button">Jet ski</button><button class="secondary" id="wake2Btn" type="button">Wakeboard</button><button class="secondary" id="drone2Btn" type="button">Drone</button><button class="secondary" id="fpv2Btn" type="button">FPV drone</button></div>
+    </section>
+    <section class="panel" id="onlinePanel" aria-modal="true" role="dialog" aria-labelledby="onlineTitle" hidden>
+      <div class="panel-heading"><h2 id="onlineTitle">Ride online</h2><button class="close" data-close type="button" aria-label="Close">×</button></div>
+      <form id="onlineIdle"><label for="onlineName">Your name</label><div><input id="onlineName" type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="14" placeholder="Rider"><button class="primary" type="submit">Go online</button></div>
+        <p>Everyone online sees this name and where you ride. Use a nickname, not your full name.</p></form>
+      <div id="onlineRoom" hidden><p id="onlineCount"></p><ul id="onlineList"></ul>
+        <div class="panel-buttons two"><button class="primary" id="onlineGo" type="button">Start riding</button><button class="secondary" id="onlineLeave" type="button">Go offline</button></div></div>
+      <p id="onlineSay" role="status"></p>
     </section>
     <section class="panel" id="addPanel" aria-modal="true" role="dialog" aria-labelledby="addTitle" hidden>
       <div class="panel-heading"><h2 id="addTitle">Add to home screen</h2><button class="close" data-close type="button" aria-label="Close">×</button></div>
@@ -245,6 +256,7 @@
         <dt>Your rider</dt><dd>Based on “Man Player” by RiverofCreative (sketchfab.com), licence CC BY 4.0, changed for this game; feet by the MakeHuman team, CC0</dd>
         <dt>Island names</dt><dd>Wikipedia and Atolls of Maldives (atollsofmaldives.gov.mv)</dd>
         <dt>Lettering</dt><dd>Figtree and Anton, SIL Open Font License</dd>
+        <dt>Riding online</dt><dd>Trystero by Dan Motzenbecker, MIT licence</dd>
         <dt>3D engine</dt><dd>three.js, MIT licence</dd>
       </dl>
     </section>
