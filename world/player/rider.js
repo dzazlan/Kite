@@ -5,7 +5,7 @@
 // Here six more bones are laid between them (spine, elbows, knees) so that joints keep their thickness.
 import * as THREE from '../lib/three.module.min.js';
 import {GLTFLoader} from '../lib/GLTFLoader.js';
-import {daylight,castShadow} from './light.js';
+import {daylight,castShadow} from './light.js';import {openHand} from './openhand.js';
 
 // ---- to be tuned
 export const RIDER={
@@ -59,8 +59,12 @@ export async function createRider(ctx,{uB}){
   for(const o of[body,harness])if(o){const g=o.geometry,P=g.attributes.position,J=g.attributes.skinIndex,W=g.attributes.skinWeight,part=new Map([['Hips',.9],['Spine_01',1],['Spine_02',1],['Spine_03',.7],['Chest',.35],['UpperLeg_L',.3],['UpperLeg_R',.3]].map(([n,k])=>[bones.findIndex(b=>b.name===n),k]));
     for(let i=0;i<P.count;i++){let w=0;for(let k=0;k<4;k++)w+=(part.get(J.getComponent(i,k))||0)*W.getComponent(i,k);const leg=P.getY(i)<joints.pelvis[1]-.1,cx=leg?Math.sign(P.getX(i))*Math.abs(joints.thL[0]):joints.pelvis[0],cz=joints.spine[2];
       P.setX(i,cx+(P.getX(i)-cx)*(1-.12*w));P.setZ(i,cz+(P.getZ(i)-cz)*(1-.10*w))}P.needsUpdate=true}
+  // the hands: closed round the bar as modelled, or open and flat, each by itself
+  {const g=body.geometry,p=g.attributes.position,q=g.attributes.normal,J=g.attributes.skinIndex,W=g.attributes.skinWeight,n=p.count,flat=a=>{const o=new Float32Array(n*3);for(let i=0;i<n;i++)for(let c=0;c<3;c++)o[i*3+c]=a.getComponent(i,c);return o},P=flat(p),N=flat(q),M=new Float32Array(n*4),F=new Float32Array(n*3);
+    for(const[S,s]of[['L',1],['R',-1]]){const h=index('Hand_'+S),r=openHand({P,N,I:g.index.array,is:i=>{let w=0;for(let k=0;k<4;k++)if(J.getComponent(i,k)===h)w+=W.getComponent(i,k);return w>.5},grip:joints['grip'+S],wrist:joints['ha'+S],axis:joints['ax'+S],s});for(let i=0;i<n;i++){if(!(r.move[i*3]||r.move[i*3+1]||r.move[i*3+2]))continue;for(let c=0;c<3;c++){M[i*4+c]=r.move[i*3+c];F[i*3+c]=r.face[i*3+c]}M[i*4+3]=s}}
+    g.setAttribute('aOpen',new THREE.BufferAttribute(M,4));g.setAttribute('aOpenN',new THREE.BufferAttribute(F,3))}
   // ---- the look
-  const own={uInside:{value:0},uBlow:{value:new THREE.Vector4(0,0,1,0)},uFlap:{value:0}},m=daylight(ctx,body.material,{uniforms:own,vhead:'uniform float uInside;varying float vHide;'+CLOTH.head,vnormal:CLOTH.normal,vmove:'transformed+=clothMove;',
+  const own={uInside:{value:0},uOpen:{value:new THREE.Vector2()},uBlow:{value:new THREE.Vector4(0,0,1,0)},uFlap:{value:0}},m=daylight(ctx,body.material,{uniforms:own,vhead:'uniform float uInside;varying float vHide;attribute vec4 aOpen;attribute vec3 aOpenN;uniform vec2 uOpen;'+CLOTH.head,vnormal:'float opened=aOpen.w>.5?uOpen.x:aOpen.w<-.5?uOpen.y:0.;objectNormal=normalize(objectNormal+mat3(skinMatrix)*aOpenN*opened);'+CLOTH.normal,vmove:'transformed+=clothMove+mat3(skinMatrix)*aOpen.xyz*opened;',
     // seen through his own eyes, his head is not in the way
     vmain:`vHide=0.;if(uInside>.5)for(int i=0;i<4;i++){float k=skinIndex[i];if(abs(k-${index('Head')}.)<.5||abs(k-${index('Neck')}.)<.5)vHide+=skinWeight[i];}`,fhead:'varying float vHide;'+CLOTH.fhead,fnormal:CLOTH.fnormal,fcolor:'if(vHide>.55)discard;if(!gl_FrontFacing)diffuseColor.rgb*=.35;',fglow:'{float rim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);totalEmissiveRadiance+=mix(uHor,uZen,.45)*rim*.08;}'});
   m.roughness*=RIDER.roughness;m.normalScale.setScalar(RIDER.folds);m.aoMapIntensity=RIDER.hollows;m.color.set(RIDER.tint);m.userData.sky=RIDER.sky;m.side=THREE.DoubleSide;for(const t of[m.map,m.normalMap,m.roughnessMap])if(t)t.anisotropy=8;if(harness)harness.material=m;
@@ -76,6 +80,6 @@ export async function createRider(ctx,{uB}){
   let then=0;const e=body.matrix.elements,blow=([x,y,z],now)=>{const dt=Math.min(.1,Math.max(0,now-then)),v=Math.hypot(x,y,z);then=now;if(v>.01)own.uBlow.value.set((e[0]*x+e[1]*y+e[2]*z)/v,(e[4]*x+e[5]*y+e[6]*z)/v,(e[8]*x+e[9]*y+e[10]*z)/v,0);
     own.uBlow.value.w=RIDER.flutter*Math.min(1.35,v/13)*(.86+.14*Math.sin(now*.9)*Math.sin(now*.37+1));own.uFlap.value=(own.uFlap.value+dt*(4+v*1.5))%(200*Math.PI)};   // faster air: larger and quicker waves
   return{mesh:body,joints,
-    /** ground: height of the water under him; wind: the air that hits him, [x, y, z] in m/s: the wind less his own speed; time: the game's clock; inside: seen through his own eyes; harness: worn or not */
-    look({ground=0,inside=false,harness:worn=true,wind=null,time=0}){if(wind)blow(wind,time);shade.ground=ground;own.uInside.value=inside?1:0;if(harness)harness.visible=worn},
+    /** ground: height of the water under him; wind: the air that hits him, [x, y, z] in m/s: the wind less his own speed; time: the game's clock; inside: seen through his own eyes; harness: worn or not; open: {L, R} 0 to 1, how far each hand is open */
+    look({ground=0,inside=false,harness:worn=true,wind=null,time=0,open=null}){own.uOpen.value.set(open?.L||0,open?.R||0);if(wind)blow(wind,time);shade.ground=ground;own.uInside.value=inside?1:0;if(harness)harness.visible=worn},
     get visible(){return body.visible},set visible(v){body.visible=v},triangles:[body,harness].reduce((n,o)=>n+(o?o.geometry.index.count/3:0),0)}}

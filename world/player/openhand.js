@@ -1,0 +1,13 @@
+// The rider's hands are modelled closed round the bar. This works out where every point of a hand goes when it opens: the fingers are rolled off the bar, from the knuckles on, until they lie flat. No picture in it. Test: node --test tests/openhand.test.mjs
+const {atan2,hypot,PI,cos,sin}=Math,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],wrap=a=>a-2*PI*Math.round(a/(2*PI));
+/** P: the points [x,y,z,...], I: the triangles, is(i): does the point belong to this hand; grip: middle of the bar in it, wrist, axis: along the bar; s: 1 left, -1 right. roll: how much of the way it opens. N: which way each point faces. Gives {move, face}: [x,y,z,...] to add to its place and to its normal, 0 for all that stay */
+export function openHand({P,N,I,is,grip,wrist,axis,s,knuckle=-1.45,radius=.031,roll=.92}){const n=P.length/3,out=new Float32Array(n*3),face=new Float32Array(n*3),l=hypot(...axis),ax=axis.map(v=>v/l);let e0=wrist.map((v,i)=>v-grip[i]);const k=dot(e0,ax);e0=e0.map((v,i)=>v-ax[i]*k);const m=hypot(...e0);e0=e0.map(v=>v/m);const e1=[ax[1]*e0[2]-ax[2]*e0[1],ax[2]*e0[0]-ax[0]*e0[2],ax[0]*e0[1]-ax[1]*e0[0]].map(v=>v*-s);
+  // points that lie on one another (seams of the picture) are one
+  const key=new Map(),id=new Int32Array(n).fill(-1),pts=[];for(let i=0;i<n;i++)if(is(i)){const q=[P[i*3],P[i*3+1],P[i*3+2]],h=q.map(v=>Math.round(v*2e4)).join();let g=key.get(h);if(g===undefined){g=pts.length;key.set(h,g);const d=q.map((v,c)=>v-grip[c]),x=dot(d,e0),y=dot(d,e1);pts.push({a:dot(d,ax),r:hypot(x,y),f:atan2(y,x),x,y,u:null,to:[]})}id[i]=g}
+  for(let t=0;t<I.length;t+=3)for(let c=0;c<3;c++){const a=id[I[t+c]],b=id[I[t+(c+1)%3]];if(a>=0&&b>=0&&a!==b){pts[a].to.push(b);pts[b].to.push(a)}}
+  // how far round the bar, counted along the skin from the wrist: a finger tip has gone nearly once round, the ball of the thumb beside it has not
+  const far=pts.map(()=>1e9),done=pts.map(()=>false);pts.forEach((p,i)=>{if(p.x>.07){far[i]=0;p.u=p.f}});for(;;){let b=-1;for(let i=0;i<pts.length;i++)if(!done[i]&&far[i]<1e8&&(b<0||far[i]<far[b]))b=i;if(b<0)break;done[b]=true;const p=pts[b];for(const j of p.to){const q=pts[j],d=far[b]+hypot(p.a-q.a,p.x-q.x,p.y-q.y);if(d<far[j]){far[j]=d;q.u=p.u+wrap(q.f-p.f)}}}
+  const f0=knuckle,E=[cos(f0),sin(f0)],T=[sin(f0),-cos(f0)];
+  for(let i=0;i<n;i++){const p=pts[id[i]];if(!p||p.u===null||p.u>f0)continue;const way=(f0-p.u),keep=(1-roll)*way,g=f0-keep,R=radius*(way-keep),Ek=[cos(g),sin(g)],x=(Ek[0]*p.r+T[0]*R),y=(Ek[1]*p.r+T[1]*R);for(let c=0;c<3;c++)out[i*3+c]=((x-p.x)*e0[c]+(y-p.y)*e1[c]);
+    if(N){const v=[N[i*3],N[i*3+1],N[i*3+2]],a=dot(v,e0),b=dot(v,e1),q=g-p.u,a1=a*cos(q)-b*sin(q),b1=a*sin(q)+b*cos(q);for(let c=0;c<3;c++)face[i*3+c]=(a1-a)*e0[c]+(b1-b)*e1[c]}}
+  return{move:out,face}}

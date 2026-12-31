@@ -21,6 +21,8 @@ const MODES=['ride','turn','off','load','air','sit','wipe','walk'],GRABS=['tail'
 export function pack(r,{head,sea,t,paused=false}){const D=r.D||[0,1,0],k=r.kf||[0,0,-1];
   const o={X:r.X,Z:r.Z,dy:r.y-sea,head,u:r.u,D0:D[0],D1:D[1],D2:D[2],f0:k[0],f1:k[1],f2:k[2],lean:r.lean,hp:r.hp,edge:r.edge,face:r.face,look:r.look,steer:r.steer,free:r.free,grab:r.grab,pitch:r.pitch,roll:r.roll,rx:r.rx,ry:r.ry,squat:r.squat,th:r.th,bo:r.bo,
     size:r.size||9,side:r.side,mode:Math.max(0,MODES.indexOf(r.mode)),flags:(r.air?1:0)|(r.kd||r.released?2:0)|(r.lost?4:0)|(paused?8:0),gk:Math.max(0,GRABS.indexOf(r.gk))};
+  // in the water without his board: four numbers mean something else, and flag 16 says so. How far he is pulled out, how flat he lies, whether he is on his side; and he goes where the kite drags him, not where a board points
+  if(r.lost&&r.mode==='sit'){const v=Math.hypot(r.dx||0,r.dz||0);Object.assign(o,{grab:r.hoist||0,free:r.swim||0,edge:r.fin||0,u:v,flags:o.flags|16});if(v>.2)o.head=Math.atan2(r.dx,-r.dz)}
   return write(F,o,t)}
 /** on: 'ski', 'tow' or 'drone'. m: the ski, the wakeboarder or the drone as the game moves it, sea: height of the water under the ski */
 export function packCraft(on,m,{sea=0,t}){const k={on:CRAFTS.indexOf(on)};if(on==='drone'){const s=Math.sin(m.h),c=Math.cos(m.h);return write(C,{...k,X:m.X,Z:m.Z,dy:m.Y,h:m.h,u:s*m.vx-c*m.vz,slip:c*m.vx+s*m.vz,f0:m.f[0],f1:m.f[1],f2:m.f[2],u0:m.u[0],u1:m.u[1],u2:m.u[2],rX:m.X,rZ:m.Z},t)}
@@ -33,7 +35,8 @@ const unit=(x,y,z)=>{const l=Math.hypot(x,y,z);return l>1e-4?[x/l,y/l,z/l]:[0,1,
 /** between two of them, f from 0 to 1 */
 export function between(a,b,f){const o={S:a.S};for(const[n,,,k]of a.S||F){const p=a[n],q=b[n];o[n]=k==='s'?(f<.5?p:q):k==='a'?turn(p,q,f):k==='j'&&Math.abs(q-p)>PI?q:p+(q-p)*f}return o}
 /** as world/kitesurfers.js wants it */
-export const shape=o=>o.S===C?craftOf(o):({on:'kite',X:o.X,Z:o.Z,dy:o.dy,head:o.head,u:o.u,D:unit(o.D0,o.D1,o.D2),kf:unit(o.f0,o.f1,o.f2),lean:o.lean,hp:o.hp,edge:o.edge,face:o.face,look:o.look,steer:o.steer,free:o.free,grab:o.grab,pitch:o.pitch,roll:o.roll,rx:o.rx,ry:o.ry,squat:o.squat,th:o.th,bo:o.bo,size:o.size,side:o.side<0?-1:1,
+export const shape=o=>{if(o.S===C)return craftOf(o);const s=kiter(o);if(o.flags&16&&s.mode==='sit'){s.adrift={hoist:o.grab,swim:o.free,fin:Math.min(1,Math.max(0,o.edge))};s.grab=s.free=s.edge=0}else s.adrift=null;return s};
+const kiter=o=>({on:'kite',X:o.X,Z:o.Z,dy:o.dy,head:o.head,u:o.u,D:unit(o.D0,o.D1,o.D2),kf:unit(o.f0,o.f1,o.f2),lean:o.lean,hp:o.hp,edge:o.edge,face:o.face,look:o.look,steer:o.steer,free:o.free,grab:o.grab,pitch:o.pitch,roll:o.roll,rx:o.rx,ry:o.ry,squat:o.squat,th:o.th,bo:o.bo,size:o.size,side:o.side<0?-1:1,
   mode:MODES[Math.round(o.mode)]||'ride',gk:GRABS[Math.round(o.gk)]||'tail',air:o.flags&1?1:0,kd:!!(o.flags&2),lost:!!(o.flags&4),paused:!!(o.flags&8)});
 
 const craftOf=o=>{const s=Math.sin(o.h),c=Math.cos(o.h),vx=s*o.u+c*o.slip,vz=-c*o.u+s*o.slip,on=CRAFTS[Math.round(o.on)];return{on,X:o.X,Z:o.Z,dy:o.dy,h:o.h,vx,vz,speed:Math.hypot(vx,vz),pitch:o.pitch,roll:o.roll,u:o.u,slip:o.slip,steer:o.steer,gas:o.gas,turn:o.turn,air:o.air,f:unit(o.f0,o.f1,o.f2),up:unit(o.u0,o.u1,o.u2),

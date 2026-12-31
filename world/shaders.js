@@ -529,6 +529,10 @@ void main(){vec3 N=normalize(vN),V=uCam-P;float D=length(V);V/=D;if(dot(N,V)<0.)
   gl_FragColor=vec4(finish(haze(c,P)),1.);}`.replace('void main(){','float h_(float x){return fract(sin(x*91.7+3.1)*437.5);}\nvoid main(){')};
 export const TOWNSHADE={vert:COMMON+/*glsl*/`attribute vec4 aC;varying float vA;void main(){float g=1.5;vec3 p=position;float up=max(p.y-g,0.);p.xz-=uSun.xz/max(uSun.y,.16)*min(up,22.);p.y=g+.05;vA=smoothstep(900.,600.,distance(p,uCam));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
  frag:/*glsl*/`precision highp float;varying float vA;void main(){gl_FragColor=vec4(mix(vec3(1.),vec3(.47,.53,.63),vA),1.);}`};
+// The windsock. x along it, 0 at its mouth to 1; y and z across. It swings into the wind from 3 knots on and stands straight out at 15 (FAA AC 150/5345-27); below that it hangs, its end more than its mouth. Gusts lift it, and its end flaps
+export const SOCK={vert:COMMON+TOWNLOOK+/*glsl*/`attribute vec4 aC;uniform vec3 uTop;void main(){float t=uTime,kn=uWind*1.944*(1.+.16*sin(t*.61)+.10*sin(t*1.37+1.)),k=sat((kn-1.5)/13.5),s=position.x,yaw=.10*sin(t*.43)+.05*sin(t*1.9)+s*.09*sin(t*5.3-s*4.)*k;
+  float a=mix(1.45,.04,sqrt(k)),b=a+(1.-k)*.45*s+.05*k*sin(t*7.1-s*5.),l=3.6*s;vec2 w=turn(normalize(uWdir),yaw);vec3 f=vec3(w.x*cos(b),-sin(b),w.y*cos(b)),r=vec3(-w.y,0.,w.x),u=cross(r,f);
+  float open_=mix(.35,1.,smoothstep(.0,.6,k+.5*(1.-s)));P=uTop+f*l+(u*position.y+r*position.z)*open_;vN=normalize(u*position.y+r*position.z);vC=aC;vU=uv;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`};
 export const MOORED={vert:COMMON+TOWNLOOK+/*glsl*/`attribute vec4 aC,iB;attribute float iT;void main(){float t=uTime,f=iT*6.28,ro=.028*sin(t*1.25+f)+.012*sin(t*2.3+f*3.),pi_=.012*sin(t*.95+f*2.),c=cos(iB.z),s=sin(iB.z);vec3 p=position*iB.w,n=normal;p.y+=p.x*ro+p.z*pi_+.05*sin(t*.8+f)+uTide;p.x-=p.y*ro;
   P=vec3(iB.x+c*p.x-s*p.z,p.y,iB.y+s*p.x+c*p.z);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);vC=aC;float w=step(.6,min(aC.r,min(aC.g,aC.b)));vC.rgb*=mix(vec3(1.),iT<.62?vec3(1.):iT<.76?vec3(.72,.92,1.02):iT<.88?vec3(1.,.93,.70):vec3(.55,.80,.78),w);vU=uv;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`};
 

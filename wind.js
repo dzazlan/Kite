@@ -25,6 +25,9 @@ export const pointOf=h=>POINTS[Math.round((h/(2*Math.PI)*16+16)%16)%16];
 /** How the lagoon is on such a day, for the card: the gusts give the word for the water. water: about how warm the sea is here in that month (C), a rough table, not a measurement */
 const WATER=[28,28,29,30,30,29,29,29,28,29,29,28];
 export const conditions=(day,m)=>({knots:Math.round(day.knots),low:Math.round(day.knots*(1-day.gust*.5)),high:Math.round(day.knots*(1+day.gust*.5)),point:pointOf(day.from),gusts:day.gust>.1,chop:day.knots<16.5?'Low':day.knots<21?'Medium':'High',water:WATER[m]});
+/** The sun of a month (0 to 11, its middle): dec, how far north of the equator it stands (radians), and noon, the clock time in Funadhoo (73.3 E, five hours ahead of Greenwich) at which it is highest.
+ *  So it stands in the south in December, in the north in June, and nearly overhead in early April and September. */
+export const sunOf=m=>{const n=15+30.44*m,b=2*Math.PI*(n-81)/364;return{dec:-.4091*Math.cos(2*Math.PI*(n+10)/365),noon:12+(75-73.3)/15-(9.87*Math.sin(2*b)-7.53*Math.cos(b)-1.5*Math.sin(b))/60}};
 export const STRENGTHS=['light','good','strong'];
 /** what the four years say about a month (0 to 11): the directions, and the mean speed in knots over day and night */
 export const month=m=>{const l=Object.values(YEARS).map(y=>y[m]);return{from:l.map(q=>q[0]),mean:l.reduce((a,q)=>a+q[1],0)/l.length*.868976}};
