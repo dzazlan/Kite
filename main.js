@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='4.14';
+const VERSION='4.15';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {TIDE,moving} from './world/lagoon.js';
