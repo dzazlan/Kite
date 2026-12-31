@@ -70,7 +70,7 @@ The game starts with the wide camera from behind. Cameras: the rider's view, sid
 
 Settings, Controls brings back the classic buttons: JUMP, UPWIND, DIVE and one for each trick. Keys, in both: A D W S, Q E, Space, 1 to 7, R, C, Esc.
 
-A phone plays upright and a tablet lying down, also when the device is held the other way. Settings, Screen changes that.
+A phone plays upright and a tablet lying down, also when the device is held the other way. Settings, Screen changes that. Where a phone's browser shows the page smaller (Safari's page zoom, a "desktop website"), the page counts as wider than the screen and would get the tablet's menu: `shrunkBy` in `ui/screen.js` finds that out and brings the phone's size back.
 
 ### Jet ski
 

@@ -4,6 +4,7 @@
 import {SPOTS} from '../world/kitesurfers.js';
 import {waterFrom,routes,nearest,stepOf,GRID} from '../routes.js';
 import {pointOf} from '../wind.js';
+import {within,turned} from './screen.js';
 import {kiteFor} from '../rider.js';
 import {rating,load,geoOf,hourOf,dayOf} from '../livewind.js';
 const {PI,abs,min,max,sin,cos,atan2,hypot,round}=Math,clamp=(v,a,b)=>min(b,max(a,v)),D=PI/180;
@@ -46,7 +47,7 @@ export function createSpotView(spot,{world,stage,lens,apply}){
     bars.setAttribute('aria-valuenow',mark);bars.setAttribute('aria-valuetext',`${when(hours[mark])}, ${round(hours[mark].knots)} knots`)};
   // while the finger moves only the numbers change: the sea and the kiters follow when it is let go
   const point=i=>{if(!hours)return;mark=clamp(i,0,hours.length-1);const q=hours[mark];$('dWhen').textContent=when(q);$('dKn').textContent=round(q.knots);chart()};
-  const scrub=e=>{const r=bars.getBoundingClientRect();point(Math.floor((e.clientX-r.left)/r.width*(hours?.length||1)))};
+  const scrub=e=>{point(Math.floor(within(bars,e).x*(hours?.length||1)))};
   const pick=()=>{if(hours){at=mark;show()}};
   bars.addEventListener('pointerdown',e=>{bars.setPointerCapture(e.pointerId);scrub(e)});bars.addEventListener('pointermove',e=>{if(bars.hasPointerCapture(e.pointerId))scrub(e)});
   bars.addEventListener('pointerup',pick);bars.addEventListener('pointercancel',pick);
@@ -57,8 +58,8 @@ export function createSpotView(spot,{world,stage,lens,apply}){
   const under=(x,y)=>{const cam=world.cam,p=cam.position,v=p.clone().set(x/c.clientWidth*2-1,1-y/c.clientHeight*2,.5).unproject(cam).sub(p),t=-p.y/v.y;return t>0?[p.x+v.x*t+world.origin.X,p.z+v.z*t+world.origin.Z]:null};
   const tap=(x,y)=>{const p=under(x,y);if(!p||!water||water(...p)===3)return;go(...(nearest(water,...p,300)??p))};
   let held=null,far=0;c.addEventListener('pointerdown',e=>{held=[e.clientX,e.clientY];far=0;c.setPointerCapture(e.pointerId)});
-  c.addEventListener('pointermove',e=>{if(!held)return;const dx=e.clientX-held[0],dy=e.clientY-held[1],l=lens();far+=hypot(dx,dy);l.yaw+=dx*.006;l.pitch=clamp(l.pitch+dy*.004,-.5,1);held=[e.clientX,e.clientY]});
-  c.addEventListener('pointerup',e=>{if(held&&far<8){const b=c.getBoundingClientRect();tap(e.clientX-b.left,e.clientY-b.top)}held=null});c.addEventListener('pointercancel',()=>held=null);
+  c.addEventListener('pointermove',e=>{if(!held)return;const[dx,dy]=turned(e.clientX-held[0],e.clientY-held[1]),l=lens();far+=hypot(dx,dy);l.yaw+=dx*.006;l.pitch=clamp(l.pitch+dy*.004,-.5,1);held=[e.clientX,e.clientY]});
+  c.addEventListener('pointerup',e=>{if(held&&far<8){const p=within(c,e);tap(p.x*c.clientWidth,p.y*c.clientHeight)}held=null});c.addEventListener('pointercancel',()=>held=null);
   {const i=new Image();i.onload=()=>{const k=Object.assign(document.createElement('canvas'),{width:GRID.nx,height:GRID.nz}),q=k.getContext('2d',{willReadFrequently:true});q.drawImage(i,0,0);const p=q.getImageData(0,0,GRID.nx,GRID.nz).data;
     water=waterFrom(Uint8Array.from({length:GRID.nx*GRID.nz},(_,n)=>round(p[n*4]/80)));plan()};i.src='ui/art/water.png'}
   // the camera stays on the spot itself, so that it and the ways from it are always in the picture; the kiters ride round it
