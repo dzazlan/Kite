@@ -1,0 +1,27 @@
+{
+ "name": "Kiteboarding Funadhoo",
+ "short_name": "Funadhoo",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#08293a",
+ "theme_color": "#08293a",
+ "icons": [
+  {
+   "src": "ui/icon/app-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "ui/icon/app-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "ui/icon/mask-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
