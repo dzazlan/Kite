@@ -128,7 +128,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   const ocean=(X,Z,g)=>{const o=(1-sst(-90,45,g.e))*mix(.45,1,g.open);if(o<.01)return U.uTide.value;const t=U.uTime.value,A=.021*U.uWind.value+.01,G=.64*mix(.08,1,g.open)*U.uSwellH.value/1.6*(1-sst(-190,-60,g.e)),px=X-CX,pz=Z-CZ;let mx=0,mz=0,y=0;
     for(let n=0;n<2;n++){const x=px-mx*o,z=pz-mz*o;mx=mz=y=0;for(const[wind,a,L,h]of WAVES){const d=(wind?U.uWdir:U.uSwellD).value,c=Math.cos(a),s=Math.sin(a),dx=c*d.x-s*d.y,dz=s*d.x+c*d.y,Lk=wind?L:L*U.uPeriod.value**2/144,k=6.2831853/Lk,p=(dx*x+dz*z)*k-Math.sqrt(9.81*k)*t+Lk,q=h*(wind?A:G);y+=Math.sin(p)*q;mx+=dx*Math.cos(p)*q*.85;mz+=dz*Math.cos(p)*q*.85}}return U.uTide.value+y*o};
   // the lagoon's short waves as SEA draws them near by
-  const short=createChop(await numbers(wavesB),512),chop=(X,Z)=>{const g=at(X,Z),k=sst(.10,.90,g.depth);return k&&k*short(X-CX,Z-CZ,U.uTime.value,U.uWind.value,U.uWdir.value.toArray())};
+  const short=createChop(await numbers(wavesB),512),chop=(X,Z)=>{const g=at(X,Z),k=sst(.10,.90,g.depth);return k&&k*(shore?shore.open(X-CX,Z-CZ)[2]:1)*short(X-CX,Z-CZ,U.uTime.value,U.uWind.value,U.uWdir.value.toArray())};
   // all that is wanted here, before the first picture
   const arrive=async say=>{follow();const all=todo.length;for(let n=0;;n++){let t=performance.now();while(todo.length&&performance.now()-t<40)if(!work())break;say?.(1-todo.length/all);if(!todo.length&&!(map.home&&!extra&&map.near(view.X,view.Z,view.X,view.Z,2600)))break;if(n>1500)break;follow();await new Promise(f=>setTimeout(f,8))}mips();reach()};
   // the whole atoll as a small picture, for the map one flies by

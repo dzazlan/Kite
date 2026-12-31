@@ -231,7 +231,7 @@ void main(){float r=position.x,an=uYaw+position.y*uFan.x;vec2 p=vec2(sin(an),-co
   float bq,rise;y+=beach(p,S.y,S.w,bq,rise)*smoothstep(-26.,-3.,S.y);
   y+=wk.r*smoothstep(3.,1.,cell);
   if(cell<.9&&n>0.){vec2 sl=vec2(0.);float lh=0.,cr=0.;lagoon(p,cell*2.,sl,lh,cr);y+=lh*n*.18;}
-  float shW=shIn(p,e,S.y),shf=shFar(p,e,S.y);if(shf>.001)y+=incSea(p,cell,shA(e,-S.x)).x*shf;
+  float shW=shIn(p,e,S.y),shf=shFar(p,e,S.y);if(shf>.001)y+=incSea(p,cell,shA(p,e,-S.x)).x*shf;
   if(shW>0.){vec2 q=(p-uShBox.xy)*uShBox.z;vec4 h=shAt(q,0.),a=shAt(q,1.);vec2 u=shAt(q,2.).xy;float jump=smoothstep(.10,.5,a.w)*smoothstep(.12,.45,length(h.yz))*smoothstep(.18,.6,h.w);
     y=mix(y,h.x+wk.r*smoothstep(3.,1.,cell)+jump*.10+.025*smoothstep(.3,.02,h.w),shW);at+=u*jump*.13*shW;}
   P=vec3(at.x,y+uTide-r*r/12742000.,at.y);vQ=vec3(p.x,cell,p.y);vB=vec4(y,0.,0.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
@@ -250,7 +250,7 @@ void main(){
   vec2 fw=max(abs(dFdx(p)),abs(dFdy(p)));float px=max(fw.x,fw.y)*.6;
   // ---- the surface
   float wa=atan(uWdir.y,uWdir.x),cat=texture(tClouds,p/900.-uDrift*.0009).g,gust=texture(tClouds,turn(p,-wa)*vec2(1.,2.1)/330.-vec2(uTime*.017,0.)).g;
-  float w=uWind*mix(.50,1.,o)*(1.-.93*still)*(.50+.42*cat+.52*gust)*mix(1.,.55,smoothstep(1.2,.2,-S.x)*(1.-o));
+  float w=uWind*mix(.50,1.,o)*(1.-.93*still)*(.50+.42*cat+.52*gust)*mix(1.,.55,smoothstep(1.2,.2,-S.x)*(1.-o));vec3 lee_=shLee(p);w*=mix(1.,lee_.z,1.-o);
   // gusts, when they are to be seen (Settings): the same three waves that pull at the kite (stage.js, windAt), frayed at their edges. There the water is rougher and darker
   float puffs=0.;if(uGust.w>0.){float ga=dot(p,uWdir)/90.,gb=dot(p,vec2(uWdir.y,-uWdir.x))/140.;puffs=.50*sin(uGust.x-ga+gb*.7)+.32*sin(uGust.y-ga*1.7-gb)+.18*sin(uGust.z-ga*2.9+gb*1.9);puffs=uGust.w*(1.-still)*smoothstep(.20,.78,puffs+(cat-.5)*.8+(gust-.5)*.9);w*=1.+.6*puffs;}
   if(o>.05&&e<150.&&e>-450.){float on_=dot(uWdir,-reefOut(p));w*=mix(1.,mix(.55,1.55,smoothstep(-.7,.7,on_)),o*smoothstep(-450.,-150.,e));}
@@ -262,8 +262,8 @@ void main(){
 #endif
   vec2 mv;vec3 sw=vec3(0.);if(o>.02){sw=swell(p,vQ.y,mv);s+=sw.yz*o;}
   // ---- behind the reef: what is left of the sea there. low, long-crested swells of 5 to 10 m that bend round the sandbanks and cross behind them
-  float lag=(1.-o)*(1.-still)*smoothstep(.10,.55,-S.x)*smoothstep(10.,4.,-S.x)*smoothstep(15.,120.,e)*smoothstep(3.2,.9,px)*(1.-.85*shW),crest=0.;
-  if(shf>.001||shW>0.){vec3 inc_=shf>.001&&shW<.99?incSea(p,px*2.,shA(e,-S.x))*shf:vec3(0.);s+=mix(inc_.yz,h0.yz,shW);
+  float lag=(1.-o)*(1.-still)*smoothstep(.10,.55,-S.x)*smoothstep(10.,4.,-S.x)*smoothstep(15.,120.,e)*smoothstep(3.2,.9,px)*(1.-.85*shW)*max(lee_.x,lee_.y),crest=0.;
+  if(shf>.001||shW>0.){vec3 inc_=shf>.001&&shW<.99?incSea(p,px*2.,shA(p,e,-S.x))*shf:vec3(0.);s+=mix(inc_.yz,h0.yz,shW);
     // a crest that stands high for the water it is in crumbles: white along the top
     float up_=mix(inc_.x,h0.x,shW);vec2 to=normalize(uIw[1].xy),sl_=mix(inc_.yz,h0.yz,shW);shD=-dot(sl_,to);shU=up_;float ragged=texture(tClouds,p/19.).g*.6+texture(tClouds,p/5.3).b*.4;
     shE=smoothstep(.08,.19,up_/max(-S.x,.45)+(ragged-.5)*.16)*smoothstep(.25,.6,-S.x)*smoothstep(.08,.15,up_)*(.12+.88*smoothstep(-.02,.045,shD));}
