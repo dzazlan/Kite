@@ -19,16 +19,17 @@ const spin=(v,a,t)=>{const c=cos(t),s=sin(t),k=dot(a,v)*(1-c),x=cross(a,v);retur
 export function float(j,BD,{D,go,wind=null,v=0,lie=0,fin=0,side=1,hoist=0,hop=0,skip=0,prop=1,bed=9,dip=0,slide=.5,steer=0,T=0,rx=0,ry=0,limp=0,board=null,reach=0,look=0}){
   const K=len([D[0],0,D[2]])>.05?flat(D):go,W=wind||K,out=clamp(max(hoist*.75,sst(0,.25,hop))),F=lie*(1-out),S=F*fin,B=F*(1-fin),leg=BD.l[2]+BD.l[3],arm=BD.l[0]+BD.l[1],kick=sin(T*5.2),rock=sin(T*1.9);
   // ---------- where his body points: from hips to chest (A), and where his front looks (Z)
-  const ahead=unit(add(go,K,.22)),up=(q,k)=>unit(add(q,UP,k)),swing=clamp(v/5),
+  const ahead=unit(add(go,K,.22)),up=(q,k)=>unit(add(q,UP,k)),swing=clamp(v/5),sup=out*sst(.86,.55,D[1]),   // sup: the kite low before him, he flies behind it stretched out
+    
     // on his side: a little higher up the wind than he goes, or he would not get there
     along=unit(add(go,W,-.36)),
-    A=unit([0,1,2].map(i=>(1-F-out*(1-F))*up(K.map(q=>-q),2.4)[i]+B*up(ahead,.30+.16*skip)[i]+S*up(along,.20)[i]+out*(1-F*0)*unit(add(add(UP,K,-.60),go,-.40*swing))[i])),
-    Z0=[0,1,2].map(i=>(1-F)*K[i]+B*(ahead[i]*.18-UP[i])+S*(W[i]*.93-UP[i]*.34)),Z=unit(add(Z0,A,-dot(Z0,A)));
+    A=unit([0,1,2].map(i=>(1-F-out*(1-F))*up(K.map(q=>-q),2.4)[i]+B*up(ahead,.30+.16*skip)[i]+S*up(along,.20)[i]+out*unit(lerp3(unit(add(add(UP,K,-.60),go,-.40*swing)),up(K,.38),sup))[i])),
+    Z0=[0,1,2].map(i=>(1-F)*(K[i]*(1-sup*.8)-UP[i]*sup)+B*(ahead[i]*.18-UP[i])+S*(W[i]*.93-UP[i]*.34)),Z=unit(add(Z0,A,-dot(Z0,A)));
   // ---------- how high: his hips under the water, out of it when he is hoisted
   const bob=.022*rock+(F?.05*F*sin(T*3.1)*clamp(v/3):0)+skip*.05*abs(sin(T*6.3)),deep=mix(mix(-.34-.24*(1-prop),-.075,B),-.10,S)-(1-out)*limp*.14;
-  let pel=[0,mix(deep,.06,sst(.1,1,hoist)*(1-F))+hop+bob+skip*.10*B-dip,0];pel[1]=max(pel[1],-bed+.16);
+  let pel=[0,mix(deep,.50,hoist*(1-.80*F))+hop+bob+skip*.10*B-dip,0];pel[1]=max(pel[1],-bed+.16);
   // ---------- the trunk: hollow back on his belly, stiff on his side, hanging back from the hook when he is pulled out
-  const hollow=.20*B+.10*S-.10*out,up2=unit(add(add(add(A,Z,-hollow*1.6-.05*limp),UP,.10*B),W,-.22*S)),face=unit(add(add(lerp3(K,go,.75*F),UP,mix(-.03,.10,F)-.35*limp),cross(UP,go),look*.5)),up3=unit(add(lerp3(up2,UP,.30+.35*F),face,-.12)),
+  const hollow=.20*B+.10*S-.10*out*(1-sup)+.16*sup,up2=unit(add(add(add(A,Z,-hollow*1.6-.05*limp),UP,.10*B),W,-.22*S)),face=unit(add(add(lerp3(K,go,.75*F),UP,mix(-.03,.10,F)-.35*limp),cross(UP,go),look*.5)),up3=unit(add(lerp3(up2,UP,.30+.35*F),face,-.12)),
     P=fy(A,Z),Sp=fy(add(A,up2),Z),C=fy(up2,add(Z,face,.16*B)),Ne=fy(up3,add(lerp3(Z,face,.5),UP,.1*F)),he0=unit(add(UP,A,.55*F)),He=fy(unit(add(he0,face,-dot(he0,face)*.85)),face);
   const out_=[],set=(k,R,from,to)=>out_.push([k,R,from,to]),step=(R,a,b,o)=>add(o,mul(R,sub(j[b],j[a])));
   // his face stays out of the water, unless he has just gone under
@@ -50,7 +51,7 @@ export function float(j,BD,{D,go,wind=null,v=0,lie=0,fin=0,side=1,hoist=0,hop=0,
     set(q,rel(fd(sub(el,sh),pk),BD['ua'+s]),j['ua'+s],sh);set(q+1,rel(fd(sub(lw,el),pk),BD['fa'+s]),j['fa'+s],el);set(q+2,R,j['ha'+s],lw);
     // ---------- legs. Floating they hang and tread water; dragged they are long behind him and beat a little; pulled out they trail where he comes from
     const b=11+(s==='L'?0:3),hp=step(P,'pelvis','th'+s,pel),ph=kick*g,hang=add(add(UP.map(q=>q*-leg*.70),K,.40+.10*sin(T*2.2+g)),P[0],g*.07),trail=add(add(A.map(q=>q*-leg*mix(.975,.955,skip)),Z,(.055+.05*B)*ph*clamp(v/2+.3)+.05*B),P[0],g*mix(.035,-.03,S)),
-      loose=add(add(add(UP.map(q=>q*-leg*(.90-.10*(s==='L'?1:0))),go,-.36*swing-.10+.09*sin(T*3.3+g)),K,s==='L'?.16:.02),P[0],g*.05);
+      loose=lerp3(add(add(add(UP.map(q=>q*-leg*(.90-.10*(s==='L'?1:0))),go,-.36*swing-.10+.13*sin(T*3.3+g)),K,s==='L'?.16:.02),P[0],g*.05),add(add(A.map(q=>q*-leg*.93),UP,-.10+.07*sin(T*6+g*1.4)),P[0],g*.07),sup);
     let an=add(hp,[0,1,2].map(i=>hang[i]*(1-F)*(1-out)+trail[i]*F+loose[i]*out*(1-F)));an[1]=max(an[1],-bed+.09);
     const d0=sub(an,hp),l0=len(d0);if(l0>leg*.992)an=add(hp,d0,leg*.992/l0);const dl=unit(sub(an,hp)),kp=unit(add(add(Z,P[0],g*.10),K,.4*(1-F))),kn=elbow(hp,an,BD.l[2],BD.l[3],kp),pt=mix(mix(.35,1.25,F),.9,out),shin=unit(sub(an,kn)),fr=unit(add(kp,shin,-dot(kp,shin))),toe=fr.map((q,i)=>q*cos(pt)+shin[i]*sin(pt)),fu=shin.map((q,i)=>-q*cos(pt)+fr[i]*sin(pt)),pq=unit(add(kp,dl,-dot(kp,dl)));
     set(b,rel(fd(sub(kn,hp),pq),BD['th'+s]),j['th'+s],hp);set(b+1,rel(fd(sub(an,kn),pq),BD['sh'+s]),j['sh'+s],kn);set(b+2,fy(fu,toe),j['fo'+s],an)}

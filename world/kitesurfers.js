@@ -146,7 +146,7 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
  const soaked=(r,dt,sea)=>{if(!dt)return;const b=r.lie_>.25?r.body:null,v=r.speed||0,hop=r.hopY||0,in_=r.mode==='sit'||r.mode==='wipe',g=r.goes||dirOf(wdir),sd=[-g[2],0,g[0]],vx=r.dx||0,vz=r.dz||0,lie=(r.swim||0)*(b?1:0),pel=b?b.pel:[0,r.y-sea+.62,0];
   r.skipF=(r.skipF||0)+(sst(.74,.98,r.in?.pow??0)*sst(3,5,v)*lie-(r.skipF||0))*min(1,dt*3);
   // under for a moment
-  if(r.wasUp>0&&!hop){r.dipV=clamp(r.wasV*.55,.5,3);const n=clamp(r.wasV/6,.25,1);for(let i=0;i<26*n;i++){const a=rnd()*.5;drop([r.X+(rnd()-.5)*.25,.05,r.Z+(rnd()-.5)*.25],[vx*.2+(rnd()-.5)*a*2,(2.6+rnd()*3.2)*n,vz*.2+(rnd()-.5)*a*2],.12+rnd()*.26,.16+rnd()*.10)}ctx.m.sea?.splash?.(r.X,r.Z,.45*n);r.wetT=2.5}
+  if(r.wasUp>0&&!hop&&r.wasV>1.4){r.dipV=clamp(r.wasV*.55,.5,3);const n=clamp(r.wasV/6,.25,1);for(let i=0;i<26*n;i++){const a=rnd()*.5;drop([r.X+(rnd()-.5)*.25,.05,r.Z+(rnd()-.5)*.25],[vx*.2+(rnd()-.5)*a*2,(2.6+rnd()*3.2)*n,vz*.2+(rnd()-.5)*a*2],.12+rnd()*.26,.16+rnd()*.10)}ctx.m.sea?.splash?.(r.X,r.Z,.45*n);r.wetT=2.5}
   r.wasV=hop?max(0,-(r.hopV||0)):r.wasV||0;r.wasUp=hop;r.dipV=(r.dipV||0)+(-(r.dip||0)*26-(r.dipV||0)*5.5)*dt;r.dip=max(0,(r.dip||0)+r.dipV*dt);if(!r.dip&&r.dipV<0)r.dipV=0;
   if(!in_){r.wetT=max(0,(r.wetT||0)-dt);if(r.wetT<=0)return}
   const low=pel[1]<.05;if(low)r.wetT=2.8;else r.wetT=max(0,(r.wetT||0)-dt);
