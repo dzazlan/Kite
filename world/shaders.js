@@ -1,3 +1,4 @@
+import {VERT as SH_V,FRAG as SH_F} from './shoreglsl.js';
 import {SITE} from './reef.js';
 // The look of the world: sky, water, sea floor, land. All written for this project.
 // Colours are reflectances and light in linear numbers; finish() turns them into what the screen shows.
@@ -153,14 +154,14 @@ float wob(float s){return 5.*sin(s*.045)+2.5*sin(s*.13+1.7)+.9*sin(s*.41);}
 float reefU(float e,float s){return fract((uTime-(e+wob(s))/${SITE.speed}.)/uPeriod);}
 float clean(){return dot(uWdir,uReefAt.zw)*sat(uWind/8.);}
 // H, broken, steep for d metres of water
-vec3 reefSea(float d){float meet=dot(-uSwellD,uReefAt.zw),H0=uSwellH*smoothstep(-.45,.6,meet)*clamp(sqrt(uPeriod/12.),.7,1.35),Hs=H0*1.35,on=step(.05,Hs);
+vec3 reefSea(float d){float meet=dot(-uSwellD,uReefAt.zw),H0=uSwellH*smoothstep(-.45,1.4,meet)*clamp(sqrt(uPeriod/12.),.7,1.35),Hs=H0*1.35,on=step(.05,Hs);
   return vec3(min(mix(H0,Hs,smoothstep(14.,1.3*Hs+.2,d)),.8*d+.1),on*smoothstep(1.45*Hs+.001,1.05*Hs,d),on*smoothstep(3.4*Hs+1.,1.3*Hs,d)*(1.-.55*sat(-clean())));}
 // wind from the land holds the wave up and hollows it (+1), wind from the sea crumbles it (-1)
 // what gets past the edge and runs on over the flat (reef.js: through, onFlat). meet: how squarely this side faces the swell
 float through_(float H0,float gap,float cl){return mix(min(.45*H0,.4*max(0.,.65+uTide+.1*H0)),.65*H0,gap)*(1.-.35*cl);}
 float onFlat(float e,float meet,float gap,float cl){return through_(uSwellH*smoothstep(-.45,.6,meet),gap,cl)*exp(-max(0.,e-60.)/mix(60.+220.*sat(uTide+.5),350.,gap))*smoothstep(300.,210.,e)*smoothstep(50.,120.,e);}
 float bore(float u){return (u<.5?exp(-u*6.5):smoothstep(.885,1.,u))-.2;}
-float reefTall(float u,float H,float steep){float f=mix(.5+.5*cos(6.28318*u),u<.5?exp(-u*6.5):smoothstep(.885,1.,u),steep);return H*(f-mix(.5,.22,steep));}
+float reefTall(float u,float H,float steep){float f=mix(.5+.5*cos(6.28318*u),u<.5?exp(-u*6.5):smoothstep(1.-.57/uPeriod,1.,u),steep);return H*(f-mix(.5,.22,steep));}
 // All waves in seconds and metres. In deep water a wave of period T is 1.56 T^2 long and runs 1.56 T metres a second; over the reef it runs sqrt(9.81 depth).
 //   groundswell      12.6 s 248 m | 11.6 s 210 m | 11.0 s 189 m     from the open ocean in the east
 //   wind sea          7.1 s  78 m |  5.8 s  52 m |  4.8 s  36 m     with the wind, 15 to 45 degrees apart
@@ -216,12 +217,12 @@ float beach(vec2 p,float sd,float still,out float q,out float rise){
   rise=big*.13;return big*(.045+.085*sin(6.28318*(q-.10)));}
 `;
 
-export const SEA={vert:COMMON+SWELL+/*glsl*/`varying vec3 P;varying vec3 vQ;varying vec4 vB;uniform vec2 uFan;uniform float uYaw;
+export const SEA={vert:COMMON+SWELL+SH_V+/*glsl*/`varying vec3 P;varying vec3 vQ;varying vec4 vB;uniform vec2 uFan;uniform float uYaw;
 void main(){float r=position.x,an=uYaw+position.y*uFan.x;vec2 p=vec2(sin(an),-cos(an))*r+uCam.xz;float cell=max(r*.034,r*uFan.x*.0070)+.05;
   vec4 K=kind(p);float e=K.x;vec4 S=rawShape(p);S.w=max(S.w,0.);vec3 q=onReef(p);S.x=seabed(p,S.x);float o=openSea(p,e)*(1.-S.w)*(1.-q.z*smoothstep(-150.,-60.,q.x));S.x-=uTide;vec2 mv;vec3 s=swell(p,cell,mv);float y=s.x*o;vec2 at=p+mv*o;
   float along,hard,u,H,sh;vec2 g=-reefOut(p);breaker(p,e,-g,along,hard,u,H,sh);H*=smoothstep(16.,5.,cell)*(1.-q.z)*smoothstep(130.,60.,e);
   float uOld=u;if(e>-195.&&H>.01){float h=face(u,sh);y+=H*(h-mix(.5,.22,sh));at+=g*H*h*h*1.15*sh;}
-  if(q.z>0.){vec3 r=reefSea(max(0.,reefDepth(q.x-ledge(q.y))+uTide));float ru=reefU(q.x,q.y),k=q.z*smoothstep(16.,5.,cell)*smoothstep(130.,60.,q.x),h=mix(.5+.5*cos(6.28318*ru),ru<.5?exp(-ru*6.5):smoothstep(.885,1.,ru),r.z);y+=reefTall(ru,r.x,r.z)*k;at-=uReefAt.zw*r.x*h*h*h*r.z*(.5+.9*uReefS.y)*k;}
+  if(q.z>0.){vec3 r=reefSea(max(0.,reefDepth(q.x-ledge(q.y))+uTide));float ru=reefU(q.x,q.y),k=q.z*smoothstep(16.,5.,cell)*smoothstep(130.,60.,q.x),h=mix(.5+.5*cos(6.28318*ru),ru<.5?exp(-ru*6.5):smoothstep(1.-.57/uPeriod,1.,ru),r.z);y+=reefTall(ru,r.x,r.z)*k;at-=uReefAt.zw*r.x*h*h*h*r.z*(.5+.9*uReefS.y)*k;}
   if(e>50.&&e<300.&&S.y<-4.){float gap=uReefS.y>0.?0.:q.z,mt=mix(dot(-uSwellD,-g),dot(-uSwellD,uReefAt.zw),q.z),F_=onFlat(mix(e,q.x,q.z),mt,gap,mix(dot(uWdir,-g),dot(uWdir,uReefAt.zw),q.z)*sat(uWind/8.));
     y+=F_*gLee*1.3*bore(q.z>.5?reefU(q.x,q.y):uOld)*smoothstep(16.,5.,cell)*smoothstep(-4.,-30.,S.y);}
   vec2 w=(p-uWakeBox.xy)*uWakeBox.z;vec4 wk=uWakeBox.z>0.&&w.x>.01&&w.y>.01&&w.x<.99&&w.y<.99?texture(tWake,w):vec4(0.);
@@ -230,8 +231,11 @@ void main(){float r=position.x,an=uYaw+position.y*uFan.x;vec2 p=vec2(sin(an),-co
   float bq,rise;y+=beach(p,S.y,S.w,bq,rise)*smoothstep(-26.,-3.,S.y);
   y+=wk.r*smoothstep(3.,1.,cell);
   if(cell<.9&&n>0.){vec2 sl=vec2(0.);float lh=0.,cr=0.;lagoon(p,cell*2.,sl,lh,cr);y+=lh*n*.18;}
+  float shW=shIn(p,e),shf=shFar(p,e,-S.x);if(shf>.001)y+=incSea(p,cell,shA(e,-S.x)).x*shf;
+  if(shW>0.){vec2 q=(p-uShBox.xy)*uShBox.z;vec4 h=shAt(q,0.),a=shAt(q,1.);vec2 u=shAt(q,2.).xy;float jump=smoothstep(.10,.5,a.w)*smoothstep(.12,.45,length(h.yz))*smoothstep(.18,.6,h.w);
+    y=mix(y,h.x+wk.r*smoothstep(3.,1.,cell)+jump*.10+.025*smoothstep(.3,.02,h.w),shW);at+=u*jump*.13*shW;}
   P=vec3(at.x,y+uTide-r*r/12742000.,at.y);vQ=vec3(p.x,cell,p.y);vB=vec4(y,0.,0.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
- frag:'#define FRAG\n'+COMMON+SWELL+/*glsl*/`varying vec3 P;varying vec3 vQ;varying vec4 vB;
+ frag:'#define FRAG\n'+COMMON+SWELL+SH_F+/*glsl*/`varying vec3 P;varying vec3 vQ;varying vec4 vB;
 // a layer of ripples that travels with the wind. what the picture is too coarse to show goes into v, the roughness
 void sheet(vec2 p,float ang,float tile,float amp,float px,inout vec2 s,inout float v){
   float L=tile/7.,c=sqrt(9.81*L/6.28318),seen=1./(1.+pow(px/(L*.32),2.));if(seen>.03){vec2 q=turn(p,-ang);q.x-=c*uTime;vec2 t=(texture(tWaves,q/tile).rg*2.-1.)*amp;
@@ -241,8 +245,8 @@ void sheet(vec2 p,float ang,float tile,float amp,float px,inout vec2 s,inout flo
     s+=turn(t,ang)*sqrt(seen);}
   v+=amp*amp*.38*(1.-seen);}
 void main(){
-  vec2 p=vQ.xz;GRAD(p)vec4 S=shape(p);vec3 rq=onReef(p);S.x=seabed(p,S.x);S.x-=uTide;vec4 K=kind(p);vec3 V=uCam-P;float dist=length(V);V/=dist;float e=K.x,still=S.w,o=openSea(p,e)*(1.-still);
-  float bq,run,lvl=beach(p,S.y,still,bq,run)*smoothstep(-26.,-3.,S.y);if(S.x>lvl+.012)discard;
+  vec2 p=vQ.xz;GRAD(p)vec4 S=shape(p);vec3 rq=onReef(p);S.x=seabed(p,S.x);S.x-=uTide;vec4 K=kind(p);vec3 V=uCam-P;float dist=length(V);V/=dist;float e=K.x,shW=shIn(p,e),shf=shFar(p,e,-S.x);vec4 h0=vec4(0.),h1=h0,h2=h0;if(shW>0.){vec2 q=(p-uShBox.xy)*uShBox.z;h0=shAt(q,0.);h1=shAt(q,1.);h2=shAt(q,2.);}float still=S.w,o=openSea(p,e)*(1.-still);
+  float bq,run,lvl=beach(p,S.y,still,bq,run)*smoothstep(-26.,-3.,S.y);if(shW>.5?h0.w<.002:S.x>lvl+.012)discard;run*=1.-shW;
   vec2 fw=max(abs(dFdx(p)),abs(dFdy(p)));float px=max(fw.x,fw.y)*.6;
   // ---- the surface
   float wa=atan(uWdir.y,uWdir.x),cat=texture(tClouds,p/900.-uDrift*.0009).g,gust=texture(tClouds,turn(p,-wa)*vec2(1.,2.1)/330.-vec2(uTime*.017,0.)).g;
@@ -258,7 +262,8 @@ void main(){
 #endif
   vec2 mv;vec3 sw=vec3(0.);if(o>.02){sw=swell(p,vQ.y,mv);s+=sw.yz*o;}
   // ---- behind the reef: what is left of the sea there. low, long-crested swells of 5 to 10 m that bend round the sandbanks and cross behind them
-  float lag=(1.-o)*(1.-still)*smoothstep(.10,.55,-S.x)*smoothstep(10.,4.,-S.x)*smoothstep(15.,120.,e)*smoothstep(3.2,.9,px),crest=0.;
+  float lag=(1.-o)*(1.-still)*smoothstep(.10,.55,-S.x)*smoothstep(10.,4.,-S.x)*smoothstep(15.,120.,e)*smoothstep(3.2,.9,px)*(1.-.85*shW),crest=0.;
+  if(shf>.001||shW>0.)s+=mix(incSea(p,px*2.,shA(e,-S.x)).yz*shf,h0.yz,shW);
   if(lag>.02){vec2 d=normalize(uSwellD*.55+uWdir*.75+vec2(.001)),b=vec2(rawShape(p+vec2(7.,0.)).y-rawShape(p-vec2(7.,0.)).y,rawShape(p+vec2(0.,7.)).y-rawShape(p-vec2(0.,7.)).y);b/=max(length(b),.6);
     // broken up on purpose: each train wanders, comes in groups, and no crest is longer than some 30 m
     float m=textureLod(tClouds,p/520.,3.5).r*15.+textureLod(tClouds,p/150.,3.).g*5.5+textureLod(tClouds,p/37.,2.).b*2.6,by=smoothstep(-75.,-18.,S.y),pw=.35+.35*sat(uWind/8.)+sat(through_(uSwellH,0.,dot(uWdir,vec2(.96,.28))*sat(uWind/8.))/.55)*.8*(.45+.85*sets(p))*clamp(uPeriod/11.,.7,1.3);
@@ -272,10 +277,10 @@ void main(){
   float rf=0.;for(int i=0;i<2;i++){float st=uRip[i].z;if(st<.02)continue;vec2 d=p-uRip[i].xy;float r=length(d),R=i==0?5.5:9.;if(r>R||r<.01)continue;float fade=(1.-r/R)*(1.-r/R)*st,ph=r*(i==0?5.2:3.6)-uTime*(i==0?7.5:9.);
     s+=d/r*cos(ph)*fade*(i==0?.20:.30)/(1.+px);rf=max(rf,st*smoothstep(i==0?1.5:4.5,i==0?.35:.6,r)*(i==0?.55:.95));}
   float along=0.,hard=0.,u=.6,H=0.,sh=0.,far=smoothstep(3.,14.,px),crumb=0.;bool reefy=e>-195.&&e<520.;
-  if(reefy){vec2 n=reefOut(p);breaker(p,e,n,along,hard,u,H,sh);H*=smoothstep(130.,60.,e);crumb=smoothstep(.15,.9,dot(uWdir,-n))*sat(uWind/9.);if(H>.01)s+=-n*H*mix(3.14159*sin(6.28318*u),rollSlope(u),sh)*slow(e)/TB*(1.-far)*.85*(1.-rq.z);
+  if(reefy){vec2 n=reefOut(p);breaker(p,e,n,along,hard,u,H,sh);H*=smoothstep(130.,60.,e)*(1.-shW);crumb=smoothstep(.15,.9,dot(uWdir,-n))*sat(uWind/9.);if(H>.01)s+=-n*H*mix(3.14159*sin(6.28318*u),rollSlope(u),sh)*slow(e)/TB*(1.-far)*.85*(1.-rq.z);
     if(crumb>.01){vec2 q=texture(tWaves,p/9.+uDrift*.02).rg*2.-1.;s+=q*crumb*H*.16*smoothstep(-60.,0.,e);}}
   float surf=0.,lip_=0.,col_run=0.;
-  if(e>50.&&e<300.&&S.y<-4.){vec2 n=mix(reefOut(p),uReefAt.zw,rq.z);float gap=uReefS.y>0.?0.:rq.z,cl=dot(uWdir,n)*sat(uWind/8.),F_=onFlat(mix(e,rq.x,rq.z),dot(-uSwellD,n),gap,cl)*smoothstep(-4.,-30.,S.y)*gLee;
+  if(e>50.&&e<300.&&S.y<-4.){vec2 n=mix(reefOut(p),uReefAt.zw,rq.z);float gap=uReefS.y>0.?0.:rq.z,cl=dot(uWdir,n)*sat(uWind/8.),F_=onFlat(mix(e,rq.x,rq.z),dot(-uSwellD,n),gap,cl)*smoothstep(-4.,-30.,S.y)*gLee*(1.-shW);
     if(F_>.02){float uo=fract((uTime-travel(e))/uPeriod+along*2.),ub=rq.z>.5?reefU(rq.x,rq.y):uo,du=.5/(${SITE.speed}.*uPeriod);
       s+=-n*clamp(F_*1.3*(bore(fract(ub-du))-bore(fract(ub+du))),-.5,.5)*(1.-far);
       float lc_=texture(tClouds,p/11.+uDrift*.001).b*.6+texture(tClouds,p/3.7).g*.55;
@@ -283,9 +288,9 @@ void main(){
       col_run=F_;}}
   if(rq.z>0.&&rq.x<130.){vec3 r=reefSea(max(0.,reefDepth(rq.x-ledge(rq.y))+uTide));float ru=reefU(rq.x,rq.y),dh=(reefTall(reefU(rq.x+.5,rq.y),r.x,r.z)-reefTall(reefU(rq.x-.5,rq.y),r.x,r.z));
     s+=-uReefAt.zw*clamp(dh,-1.2,1.2)*(1.-far)*rq.z*smoothstep(130.,60.,rq.x);H=mix(H,r.x,rq.z);u=mix(u,ru,step(.5,rq.z));sh=mix(sh,r.z,rq.z);
-    float messy=sat(-clean()),thrown=mix(7.,4.,sat(uReefS.y)),lacy=texture(tClouds,p/13.+uDrift*.001).b*.7+texture(tClouds,p/4.3-uTime*.012).g*.6;
+    float messy=sat(-clean()),thrown=mix(7.,4.,sat(uReefS.y))*mix(1.,3.2,smoothstep(-.25,.25,uTide)),lacy=texture(tClouds,p/13.+uDrift*.001).b*.7+texture(tClouds,p/4.3-uTime*.012).g*.6;
     // white water: it bursts where the crest is, trails behind, and a skin of it lingers on the flat
-    surf+=rq.z*r.y*smoothstep(130.,40.,rq.x)*(max(exp(-ru*thrown),smoothstep(.965-.05*messy,.995,ru))*(1.1+.3*messy)*(.55+.75*lacy)+.42*smoothstep(130.,10.,rq.x)*smoothstep(.45,.9,lacy));
+    surf+=rq.z*r.y*smoothstep(130.,40.,rq.x)*(max(exp(-ru*thrown),smoothstep(.965-.05*messy,.995,ru))*(1.1+.3*messy)*(.55+.75*lacy)+mix(.42,.10,smoothstep(-.25,.25,uTide))*smoothstep(130.,10.,rq.x)*smoothstep(.45,.9,lacy));
     surf*=mix(1.,.22+.85*smoothstep(.35,.85,lacy),messy*(1.-smoothstep(.9,.99,ru)));
     surf*=smoothstep(0.,.45,rq.z+(texture(tClouds,p/57.).b-.5)*.9*(1.-rq.z));
     lip_=rq.z*r.z*smoothstep(.978,.997,ru)*(1.-r.y)*.55;}
@@ -298,7 +303,7 @@ void main(){
   vec3 N=normalize(vec3(-s.x,1.,-s.y));if(dot(N,V)<.02)N=normalize(N+V*(.03-dot(N,V)));float nv=max(dot(N,V),.02);
   // ---- down to the floor and back
   float shadow=cloudShade(p);vec3 sunC=uSunC*shadow;
-  float dep=max(-S.x+vB.x*.7,.0),sunDown=sqrt(1.-(1.-uSun.y*uSun.y)/1.777);
+  float dep=mix(max(-S.x+vB.x*.7,.0),h0.w,shW),sunDown=sqrt(1.-(1.-uSun.y*uSun.y)/1.777);
   vec3 light=sunC*uSun.y*.96+uAmb;vec3 bent=refract(-V,normalize(vec3(-s.x*.7,1.,-s.y*.7)),.75);float down=max(-bent.y,.3),d2=dep,way=dep/down;vec3 fl=vec3(.04),floorLight=light;
   if(dep<32.){   // deeper than this the floor is lost in the blue
     vec2 q=p+bent.xz/down*min(dep,12.);d2=max(-seabed(q,shape(q).x)+uTide+vB.x*.7,0.);d2=mix(dep,d2,.75);q=p+bent.xz/down*min(d2,14.);way=d2/down;fl=mix(floorAt(q,dist,d2)*.93,fl,smoothstep(18.,30.,d2));
@@ -330,6 +335,11 @@ void main(){
   if(rq.z>0.){float fc=rq.z*sh*smoothstep(.87,.985,u),ft=rq.z*sh*smoothstep(.74,.87,u)*smoothstep(.93,.87,u);col=mix(col,vec3(.008,.115,.105)*light,fc*.8);col*=1.-.45*ft;}
   float back=.35+.9*pow(max(dot(-V,normalize(vec3(uSun.x,.12,uSun.z))),0.),3.),thin=smoothstep(.90,.995,u)*H*(1.-far)*sh*smoothstep(-34.,2.,e)*step(e,150.);
   col+=vec3(.015,.19,.155)*light*thin*.50*back+vec3(.006,.050,.052)*light*smoothstep(.5,2.0,sw.x)*o*back*.8;
+  // the simulated waves: green glass where the face stands up against the light, a glow in every crest
+  float shSteep=0.;vec3 shF=vec3(0.);if(shW>0.||shf>.001){float top=mix(vB.x,h0.x,shW),bk=pow(max(dot(-V,uSun),0.),2.),sl=length(h0.yz);shSteep=shW*smoothstep(.16,.46,sl)*smoothstep(.16,.5,h0.w)*smoothstep(-.1,.25,h0.x);
+    vec3 tint=mix(vec3(.020,.21,.185),vec3(.035,.42,.33),smoothstep(-.1,.7,top));col=mix(col,tint*light*(.55+.75*bk)+up*F,shSteep*.62);
+    col+=vec3(.012,.150,.115)*light*smoothstep(.02,.30,top)*(.34+.8*bk)*max(shf,shW)*smoothstep(.1,.6,dep)*exp(-dist/220.);
+    float pitch=smoothstep(.10,.42,sl)*smoothstep(.08,.5,h1.w);shF=shFoam(p,h1,h0.w,pitch,uSun.xz);shF.x*=shW;}
   // ---- white water, worked out only where there may be some
   float fa=0.,edge=max(lvl-S.x,0.),cap=0.;
   if(o>.05){float crest=texture(tWaves,(turn(p,-wa)-vec2(uTime*3.6,0.))/71.,1.5).b;cap=o*smoothstep(.70,.98,crest+sw.x*.07+.028*(uWind-8.)+(cat-.55)*.4)*sat((uWind-4.5)*.25);}
@@ -348,6 +358,8 @@ void main(){
     fa=max(fa,mix(sat(wf*.5),smoothstep(1.02-wf*.9,1.55-wf*.75,lc+.15),1./(1.+px*.7))*step(.02,wf));fa=sat(fa);
     float puffy=.70+.38*(n3-.4)+.22*n1;vec3 white=whiteWater(uAmb*.85+sunC*(uSun.y*.55+.30*max(dot(N,uSun),0.)),-V.xz)*puffy;col=mix(col,white,fa*.95);}
   float alpha=max(smoothstep(.0,.13,lvl-S.x),fa);
+  if(shF.x>.002){float inc_=sat(.75*dot(N,uSun)+.55*shF.y);vec3 w_=whiteWater(uAmb*.70*clamp(1.+.9*shF.y,.45,1.1)+sunC*(.08+.42*inc_),-V.xz);col=mix(col,mix(col*.5+w_*.5,w_,.35+.65*shF.z),shF.x*.95);}
+  if(shW>0.)alpha=mix(alpha,max(smoothstep(.002,.05,h0.w),shF.x),shW);
   gl_FragColor=vec4(finishSea(haze(col,P)),alpha);}`};
 
 // what is thrown up where a wave breaks: soft drops that rise with the crest, hang and drift down the wind
@@ -360,7 +372,7 @@ void main(){vec2 p=iP.xy;vec4 K=kind(p);float along,hard,u,H,sh;vec2 n=reefOut(p
 
 export const LAND={vert:COMMON+/*glsl*/`varying vec3 P;varying float vPl;
 void main(){vec3 p=position;float pl=kind(p.xz).z;float far=smoothstep(1500.,2100.,distance(p,uCam));vPl=pl;pl*=far;float c=textureLod(tCrowns,p.xz/104.,3.).r;p.y+=pl*(.55+.6*c);p.y=mix(p.y,min(p.y,-8.),smoothstep(0.,.5,channelAt(p.xz)));vec2 away=p.xz-uCam.xz;p.y-=dot(away,away)/12742000.;P=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
- frag:'#define FRAG\n'+COMMON+SWELL+/*glsl*/`varying vec3 P;varying float vPl;uniform vec4 uRun,uTown;uniform sampler2D tStones,tTown;
+ frag:'#define FRAG\n'+COMMON+SWELL+SH_V+/*glsl*/`varying vec3 P;varying float vPl;uniform vec4 uRun,uTown;uniform sampler2D tStones,tTown;
 float line(float x,float w,float a){return 1.-smoothstep(w-a,w+a,abs(x));}
 float bx(vec2 q,vec2 c,vec2 h){vec2 d=abs(q-c)-h;return length(max(d,0.))+min(max(d.x,d.y),0.);}
 float su(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
@@ -373,7 +385,7 @@ void main(){
   float near=exp(-dist/30.),gr=texture(tGround,p/2.3).r;g+=vec2(gr-texture(tGround,(p+vec2(.03,0.))/2.3).r,gr-texture(tGround,(p+vec2(0.,.03))/2.3).r)*.8*near;
   // sand that the sea has just left is darker
   float bq_,rise_,lvl_=beach(p,S.y,S.w,bq_,rise_)*smoothstep(-26.,-3.,S.y),up_=h-uTide+.05*(texture(tClouds,p/23.).g-.5)+.02*(texture(tGround,p/5.).b-.5);
-  float wet=smoothstep(.42,.17,up_)*(1.-S.w*.45),gloss=smoothstep(.20,.04,up_-max(lvl_,0.))*(1.-S.w);
+  float wet=smoothstep(.42,.17,up_)*(1.-S.w*.45),gloss=smoothstep(.20,.04,up_-max(lvl_,0.))*(1.-S.w);{float w_=shIn(p,K.x);if(w_>0.){vec4 q=shAt((p-uShBox.xy)*uShBox.z,2.);wet=mix(wet,smoothstep(.0,.8,q.z),w_);gloss=mix(gloss,smoothstep(.72,1.,q.z)*.9,w_);}}
   float rk=K.w*max(smoothstep(.35,.5,K.y),smoothstep(-7.,-2.,S.y)),pn=texture(tClouds,p/53.).g*.55+texture(tGround,p/13.).b*.45,stone=smoothstep(.0,.22,rk*1.45-pn)*smoothstep(44.,24.,S.y)*smoothstep(-20.,-12.,S.y)*(1.-S.w),stAo=1.;
   if(stone>.01){vec2 c=p/5.6;float o=max(.0024,px/5.6);vec3 q=texture(tStones,c).rgb;float hx=texture(tStones,c+vec2(o,0.)).r-texture(tStones,c-vec2(o,0.)).r,hz=texture(tStones,c+vec2(0.,o)).r-texture(tStones,c-vec2(0.,o)).r,fd=exp(-dist/75.);
     g+=vec2(hx,hz)/(2.*o*5.6)*.13*stone*fd;stAo=mix(1.,smoothstep(.02,.62,q.r)*.80+.20,stone*exp(-dist/170.));vec3 st=mix(vec3(.23,.20,.14),vec3(.47,.425,.33),q.g)*(.72+.5*q.b);st=mix(st,st*vec3(.78,.80,.84),step(.72,q.g));float lg=smoothstep(9.,1.,S.y)*smoothstep(.28,.56,texture(tGround,p/17.).b);st=mix(st,mix(vec3(.17,.125,.08),vec3(.32,.255,.165),q.b)*(.55+.7*q.r),lg*.85);st=mix(st,vec3(.30,.31,.20),smoothstep(.66,.9,texture(tGround,p/5.).b)*.45);a=mix(a,st,stone*.94);}
@@ -533,7 +545,7 @@ void main(){vec3 N=normalize(vN),V=uCam-P;float D=length(V);V/=D;vec2 c=abs(N.y)
 // the lip that a hollow wave throws: a sheet from the crest over and down in front, only where the crest is just breaking
 export const LIP={vert:COMMON+SWELL+/*glsl*/`varying vec2 vU;varying vec3 P,vN;varying float vA;
 void main(){float sa=position.x*${SITE.half}.,v=position.y,k=position.z,L=${SITE.speed}.*uPeriod;
-  float e=${SITE.speed}.*fract(uTime/uPeriod)*uPeriod+(k-2.)*L-wob(sa),d=max(0.,reefDepth(e-ledge(sa))+uTide),Hs=uSwellH*smoothstep(-.45,.6,dot(-uSwellD,uReefAt.zw))*clamp(sqrt(uPeriod/12.),.7,1.35)*1.35;
+  float e=${SITE.speed}.*fract(uTime/uPeriod)*uPeriod+(k-2.)*L-wob(sa),d=max(0.,reefDepth(e-ledge(sa))+uTide),Hs=uSwellH*smoothstep(-.45,1.4,dot(-uSwellD,uReefAt.zw))*clamp(sqrt(uPeriod/12.),.7,1.35)*1.35;
   vec3 r=reefSea(d);float hol=uReefS.y*(1.+.35*clean())*(1.-.6*uTide),lip=smoothstep(1.75*Hs+.01,1.3*Hs,d)*smoothstep(.55*Hs,1.0*Hs,d)*sat(hol-.25)*smoothstep(${SITE.half-90}.,${SITE.half-160}.,abs(sa))*smoothstep(130.,60.,abs(e));
   float H=r.x,R=H*.46*min(hol,1.9)*lip,phi=v*(1.2+1.9*lip),ev=e+H*r.z*(.5+.9*uReefS.y)-.5+R*sin(phi)*1.25,y=H*(1.-mix(.5,.22,r.z))-R*(1.-cos(phi))+.04;
   vec2 n=uReefAt.zw,t=vec2(-n.y,n.x),xz=uReefAt.xy-n*ev+t*sa;P=vec3(xz.x,y+uTide,xz.y);

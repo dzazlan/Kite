@@ -37,6 +37,10 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
   - How it answers to riding is in four small tables at the top: `JUMP` (from which height he counts as in the air), `LAND` (the splash), `BOARD` (how much the board's angle changes the spray, and the whoosh) and `SPEED`.
   - Take-off, landing, crash and a quick change of the board's angle are soft swells of the same noises.
 - `ski.js`: the rules of the jet ski (gas, steering, sliding, beaches, waves), no drawing. `world/jetski.js` draws it: the hull and handlebar from `world/data/jetski.glb` (made by `tools/blender/build_jetski.py`), the seated rider, wake and spray.
+- `world/lagoon.js`: the tides, and how much of the ocean's swell the reef lets into the lagoon and to the beach. The numbers and where they were measured are at the top; no drawing in it. Test: `tests/lagoon.test.mjs`.
+- `world/shore.js`: the waves in the lagoon and on the beaches (Settings, Water: New waves). They are worked out on the graphics card in a square of some 100 to 130 m that goes with the eye: they shoal, break, run up the sand, wet it and drag their foam back. `lift()` tells whoever floats how high the water stands. `world/shoreglsl.js` is what sea and sand use of it in `shaders.js`; `world/froth.js` makes the foam's pictures. After three-waterworks (MIT, `world/lib/three-waterworks-LICENSE.txt`).
+  - A phone allows a shader 16 textures. The sea uses 14 with it: count before adding one.
+  - With the classic water nothing of it is built (`NOSHORE`). A device that cannot build it remembers that and starts again with the classic water.
 - `world/wake.js`: the wake of the jet ski, some 250 m long. Its V gets narrower the faster the ski goes, as measured on real boats ([Rabaud and Moisy 2013](https://arxiv.org/abs/1304.2653)); `WAKE` at the top has the numbers.
 - `wakeboard.js`: the rules of wakeboarding (the driver, the rope, the wake, edge, pop, tricks, falls), no drawing. `world/tow.js` draws the rope, handle and the standing rider. `world/vec.js`: the vector helpers both riders use.
 - `islands.js`: finds the islands in the atoll's chart and remembers which ones were visited.
