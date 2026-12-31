@@ -3,7 +3,7 @@ export const INC=/*glsl*/`uniform vec4 uIw[7];uniform float uIg[7];uniform vec4 
 float incAt(float d){return smoothstep(.08,.35,d);}
 // heights of swell and wind waves e metres behind the reef's edge, over d metres of water: heightAt() in lagoon.js
 uniform sampler2D tOpen;uniform vec4 uOpBox;   // what land keeps off (lee.js): share of the swell and of the wind waves
-vec3 shLee(vec2 p){if(uOpBox.z<=0.)return vec3(1.);vec2 q=(p-uOpBox.xy)*uOpBox.z,a=abs(q-.5);return mix(vec3(1.),textureLod(tOpen,q,0.).rgb,smoothstep(.5,.46,max(a.x,a.y)));}
+vec4 shLee(vec2 p){if(uOpBox.z<=0.)return vec4(1.,1.,1.,0.);vec2 q=(p-uOpBox.xy)*uOpBox.z,a=abs(q-.5);return mix(vec4(1.,1.,1.,0.),vec4(textureLod(tOpen,q,0.).rgb,1.),smoothstep(.5,.46,max(a.x,a.y)));}   // the last: 1 where the map reaches
 vec2 shOpen(vec2 p){return shLee(p).xy;}
 vec2 shA(vec2 p,float e,float d){vec2 a=uShR.xy*shOpen(p)*exp(-clamp(e-20.,0.,110.)*uShR.z-max(e-130.,0.)*uShR.w);return a*min(1.,.4*max(d,0.)/max(length(a),.001))*incAt(d);}
 vec3 incSea(vec2 p,float cell,vec2 A){p-=uIn.xy;vec3 r=vec3(0.);for(int i=0;i<7;i++){vec4 w=uIw[i];float a=dot(p,w.xy)-uIn.z*w.z+w.w,s=sin(a),g=uIg[i]*(i<4?A.x:A.y)*smoothstep(3.2,1.3,cell*length(w.xy));if(i<4){float q=exp(uPk.x*(s-1.))*uPk.z;r+=g*vec3(q-uPk.y*uPk.z,w.xy*cos(a)*uPk.x*q);}else r+=g*vec3(s+.16*(2.*s*s-1.),w.xy*cos(a)*(1.+.64*s));}return r;}
@@ -32,7 +32,7 @@ vec3 shFoam(vec2 p,vec4 a,float h,float pitch,vec2 sun){vec2 label=p-a.yz;vec2 d
   return vec3(sat(max(cover*(.80+.35*pore),milk)),1.5*relief+.55*clamp(height,-.34,.27)-.5*shelter,sat(.30*cover+.55*surge));}
 `;
 // NOSHORE: the classic water. The same names, but no textures and nothing added
-const NONE=/*glsl*/`vec4 shAt(vec2 q,float l){return vec4(0.);}float shIn(vec2 p,float e,float sd){return 0.;}float shFar(vec2 p,float e,float sd){return 0.;}vec2 shA(vec2 p,float e,float d){return vec2(0.);}vec3 shLee(vec2 p){return vec3(1.);}vec3 incSea(vec2 p,float c,vec2 A){return vec3(0.);}uniform vec4 uShBox;const vec4 uIw[2]=vec4[2](vec4(1.),vec4(1.));
+const NONE=/*glsl*/`vec4 shAt(vec2 q,float l){return vec4(0.);}float shIn(vec2 p,float e,float sd){return 0.;}float shFar(vec2 p,float e,float sd){return 0.;}vec2 shA(vec2 p,float e,float d){return vec2(0.);}vec4 shLee(vec2 p){return vec4(1.,1.,1.,0.);}vec3 incSea(vec2 p,float c,vec2 A){return vec3(0.);}uniform vec4 uShBox;const vec4 uIw[2]=vec4[2](vec4(1.),vec4(1.));
 `;
 export const VERT='#ifdef NOSHORE\n'+NONE+'#else\n'+V+'#endif\n';
 export const FRAG=VERT+'#ifdef NOSHORE\nvec3 shFoam(vec2 p,vec4 a,float h,float k,vec2 s){return vec3(0.);}\n#else\n'+F+'#endif\n';

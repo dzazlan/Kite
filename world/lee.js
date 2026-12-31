@@ -10,7 +10,7 @@ export const swellOf=free=>sst(.18,.62,free);
 export const windOf=fetch=>sst(300,1150,fetch);
 /** what is left of the wind on the water itself: a wood upwind takes most of it for the first hundred metres or two (as shelter() in wind.js, which is for the kite above the trees), and ripples need some way to grow */
 export const calmBy=(t,d)=>t>0?.72*t*Math.exp(-d/((5+7*t)*13)):0;
-const grown=f=>.5+.5*sst(30,420,f);
+export const grown=f=>max(.12,min(1,Math.sqrt(f/900)));   // their height goes with the root of the way the wind has over the water
 /** at(X,Z): {sd, e, veg}. A square of N cells round a place, worked out a few lines at a time: begin(), then step(lines) until it says true. out: bytes, four a cell: swell, wind waves, ripples */
 export function createLee(at){const sd=new Float32Array(N*N),e=new Float32Array(N*N),veg=new Float32Array(N*N),out=new Uint8Array(N*N*4);let ox=0,oz=0,line=0,rays=null;
   // metres to the next land, or FAR when the open sea (or the end of the square) comes first. The ground under the place itself and next to it does not count

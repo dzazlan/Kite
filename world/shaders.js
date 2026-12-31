@@ -250,7 +250,8 @@ void main(){
   vec2 fw=max(abs(dFdx(p)),abs(dFdy(p)));float px=max(fw.x,fw.y)*.6;
   // ---- the surface
   float wa=atan(uWdir.y,uWdir.x),cat=texture(tClouds,p/900.-uDrift*.0009).g,gust=texture(tClouds,turn(p,-wa)*vec2(1.,2.1)/330.-vec2(uTime*.017,0.)).g;
-  float w=uWind*mix(.50,1.,o)*(1.-.93*still)*(.50+.42*cat+.52*gust)*mix(1.,.55,smoothstep(1.2,.2,-S.x)*(1.-o));vec3 lee_=shLee(p);w*=mix(1.,lee_.z,1.-o);
+  vec4 lee_=shLee(p);float calm_=still*(1.-lee_.w);   // the map marks ponds and shut lagoons as still. Where lee.js has worked out what the wind can do there, that counts
+  float w=uWind*mix(.50,1.,o)*(1.-.93*calm_)*(.50+.42*cat+.52*gust)*mix(1.,.55,smoothstep(1.2,.2,-S.x)*(1.-o));w*=mix(1.,lee_.z,1.-o);
   // gusts, when they are to be seen (Settings): the same three waves that pull at the kite (stage.js, windAt), frayed at their edges. There the water is rougher and darker
   float puffs=0.;if(uGust.w>0.){float ga=dot(p,uWdir)/90.,gb=dot(p,vec2(uWdir.y,-uWdir.x))/140.;puffs=.50*sin(uGust.x-ga+gb*.7)+.32*sin(uGust.y-ga*1.7-gb)+.18*sin(uGust.z-ga*2.9+gb*1.9);puffs=uGust.w*(1.-still)*smoothstep(.20,.78,puffs+(cat-.5)*.8+(gust-.5)*.9);w*=1.+.6*puffs;}
   if(o>.05&&e<150.&&e>-450.){float on_=dot(uWdir,-reefOut(p));w*=mix(1.,mix(.55,1.55,smoothstep(-.7,.7,on_)),o*smoothstep(-450.,-150.,e));}
@@ -275,7 +276,7 @@ void main(){
     SOFT(d,dot(d,p)*.760+m-uTime*2.05,8.3,.066*(1.-.75*by)*(.10+1.25*e1))SOFT(d3,dot(d3,p)*1.31-m*.8-uTime*2.95,4.8,.052*(.10+1.2*e2)*(1.-.6*by))
     // close to a beach they are short, lie along it and run in one after the other
     SOFT(b,S.y*1.75+m*.9-uTime*3.1,3.6,.072*by*(.12+1.2*e3))SOFT(b,S.y*1.02-m*.6-uTime*2.3,6.2,.045*by*(.1+1.1*e1))}
-  float face_=0.,lw=(1.-o)*(1.-still)*smoothstep(.12,.55,-S.x)*smoothstep(2.4,.6,px),lcap=0.;if(lw>.02){vec2 sl=vec2(0.);float lh=0.;lagoon(p,px,sl,lh,lcap);s+=sl*lw;lcap*=lw;face_=clamp(dot(sl,uWdir)*3.,-.6,.8)*lw;}
+  float face_=0.,lw=(1.-o)*(1.-calm_)*smoothstep(.12,.55,-S.x)*smoothstep(2.4,.6,px),lcap=0.;if(lw>.02){vec2 sl=vec2(0.);float lh=0.;lagoon(p,px,sl,lh,lcap);s+=sl*lw;lcap*=lw;face_=clamp(dot(sl,uWdir)*3.,-.6,.8)*lw;}
   // rings round a rider who sits in the water, and under a kite that comes down to it
   float rf=0.;for(int i=0;i<2;i++){float st=uRip[i].z;if(st<.02)continue;vec2 d=p-uRip[i].xy;float r=length(d),R=i==0?5.5:9.;if(r>R||r<.01)continue;float fade=(1.-r/R)*(1.-r/R)*st,ph=r*(i==0?5.2:3.6)-uTime*(i==0?7.5:9.);
     s+=d/r*cos(ph)*fade*(i==0?.20:.30)/(1.+px);rf=max(rf,st*smoothstep(i==0?1.5:4.5,i==0?.35:.6,r)*(i==0?.55:.95));}
