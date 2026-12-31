@@ -6,6 +6,7 @@ import {createStage} from './world/stage.js';
 import {createBuoys} from './world/buoys.js';
 import {kitesurfers} from './world/kitesurfers.js';
 import {createSeaDrawing} from './world/sealife.js';
+import {createBirdDrawing} from './world/birds.js';
 import {swellOf,sunOf} from './wind.js';
 
 export const START={X:-26230,Y:9,Z:-217620,yaw:-.12,pitch:.02};   // in the lagoon east of Funadhoo
@@ -19,7 +20,8 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{},
   const water=(X,Z)=>{const ok=(x,z,sd)=>{const g=land.at(x,z);return g.sd<sd&&g.depth>.5&&stage.calm(g)};
     for(let r=0;r<=1600;r+=40)for(let i=0,n=Math.max(1,Math.round(r/14));i<n;i++){const x=X+Math.sin(i/n*TAU)*r,z=Z-Math.cos(i/n*TAU)*r;if(!ok(x,z,-60))continue;let free=true;for(let k=0;k<8&&free;k++)for(const d of[50,110])if(!ok(x+Math.sin(k*TAU/8)*d,z-Math.cos(k*TAU/8)*d,-14)){free=false;break}if(free)return{X:x,Z:z}}return null};
   // the animals come when everything else is there: nobody has to wait for them, and without their file there are none
-  let gusts=false,life=null,season=new Date().getMonth();setTimeout(()=>createSeaDrawing(stage.ctx,land,{burst:kites.burst}).then(l=>{life=l;l.life.setMonth(season)}).catch(e=>console.warn('No animals: '+e.message)),1500);
+  let gusts=false,life=null,birds=null,season=new Date().getMonth();setTimeout(()=>createSeaDrawing(stage.ctx,land,{burst:kites.burst}).then(l=>{life=l;l.life.setMonth(season)}).catch(e=>console.warn('No animals: '+e.message)),1500);
+  setTimeout(()=>{try{stage.ctx.wind_=()=>kites.wind;birds=createBirdDrawing(stage.ctx,land,{burst:kites.burst});birds.birds.setMonth(season)}catch(e){console.warn('No birds: '+e.message)}},1200);
   return{shore:land.shore,/** the new waves, or the calm water of before */waterIs:on=>{SHORE.on=+on},kites,water,buoys,setSun:land.setSun,look:land.look,cam:land.cam,origin:land.origin,sharpness:land.sharpness,
     /** can one ride here: deep enough, and not where the ocean breaks */
     rideable:(X,Z)=>{const g=land.at(X,Z);return g.sd<-14&&g.depth>.35&&stage.calm(g)},
@@ -39,10 +41,10 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{},
     /** the surf reef: which shape it has ('steep', 'gradual', 'channel'), the tide in metres, and its wave at a place */
     setReef:land.setReef,setTide:land.setTide,surf:land.surf,get tide(){return land.tide},
     /** the month, 0 to 11: mantas change sides with the monsoon */
-    setMonth(m){season=m;land.setSeason(sunOf(m));life?.life.setMonth(m)},get life(){return life},
+    setMonth(m){season=m;land.setSeason(sunOf(m));life?.life.setMonth(m);birds?.birds.setMonth(m)},get life(){return life},get birds(){return birds},
     /** after a jump to another place: waits for the islands there */
     arrive:land.arrive,
     /** moves the kitesurfers on; then the camera can be put where they are now, and render draws it */
     /** the gusts of the wind to be seen on the water, or not */
     showGusts(on){gusts=on;if(!on)land.setGust([0,0,0,0])},
-    step(dt){if(gusts)land.setGust(stage.gusts(land.middle.X,land.middle.Z));stage.before(dt=clamp(dt,0,.05));kites(dt);life?.step(dt,stage.others());stage.after(kites)},render(dt){land.render(clamp(dt,0,.05))}}}
+    step(dt){if(gusts)land.setGust(stage.gusts(land.middle.X,land.middle.Z));stage.before(dt=clamp(dt,0,.05));kites(dt);life?.step(dt,stage.others());birds?.step(dt,stage.others());stage.after(kites)},render(dt){land.render(clamp(dt,0,.05))}}}

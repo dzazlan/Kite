@@ -1,0 +1,68 @@
+// Draws the birds of ../birds.js. Their shapes are worked out here, none is a file: a body is a tube along a line, a wing a thin sheet. One draw call for each kind on its feet, one in the air, one for shadows.
+// x to the left, y up, z to the bill. Metres.
+import * as THREE from './lib/three.module.min.js';
+import {createBirds,BIRDS} from '../birds.js';
+const {sin,cos,PI,max,min,hypot,abs}=Math,mix=(a,b,t)=>a+(b-a)*t;
+// ---------- shapes
+// a soft line through the given points: two more between each pair
+const round_=rows=>{const out=[],c=(a,b,d,e,t)=>Array.isArray(b)?b.map((_,i)=>mix(b[i],d[i],t)):.5*(2*b+(d-a)*t+(2*a-5*b+4*d-e)*t*t+(3*b-a-3*d+e)*t*t*t);rows.forEach((r,i)=>{out.push(r);const d=rows[i+1];if(!d)return;const a=rows[i-1]||r,e=rows[i+2]||d;for(const t of[1/3,2/3])out.push(r.map((_,k)=>k===2||k===3?max(.0008,c(a[k],r[k],d[k],e[k],t)):c(a[k],r[k],d[k],e[k],t)))});return out};
+class Shape{constructor(){this.p=[];this.c=[];this.i=[]}
+  at(v,col,k){this.p.push(...v);this.c.push(...col,k);return this.p.length/3-1}
+  /** a tube along [y,z,half width,half height,colour above,colour below] with n sides. part: 0 body, 1 to 2 head and neck (how far it goes down with them), 3 and 4 the legs. x: beside the middle */
+  tube(rows,part=0,n=8,x=0){n=part===3?n:n+2;if(part!==3)rows=round_(rows.map(([y,z,w,h,a,b=a,q=part])=>[y,z,w,h,a,b,q]));const R=rows.map(([y,z,w,h,a,b=a,q=part],r)=>{const u=rows[max(0,r-1)],v=rows[min(rows.length-1,r+1)],dy=v[0]-u[0],dz=v[1]-u[1],l=hypot(dy,dz)||1,ny=dz/l,nz=-dy/l;return Array.from({length:n},(_,i)=>{const t=(i+.5)/n*PI*2,up=cos(t);return this.at([x+sin(t)*w,y+ny*up*h,z+nz*up*h],up>.1?a:b,q)})});
+    for(let r=0;r<R.length-1;r++)for(let i=0;i<n;i++){const j=(i+1)%n;this.i.push(R[r][i],R[r+1][j],R[r][j],R[r][i],R[r+1][i],R[r+1][j])}return this}
+  /** both wings. rows: [out, front z, back z, y, colour above, colour of the rear edge]; part 5 and more: how far out */
+  wings(rows,sit=0){const W=rows.at(-1)[0];for(const s of[1,-1]){const R=rows.map(([x,f,b,y,a,e=a])=>[[f,a,0],[mix(f,b,.35),a,.012],[mix(f,b,.72),a,.006],[b,e,0]].map(([z,c,up])=>this.at([s*x,y+up*(1-x/W),z],c,5+x/W)));for(let r=0;r<R.length-1;r++)for(let i=0;i<3;i++){const q=[R[r][i],R[r][i+1],R[r+1][i+1],R[r+1][i]];s>0?this.i.push(q[0],q[1],q[2],q[0],q[2],q[3]):this.i.push(q[0],q[2],q[1],q[0],q[3],q[2])}}return this}
+  /** a flat tail: [z, half width, y], forked: how much longer its outer feathers are */
+  tail([z0,w0,y0],[z1,w1,y1],col,fork=0,tip=col){const a=this.at([w0,y0,z0],col,0),b=this.at([-w0,y0,z0],col,0),l=this.at([w1,y1,z1-fork],tip,0),r=this.at([-w1,y1,z1-fork],tip,0),m=this.at([0,y1,z1],col,0);this.i.push(a,m,l,a,b,m,b,r,m);return this}
+  geometry(){const p=this.p,N=new Float32Array(p.length);for(let t=0;t<this.i.length;t+=3){const[a,b,c]=[0,1,2].map(k=>this.i[t+k]*3),u=[0,1,2].map(k=>p[b+k]-p[a+k]),v=[0,1,2].map(k=>p[c+k]-p[a+k]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for(const q of[a,b,c])for(let k=0;k<3;k++)N[q+k]+=n[k]}
+    for(let i=0;i<N.length;i+=3){const l=hypot(N[i],N[i+1],N[i+2])||1;for(let k=0;k<3;k++)N[i+k]/=l}const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('aC',new THREE.Float32BufferAttribute(this.c,4));g.setIndex(this.i);return g}}
+const G=v=>[v,v,v*1.03],WHITE=[.74,.74,.72],BLACK=[.018,.018,.020];
+export const SHAPES={
+  heron(){const gr=[.27,.29,.32],lt=[.55,.55,.54],dk=[.05,.055,.07],bill=[.55,.34,.08],leg=[.20,.16,.10];
+    const st=new Shape().tube([[.45,-.36,.012,.010,dk],[.49,-.26,.045,.035,gr],[.535,-.12,.078,.080,gr,lt],[.57,.02,.080,.092,gr,lt],[.61,.11,.055,.065,gr,lt],[.66,.155,.030,.034,lt]],0,9)
+      .tube([[.64,.145,.032,.036,lt,lt,1],[.70,.180,.024,.026,lt,lt,1.15],[.765,.175,.020,.021,lt,dk,1.35],[.825,.135,.018,.019,lt,dk,1.6],[.885,.125,.018,.019,lt,WHITE,1.85],[.925,.150,.024,.022,WHITE,WHITE,2],[.930,.190,.026,.024,WHITE,WHITE,2],[.922,.225,.016,.016,WHITE,WHITE,2],[.918,.240,.011,.013,bill,bill,2],[.905,.355,.001,.002,bill,bill,2]],2,7)
+      .tube([[.945,.185,.012,.010,dk,dk,2],[.935,.120,.010,.006,dk,dk,2],[.900,.030,.001,.001,dk,dk,2]],2,4);
+    for(const s of[-1,1])st.tube([[.50,-.02,.014,.014,lt,lt,s>0?3:4],[.40,-.02,.009,.009,leg,leg,s>0?3:4],[.22,-.035,.008,.008,leg,leg,s>0?3:4],[.01,-.02,.006,.006,leg,leg,s>0?3:4]],3,5,s*.035).tube([[.008,-.055,.004,.004,leg,leg,s>0?3:4],[.008,.055,.012,.003,leg,leg,s>0?3:4]],3,4,s*.035);
+    const fl=new Shape().tube([[.0,-.30,.030,.012,gr],[.0,-.18,.060,.045,gr,lt],[.0,.0,.080,.078,gr,lt],[-.01,.14,.070,.075,gr,lt],[-.035,.23,.050,.070,lt],[.0,.29,.034,.045,lt,dk],[.028,.335,.026,.026,WHITE],[.024,.385,.014,.015,bill],[.012,.50,.001,.002,bill]],0,9).tube([[.0,-.24,.020,.012,leg],[-.02,-.45,.014,.009,leg],[-.03,-.74,.012,.006,leg]],0,5).tail([-.24,.05,.0],[-.38,.06,.0],gr)
+      .wings([[.05,.13,-.15,.02,gr],[.30,.17,-.19,.03,gr,dk],[.48,.18,-.18,.03,gr,dk],[.70,.10,-.20,.02,dk],[.86,.01,-.20,.0,dk],[.95,-.09,-.17,-.01,dk]]);return{st,fl,wing:[.48,.10,.55],hip:.50,neck:[.62,.12]}},
+  crow(){const b=BLACK,n=[.10,.10,.105];
+    const st=new Shape().tube([[.115,-.215,.020,.006,b],[.135,-.13,.034,.020,b],[.165,-.06,.052,.050,b],[.190,.015,.056,.060,b,n],[.225,.060,.044,.048,n]],0,8).tube([[.215,.055,.044,.046,n,n,1.2],[.258,.078,.034,.034,n,b,1.6],[.283,.095,.031,.031,b,b,2],[.284,.122,.022,.022,b,b,2],[.279,.140,.010,.013,b,b,2],[.268,.188,.001,.002,b,b,2]],2,8);
+    for(const s of[-1,1])st.tube([[.13,-.005,.014,.014,b,b,s>0?3:4],[.075,-.008,.006,.006,b,b,s>0?3:4],[.006,.0,.005,.005,b,b,s>0?3:4],[.005,.038,.006,.003,b,b,s>0?3:4]],3,5,s*.028);
+    const fl=new Shape().tube([[0,-.10,.030,.020,b],[0,-.02,.052,.046,b],[.005,.07,.052,.050,b,n],[.012,.13,.038,.038,n],[.016,.165,.030,.030,b],[.012,.195,.012,.014,b],[.004,.24,.001,.002,b]],0,8).tail([-.08,.028,.005],[-.23,.062,.0],b)
+      .wings([[.03,.075,-.075,.01,b],[.16,.095,-.095,.018,b],[.24,.085,-.10,.016,b],[.34,.045,-.095,.01,b],[.41,-.015,-.075,.0,b]]);return{st,fl,wing:[.22,.10,.75],hip:.13,neck:[.20,.03]}},
+  turnstone(){const br=[.16,.115,.075],wh=[.70,.70,.67],dk=[.05,.045,.04],or=[.55,.18,.03];
+    const st=new Shape().tube([[.082,-.115,.012,.005,dk,wh],[.092,-.07,.026,.020,br,wh],[.100,-.02,.036,.034,br,wh],[.106,.030,.034,.036,br,dk],[.122,.055,.026,.028,br,dk]],0,8).tube([[.118,.052,.026,.027,br,dk,1.3],[.140,.066,.022,.021,br,wh,2],[.141,.086,.015,.015,br,wh,2],[.138,.096,.005,.006,dk,dk,2],[.137,.122,.001,.001,dk,dk,2]],2,7);
+    for(const s of[-1,1])st.tube([[.078,-.004,.006,.006,or,or,s>0?3:4],[.005,-.002,.004,.004,or,or,s>0?3:4],[.004,.020,.004,.002,or,or,s>0?3:4]],3,4,s*.014);
+    const fl=new Shape().tube([[0,-.06,.018,.012,wh],[0,-.01,.034,.030,br,wh],[0,.04,.032,.032,br,dk],[.008,.075,.021,.021,br,wh],[.006,.092,.005,.006,dk],[.003,.118,.001,.001,dk]],0,7).tail([-.05,.016,0],[-.105,.032,0],wh,0,dk).wings([[.018,.045,-.045,.006,br,wh],[.10,.055,-.040,.010,br,wh],[.18,.025,-.045,.006,dk],[.26,-.050,-.066,0,dk]]);return{st,fl,wing:[.11,.06,.8],hip:.08,neck:[.11,.03]}},
+  naped(){const w=[.80,.80,.79],g=[.62,.64,.66],b=BLACK;return{fl:new Shape().tube([[0,-.095,.010,.007,w],[0,-.04,.022,.020,w],[0,.03,.026,.026,w],[.004,.078,.021,.021,w],[.008,.098,.020,.019,b,w],[.006,.118,.014,.014,w],[.003,.130,.005,.006,b],[-.004,.170,.001,.001,b]],0,8).tail([-.075,.012,0],[-.115,.034,0],w,.075).wings([[.016,.045,-.035,.004,g,w],[.10,.062,-.028,.010,g,w],[.17,.040,-.034,.008,g,w],[.25,-.020,-.055,.002,w],[.315,-.088,-.094,0,g]]),wing:[.11,.10,.8]}},
+  crested(){const w=[.78,.78,.77],g=[.40,.42,.45],b=BLACK,y=[.72,.52,.06];return{fl:new Shape().tube([[0,-.16,.016,.012,w],[0,-.07,.038,.034,g,w],[0,.05,.044,.044,g,w],[.006,.13,.034,.034,w],[.016,.165,.032,.030,b,w],[.012,.200,.020,.021,b,w],[.006,.218,.009,.011,y],[-.008,.285,.001,.002,y]],0,8).tail([-.12,.022,0],[-.19,.050,0],g,.06).wings([[.03,.080,-.065,.008,g,w],[.20,.105,-.060,.016,g,w],[.34,.070,-.065,.012,g,w],[.50,-.020,-.085,.003,g],[.63,-.130,-.140,0,[.16,.17,.18]]]),wing:[.21,.10,.7]}},
+  noddy(){const b=[.055,.042,.034],c=[.42,.42,.41];return{fl:new Shape().tube([[0,-.13,.018,.012,b],[0,-.05,.036,.032,b],[0,.05,.038,.038,b],[.006,.115,.030,.030,b],[.014,.148,.025,.024,c,b],[.010,.172,.012,.013,b],[.002,.222,.001,.001,b]],0,8).tail([-.09,.020,0],[-.22,.044,0],b,-.015).wings([[.022,.062,-.055,.006,b],[.14,.082,-.050,.012,b],[.24,.055,-.055,.010,b],[.34,-.010,-.072,.003,b],[.41,-.092,-.100,0,b]]),wing:[.15,.08,.75]}},
+  frigate(){const b=[.020,.019,.022],w=[.55,.55,.53];return{fl:new Shape().tube([[0,-.20,.022,.014,b],[0,-.06,.050,.044,b,w],[0,.08,.054,.052,b,w],[.004,.20,.036,.036,b],[.008,.255,.030,.028,b],[.004,.290,.012,.013,[.22,.20,.19]],[-.002,.360,.005,.006,[.22,.20,.19]],[-.016,.372,.001,.002,[.22,.20,.19]]],0,8).tail([-.15,.028,0],[-.30,.055,0],b,.20).wings([[.035,.095,-.075,.010,b],[.22,.150,-.055,.050,b],[.40,.165,-.030,.070,b],[.62,.060,-.075,.050,b],[.80,-.075,-.145,.020,b],[.96,-.235,-.250,0,b]]),wing:[.40,.05,.45]}}};
+// ---------- moving and light
+const MOVE=/*glsl*/`attribute vec4 aC,iP,iQ,iR,iG;uniform vec4 uW,uB;
+// uW: where a wing bends, how it is held, how far it beats, hip height. uB: the neck's foot. iP: place, size. iQ: heading, pitch, roll, beat. iR: how hard it beats, head down 0 to 1, step, walking 0 to 1
+void bird(inout vec3 p,inout vec3 n){float k=aC.w;
+  if(k>=5.){float s=p.x<0.?-1.:1.,o=k-5.,f=iR.x,b=iQ.w,a=uW.y+uW.z*f*sin(b)+.05*f,c=uW.z*f*.62*sin(b-1.15)-.10-.18*f*max(-cos(b),0.),fold=max(-iR.x,0.);
+    float x=abs(p.x);if(f<0.){f=0.;a=.10;c=-.25;}float m=min(x,uW.x),r=max(x-uW.x,0.);vec2 q=vec2(m*cos(a)+r*cos(a+c),m*sin(a)+r*sin(a+c));float g=x>uW.x?a+c:a;
+    p.z-=fold*o*o*.55;q.x*=1.-.62*fold;p=vec3(s*(q.x-p.y*sin(g)),q.y+p.y*cos(g),p.z+.02*f*cos(b)*o);n.xy=turn(n.xy,s*g);}
+  else if(k>=2.99){float t=iR.z+(k>3.5?3.14159:0.),y=uW.w,w=clamp((y-p.y)/y,0.,1.),A=.42*iR.w;p.z+=y*w*A*sin(t);p.y+=y*.22*w*iR.w*max(cos(t),0.);}
+  else if(k>=1.){float w=clamp(k-1.,0.,1.);vec2 c=uB.xy,q=p.yz-c;float a=-iR.y*uB.z*w;q=turn(q,-a);p.yz=c+q;n.yz=turn(n.yz,-a);p.y-=iR.y*uB.w;p.z+=.02*iR.w*w*sin(iR.z*2.);}
+  else p.y-=iR.y*uB.w*step(k,.5);
+  float cr=cos(iQ.z),sr=sin(iQ.z),cp=cos(iQ.y),sp=sin(iQ.y),ch=cos(iQ.x),sh=sin(iQ.x);
+  mat3 R=mat3(vec3(-ch,0.,-sh),vec3(0.,1.,0.),vec3(sh,0.,-ch))*mat3(vec3(1.,0.,0.),vec3(0.,cp,-sp),vec3(0.,sp,cp))*mat3(vec3(cr,sr,0.),vec3(-sr,cr,0.),vec3(0.,0.,1.));p=R*(p*iP.w);n=R*n;}`;
+const VS=MOVE+/*glsl*/`varying vec3 P,vN;varying vec4 vC;void main(){vec3 p=position,n=normal;bird(p,n);P=iP.xyz+p;vN=n;vC=aC;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
+ FS=/*glsl*/`varying vec3 P,vN;varying vec4 vC;void main(){vec3 V=normalize(uCam-P),N=normalize(vN);if(dot(N,V)<0.)N=-N;float sh=cloudShade(P.xz),d=dot(N,uSun),thin=vC.w>=5.?.38:0.;
+  vec3 a=vC.rgb,c=a*(uAmb*(.68+.32*N.y)+vec3(.10,.12,.11)*uSunC*max(-N.y,0.)*max(uSun.y,0.)+uSunC*sh*(max(d,0.)*.92+thin*max(-d,0.)));float g=pow(max(dot(N,normalize(V+uSun)),0.),24.);c+=uSunC*sh*g*.03;gl_FragColor=vec4(finish(haze(c,P)),1.);}`,
+ SV=MOVE+/*glsl*/`varying float vA;void main(){vec3 p=position,n=normal;bird(p,n);p+=iP.xyz;float up=max(p.y-iG.x,0.);p.xz-=uSun.xz/max(uSun.y,.22)*up;p.y=iG.x+.022;vA=iG.y*smoothstep(.04,.2,uSun.y);gl_Position=iG.y<.01?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);}`,
+ SF=/*glsl*/`varying float vA;void main(){gl_FragColor=vec4(0.,.01,.02,vA);}`;
+const MOST={heron:3,crow:5,turnstone:9,naped:7,crested:4,noddy:17,frigate:3};
+export function createBirdDrawing(ctx,land,{burst=()=>{}}={}){const o3=land.origin,v=x=>({value:x}),birds=createBirds({at:land.at,tide:()=>land.tide,lite:land.lite}),sets=[];
+  for(const kind in BIRDS){const S=SHAPES[kind](),[m,d,b]=S.wing;for(const pose of['st','fl']){if(!S[pose])continue;const g=S[pose].geometry(),A={};for(const n of['iP','iQ','iR','iG'])g.setAttribute(n,A[n]=new THREE.InstancedBufferAttribute(new Float32Array(MOST[kind]*4),4).setUsage(THREE.DynamicDrawUsage));g.instanceCount=0;
+      const u={uW:v(new THREE.Vector4(m,d,b,S.hip||1)),uB:v(new THREE.Vector4(...(S.neck||[0,0]),kind==='heron'?1.9:1.25,kind==='heron'?.10:kind==='crow'?.035:.022))},body=new THREE.Mesh(g,ctx.mat({uniforms:u,vs:VS,fs:FS,side:THREE.DoubleSide})),shade=new THREE.Mesh(g,ctx.mat({uniforms:u,vs:SV,fs:SF,side:THREE.FrontSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+      for(const o of[body,shade]){o.frustumCulled=false;o.visible=false;ctx.scene.add(o)}shade.renderOrder=.5;sets.push({kind,pose,g,A,body,shade,n:0})}}
+  const step=(dt,others)=>{const e=land.view;if(e.Y>400){for(const s of sets)s.body.visible=s.shade.visible=false;return}const w=ctx.wind_?.()||[0,7];if(dt)birds.step(dt,e,others,{wind:w,night:land.U.uNight.value});for(const s of sets)s.n=0;
+    for(const a of birds.list){const up=a.mode!=='stand'&&a.mode!=='walk'&&!(a.mode==='fly'&&a.delay>0),s=sets.find(q=>q.kind===a.kind&&q.pose===(up?'fl':'st'));if(!s||s.n>=MOST[a.kind])continue;const g=land.at(a.X,a.Z),dry=g.y>land.tide+.02,i=s.n++;
+      s.A.iP.setXYZW(i,a.X-o3.X,a.Y,a.Z-o3.Z,a.size);s.A.iQ.setXYZW(i,a.h,a.pitch,a.roll,a.beat);s.A.iR.setXYZW(i,a.tuck?-a.tuck:a.flap,a.head||0,a.step||0,a.go||0);s.A.iG.setXYZW(i,g.y,dry&&a.Y-g.y<14?.42*(1-(a.Y-g.y)/16):0,0,0);if(dt&&a.splash)burst([a.X,0,a.Z],Math.round(24*a.splash),.42*a.splash+.1,[sin(a.h)*a.v*.4,0,-cos(a.h)*a.v*.4])}
+    for(const s of sets){s.g.instanceCount=s.n;s.body.visible=s.n>0;s.shade.visible=s.n>0;if(s.n)for(const k in s.A)s.A[k].needsUpdate=true}};
+  return{birds,step,sets}}
