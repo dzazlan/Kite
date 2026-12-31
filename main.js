@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='4.10';
+const VERSION='4.11';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {TIDE,moving} from './world/lagoon.js';
@@ -18,7 +18,7 @@ import {createSki} from './ski.js';import {createWakeboard,basin,TOW} from './wa
 import {createDrone,eyeOf,MODES as FLIGHT,STICKS} from './drone.js';import {thumbOn} from './ui/thumb.js';
 import {findIslands,createFinds} from './islands.js';
 import {createSpotView,spotAsk} from './ui/droneview.js';
-import {createKiteAudio,seaside} from './sound.js';import {LINE_LENGTH} from './world/player/lines.js';
+import {createKiteAudio} from './sound.js';import {LINE_LENGTH} from './world/player/lines.js';
 import {KiteBarInput} from './ui/bar.js';
 import {Grips} from './ui/grips.js';
 import {CAMS,follow as way,frame as frameOf,aim,Lens} from './camera.js';
@@ -378,7 +378,7 @@ try{
     if(real())board(m.lost||m.mode==='walk'?null:m.deck,kites.wind[0]);
     if(!kites.inside){const lies=m.kd||m.released,r=real();hand.step(dt,{sheet:r?grips.sheet:b.sheet,steer:m.released?0:x,aside:r?grips.aside:0,held:r?grips.count:b.steer?1:0,kite:lies?0:Math.sin(m.ka||0),pull:lies?0:m.E||0,rough:clamp((m.speed||0)/10)},r?{top:46,trim:G.trim,slack:lies?1:0}:{top:52,travel:30,slack:lies?1:0})}
     for(const e of m.ev.splice(0)){
-      if(e.k==='kitehit')sound.splash(1.6);else if(e.k==='snatch')sound.splash(.9);else if(e.k==='plop'){sound.splash(e.sink*.9);if(e.height>.8){pop(e.height>2.5?'Lofted!':'Tea-bagged!',e.height.toFixed(1)+' m out of the water',1.8);once('lofted','The bar in and the kite swung overhead pull you out of the water\nLet the bar out and you drop back in',4)}}else if(e.k==='lift')sound.splash(.7);else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
+      if(e.k==='kitehit')sound.splash(1.6);else if(e.k==='snatch')sound.splash(.9);else if(e.k==='plop')sound.splash(e.sink*.9);else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
       else if(e.k==='off'){if(!seen.jump){seen.jump=1;store.set('seen',seen)}if(e.perfect)note('Perfect take-off','good',1);else if(e.pop>1.1)note('Sharp pop','good',1);else if(e.pop<.75)note('Soft pop: flick faster','warning',1.4)}
       else if(e.k==='kitedown'){if(e.why==='calm')toast('Too little wind here: the kite came down',2.6);else if(e.why==='stall')toast('Held in too long: the kite stalled and fell back\nLet the bar out sooner',3);else if(e.why==='slack')toast('The lines went slack and the kite fell out of the sky\nDo not ride at it: edge away',3);else if(e.why==='flown')toast('The kite sank into the water\nHold it up with a little pull on the upper end',3)}
       else if(e.k==='lost')toast('Your board floats away. Fly the kite to its side: it drags you there',4);else if(e.k==='board')toast('You have the board. Fly the kite to one side to start',2.6);else if(e.k==='boardback')toast('Your board is back. Fly the kite to one side to start',2.4)
@@ -469,10 +469,8 @@ try{
   // one spot from the wind tracker: the kite's own Drone camera, round one of the others
   const scoutShot=dt=>{const m=scout.target();G.cam=4;if(scout.fresh())G.fresh=true;const q=k=>G.fresh?1:1-Math.exp(-dt*k);G.fly+=dt;G.up+=(m.y-G.up)*q(2);stand(m,lens(),kites.wind[0]+Math.PI*.12,120,.8,q)};   // the Drone angle, high over the chosen spot
   // what the sound needs to know of him: how fast, how hard on the edge, how much pull, which foot leads
-  /** the reef and the beach as he hears them, or the drone, or the ski */
-  const seaHere=(X,Z,high=0)=>seaside(world.at(X,Z),{swell:day.sea?.m??1.2,wind:kites.wind[1]||0,high});
-  const hear=(paused,dt=0)=>{const w_=G.quad||G.me||G.ski||G.tow,sea_=w_&&!paused?seaHere(w_.X,w_.Z,G.quad?w_.Y:0):{};if(G.quad)return sound.updateAudio(dt,0,0,0,{...sea_,wind:Math.min(16,G.day.ms*.6+G.quad.speed*.5),paused,down:true,jet:true});const m=G.me||G.ski||G.tow,wind=kites.wind[1]||0;if(!m)return sound.updateAudio(dt,0,0,0,{...sea_,wind,paused:true});if(G.tow)return sound.updateAudio(dt,m.speed,0,0,{...sea_,wind,edge:m.mode==='ride'?.45+.5*Math.abs(m.lean):.4,turn:Math.abs(m.cross)*.03,height:m.mode==='air'?1:0,paused,down:m.mode==='ready'||m.mode==='swim'||m.mode==='fall',jet:true});if(G.ski)return sound.updateAudio(dt,m.speed,0,0,{...sea_,wind,edge:.55+Math.min(.45,Math.abs(m.roll||0)*.8),height:m.air>.05?1:0,paused,jet:true});
-    const air=m.mode==='air',down=m.mode==='walk'||m.mode==='sit'||m.mode==='wipe'||m.mode==='off',lies=!!(m.kd||m.released);sound.updateAudio(dt,m.speed||0,m.in?.pow??.6,m.ka||0,{...sea_,wind,load:lies?0:m.E||0,height:air?m.y:0,edge:down?0:clamp(m.edg||0,0,1),turn:down||air?0:m.od||0,slide:down||air?0:m.skid||0,side:down?0:Math.sign(m.u)||m.side,down:lies,lift:m.kd?m.kdp||0:0,paused,
+  const hear=(paused,dt=0)=>{if(G.quad)return sound.updateAudio(dt,0,0,0,{wind:Math.min(16,G.day.ms*.6+G.quad.speed*.5),paused,down:true,jet:true});const m=G.me||G.ski||G.tow,wind=kites.wind[1]||0;if(!m)return sound.updateAudio(dt,0,0,0,{wind,paused:true});if(G.tow)return sound.updateAudio(dt,m.speed,0,0,{wind,edge:m.mode==='ride'?.45+.5*Math.abs(m.lean):.4,turn:Math.abs(m.cross)*.03,height:m.mode==='air'?1:0,paused,down:m.mode==='ready'||m.mode==='swim'||m.mode==='fall',jet:true});if(G.ski)return sound.updateAudio(dt,m.speed,0,0,{wind,edge:.55+Math.min(.45,Math.abs(m.roll||0)*.8),height:m.air>.05?1:0,paused,jet:true});
+    const air=m.mode==='air',down=m.mode==='walk'||m.mode==='sit'||m.mode==='wipe'||m.mode==='off',lies=!!(m.kd||m.released);sound.updateAudio(dt,m.speed||0,m.in?.pow??.6,m.ka||0,{wind,load:lies?0:m.E||0,height:air?m.y:0,edge:down?0:clamp(m.edg||0,0,1),turn:down||air?0:m.od||0,slide:down||air?0:m.skid||0,side:down?0:Math.sign(m.u)||m.side,down:lies,lift:m.kd?m.kdp||0:0,paused,
       windSide:Math.sin(kites.wind[0]+Math.PI-eye.yaw),kiteSide:m.D?Math.sin(Math.atan2(m.D[0],-m.D[2])-eye.yaw)*Math.hypot(m.D[0],m.D[2]):0})};
   const frame=now=>{requestAnimationFrame(frame);if(world.half&&now-last<29)return;const real=(now-last)/1000;last=now;if(real<.5&&mode!=='wait')world.pace(real);
     // pictures come a little early or late; the game goes on in even steps and makes up for it slowly

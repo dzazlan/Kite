@@ -13,9 +13,6 @@ export const pullOf=(ms,size,pow)=>(ms/KNOT/idealFor(size))**2*(.4+pow);
 // WHERE HE SITS IN THE WATER, as the height of his feet under the surface (m). prop: how much the kite holds him up (0 to 1). With its pull he sits high; without it he settles to the chest in deep water, and where he
 // can reach the bottom he stands on it. He never goes through the sand. swim: body dragging, laid out on the surface
 export const STAND=.95;
-/** the kite's pull on somebody in the water, in his own weights at a pull of 1 (pullOf). still: parked; swing: moving across; dive: through the middle of the wind. carry: how much of it moves him along in the air;
- *  thin: how the lift goes with height; fast: the most he rises (m/s); far: the most he flies along (m/s) */
-export const LIFT={still:.68,swing:.46,dive:.76,carry:.40,thin:.23,fast:5.0,far:9.5};
 export const afloat=(prop,depth,swim=0)=>{const limp=(1-prop)*(1-swim),rest=-.40-.35*limp-.36*swim,y=depth<STAND?rest+(-depth-rest)*limp:rest;return Math.max(y,-depth)};
 
 /** hand: takes a hand off the bar. rx, ry: turns him forward or back, or about himself */
@@ -68,33 +65,23 @@ export function createRules(t){
   const trimmed=r=>1-.5*clamp(r.in.trim||0);
   /** what is left of the pull with the bar pushed out: the lines at the ends go slack, the kite lies flat in the wind and only flutters. From about a third of the way in it has all of it */
   const bite=pow=>mix(.40,1,sst(0,.32,pow));
-  // LIFTED. The kite pulls along its lines with P times his weight; what of it goes up, L, stands against that weight. In the water he floats, so already half of it brings him out to the waist and nearly all of it to
-  // the knees. More than his weight takes him off the water: straight up with the kite overhead (tea-bagged: up, down, up again), and forward with it when it is dived through the wind. How hard it pulls:
-  // the bar and the wind (F), twice and more when it is swung or dived, for then it makes its own wind (dash, kr). The bar let out ends it: he drops. hoist: how far he is out, 0 to 1. hopY: how high he hangs (m)
-  const lifted=(r,dt,o,wind)=>{const pow=clamp(r.in.pow??.6),F=r.kd||r.released?0:min(3,pullOf(wind,r.size,pow))*trimmed(r)*bite(pow)*mix(.35,1,sst(.2,.55,pow)),up=r.hopY||0,air=up>0,held=!r.lost,
-      // carried off down the wind he feels less of it, and rising he gives the lines slack: so nobody hangs up there for long
-      fled=air?clamp(1-.55*max(0,(r.dx||0)*sin(t.wind()[0])-(r.dz||0)*cos(t.wind()[0]))/max(wind,3))**2*(1-.06*clamp(r.hopV||0,0,6))*mix(1,.62,sst(.6,1.7,r.hopT||0)*(1-.55*(r.dash||0))):1,
-      P=r.P=min(3.2,fled*F*(LIFT.still+LIFT.dive*(r.dash||0)+LIFT.swing*min(1,abs(r.kr)/1.3))),L=(r.school?min(.9,P):P)*max(0,r.D?mix(cos(r.ka),r.D[1],.5):cos(r.ka)),bed=t.at(r.X,r.Z).depth;
-    r.prop=(r.prop??1)+(clamp(F/.8)-(r.prop??1))*min(1,dt*1.6);r.bed=bed;r.hoist=(r.hoist||0)+(sst(.62,1.04,L)-(r.hoist||0))*min(1,dt*(L>.6?4.5:4));
-    const v=hypot(r.dx||0,r.dz||0),need=held?1.13:1.02;   // the board on his feet lies flat on the water and has to be torn off it
-    // so fast on his chest that he skips from one top to the next
-    r.skipT=(r.skipT||0)-dt;const skip=!air&&!held&&!r.school&&v>4.1&&pow>.7&&P>1&&(r.swim||0)>.5&&r.skipT<0;if(skip){r.skipT=.55+.35*abs(sin(r.ph*7));r.hopV=min(2.4,.55+(v-3.4)*.32);r.hopY=.02}
-    if(air||skip||L>need&&r.hoist>.8){if(!air){r.hopT=0;r.hopTop=0;if(!skip){r.hopV=max(r.hopV||0,.35);say(r,'lift');t.burst([r.X,0,r.Z],26,.7,[(r.dx||0)*.6,0,(r.dz||0)*.6])}}
-      // higher up the kite has shorter lines to the wind's edge and less to pull on; and nobody goes up faster than so
-      r.hopV=min(LIFT.fast,(r.hopV||0)+(L*Math.exp(-up*LIFT.thin)-1)*9.8*dt-(r.hopV||0)*.16*dt);r.hopY=max(up,.001)+r.hopV*dt;r.hopT=(r.hopT||0)+dt;r.hopTop=max(r.hopTop||0,r.hopY);
-      // in the air nothing holds him back: the kite carries him along, towards itself
-      const D=r.D||[0,1,0],k=P*9.8*LIFT.carry*dt;if(up>.06){r.dx=((r.dx||0)+D[0]*k)*(1-.30*dt);r.dz=((r.dz||0)+D[2]*k)*(1-.30*dt);const q=hypot(r.dx,r.dz);if(q>LIFT.far){r.dx*=LIFT.far/q;r.dz*=LIFT.far/q}if(held){const X=r.X+r.dx*dt,Z=r.Z+r.dz*dt;if(t.wet(X,Z)){r.X=X;r.Z=Z}r.speed=hypot(r.dx,r.dz)}}
-      if(r.hopY<=0){const w=-r.hopV,big=r.hopTop>.55;r.hopY=r.hopV=0;if(w>.9){r.sq-=min(1.2,w*.25);if(big)r.hoist=0;t.burst([r.X,0,r.Z],14+w*10|0,min(1.25,.35+w*.14),[(r.dx||0)*.6,0,(r.dz||0)*.6]);say(r,'plop',{sink:w,height:r.hopTop,secs:r.hopT})}}}else r.hopY=r.hopV=0;
-    if(held&&!air&&(r.dx||r.dz)){r.dx*=1-min(1,dt*3);r.dz*=1-min(1,dt*3)}
+  // LIFTED. In the water he weighs next to nothing, so a kite overhead with the bar in pulls him out to the waist, straight up. Let the bar out and he sinks back. Swung through the wind with the bar in, in a lot
+  // of wind, it carries him clear of the water for a moment; without a board under him he just drops in again. hoist: how far he is out, 0 to 1. hopY: how high he hangs over the water (m)
+  const lifted=(r,dt,o,wind)=>{const pow=clamp(r.in.pow??.6),F=r.kd||r.released?0:min(2.6,pullOf(wind,r.size,pow))*trimmed(r)*bite(pow)*mix(.35,1,sst(.2,.55,pow)),T=min(2,F*max(0,cos(r.ka))*(.38+.62*(r.dash||0)+.22*min(1,abs(r.kr)/1.3))),up=r.hopY||0,air=up>0;
+    r.prop=(r.prop??1)+(clamp(F/.8)-(r.prop??1))*min(1,dt*1.6);r.bed=t.at(r.X,r.Z).depth;
+    r.hoist=(r.hoist||0)+(clamp((T-.38)/.3)-(r.hoist||0))*min(1,dt*(T>.38?3.2:4.5));
+    // only with nothing on his feet: the board, across the pull, holds him down
+    if(air||T>1&&r.hoist>.85&&r.lost){r.hopV=(r.hopV||0)+(T*Math.exp(-up*.16)-1)*9.8*dt;r.hopY=up+r.hopV*dt;if(!air)say(r,'lift');
+      if(r.hopY<=0){const v=-r.hopV;r.hopY=r.hopV=0;if(v>1.2){r.sq-=min(1.2,v*.25);r.hoist=0;t.burst([r.X,0,r.Z],20+v*8|0,min(1.1,.35+v*.13),[(r.dx||0)*.5,0,(r.dz||0)*.5]);say(r,'plop',{sink:v})}}}else r.hopY=r.hopV=0;
     const h=r.hoist;o.lean=mix(o.lean,.30,h);o.hp=mix(o.hp,.74,h);o.edge=mix(o.edge,.35,h)};
   // BODY DRAG. On his belly, one arm on the bar. The kite pulls him to its side and down the wind; with the other arm stretched out as a fin he works up it
-  const drag=(r,dt,o,to,E)=>{const h=abs(r.ka),s=sst(.15,.7,h)*sign(r.ka),bar=clamp(r.in.pow??.6),dash=r.dash||0,much=sst(.72,1,bar),v=2.5*clamp(E,0,1.9)**.7*mix(.42,1,sst(.05,.35,bar))*(1+.7*dash),up=clamp((r.in.y||0)+max(0,r.in.lean||0),-1,1),
+  const drag=(r,dt,o,to,E)=>{const h=abs(r.ka),s=sst(.15,.7,h)*sign(r.ka),bar=clamp(r.in.pow??.6),dash=r.dash||0,much=sst(.72,1,bar),v=2.5*clamp(E,0,1.3)**.6*mix(.42,1,sst(.05,.35,bar))*(1+.7*dash),up=clamp((r.in.y||0)+max(0,r.in.lean||0),-1,1),
       // it only works with the kite held still at about 10 or 2 o'clock: higher it does not pull him along, lower or on the move it drags him down the wind
       low=sst(.15,.55,h)*(1-.6*sst(1.12,1.4,h))*(1-.7*sst(.25,.9,abs(r.kr)));r.fin=up>.2?min(1,(r.fin||0)+dt*2.5):max(0,(r.fin||0)-dt*2.5);
     const side=s*v*(1-.18*max(0,up)),down=.55*clamp(E,.2,1.2)+E*dash*(1.3+2.6*bar)+.75*much*sst(.2,.8,h)-(up>0?up*low*1.75*sst(.08,.38,bar)*(1-.35*much):up*.9),a=to+PI/2;
-    const rx=sin(a),rz=-cos(a),vx=rx*side+sin(to)*down,vz=rz*side-cos(to)*down;const g_=r.hopY>.06?0:min(1,dt*(hypot(vx,vz)<hypot(r.dx||0,r.dz||0)?1.1:1.8));r.dx=(r.dx||0)+(vx-(r.dx||0))*g_;r.dz=(r.dz||0)+(vz-(r.dz||0))*g_;
+    const rx=sin(a),rz=-cos(a),vx=rx*side+sin(to)*down,vz=rz*side-cos(to)*down;r.dx=(r.dx||0)+(vx-(r.dx||0))*min(1,dt*1.6);r.dz=(r.dz||0)+(vz-(r.dz||0))*min(1,dt*1.6);
     const X=r.X+r.dx*dt,Z=r.Z+r.dz*dt;if(t.wet(X,Z)){r.X=X;r.Z=Z}r.speed=hypot(r.dx,r.dz);const w=r.swim||0;o.lean=mix(o.lean,-.86,w);o.hp=mix(o.hp,.80,w);o.edge=mix(o.edge,0,w);o.look=sign(r.ka)*.5;o.free=max(o.free,r.fin);// pulled along he lies flat on the water, with the kite overhead he hangs upright in it
-    r.swim=(r.swim||0)+clamp(sst(.55,1.3,r.speed)*(1-.9*(r.hoist||0)*(1-sst(2.4,4.2,r.speed)))*(r.hopY>.35?0:1)-(r.swim||0),-dt*1.8,dt*1.5);if(r.speed>1)r.side=s<0?-1:s>0?1:r.side};
+    r.swim=(r.swim||0)+clamp(sst(.55,1.3,r.speed)*(1-.9*(r.hoist||0)*(1-.85*sst(2.2,3.8,r.speed)))*(r.hopY?0:1)-(r.swim||0),-dt*1.8,dt*1.5);if(r.speed>1)r.side=s<0?-1:s>0?1:r.side};
  // CARVED TURN, and riding turned round. The board's stick held down the wind takes him right through it on to the other side, at speed, while the kite flies over. His feet stay in the straps, so he then rides
   // toeside: his back to the kite, his chest to where he goes, the front hand off the bar. Stick let go, he slides the board round under him and rides on his heels again.
   // r.th: how far his body is turned round, in half turns. r.tb: whether he began the turn like that. r.turnTo: where the board's angle ends
@@ -260,7 +247,7 @@ export function createRules(t){
       lifted(r,dt,o,wind);if(r.bed<STAND){const s=1-r.prop;o.lean=mix(o.lean,.08,s);o.hp=mix(o.hp,.80,s);o.edge=mix(o.edge,0,s)}   // shallow and no pull: he stands up
       if(r.kd)relaunch(r,dt,o,want,wind);
       else if(r.lost)drag(r,dt,o,to,E);
-      else if(side&&r.t>.35&&!r.school?.stay&&!(r.hopY>0)){const q=head(side,0);r.side=side;if(r.clear>0?easy&&sea(side,off_(side))>t.at(r.X,r.Z).sd-6&&sea(-side,off_(-side))<sea(side,off_(side))-4:!t.pfit(r.X+sin(q)*12,r.Z-cos(q)*12)){r.side=-side;r.force=-side;r.up=0;r.hold=r.clear>0?6:2.5}r.mode='off';r.t=0}}
+      else if(side&&r.t>.35&&!r.school?.stay){const q=head(side,0);r.side=side;if(r.clear>0?easy&&sea(side,off_(side))>t.at(r.X,r.Z).sd-6&&sea(-side,off_(-side))<sea(side,off_(side))-4:!t.pfit(r.X+sin(q)*12,r.Z-cos(q)*12)){r.side=-side;r.force=-side;r.up=0;r.hold=r.clear>0?6:2.5}r.mode='off';r.t=0}}
     if(r.mode==='ride'&&r.lb>.85&&r.tenT>7&&!r.sent)o.free=1;return o}   // laid out in a very long carve he trails a hand over the water
 
   // The kite in the water lies on its front edge, nose down. One end of the bar pulled: that tip comes nearer, the wind pushes the kite to that same side, along the water, until it stands on the tip at the edge

@@ -39,7 +39,6 @@ export function fit(kind,g,{month=6,west=false}={}){const d=g.depth,out=-g.sd,e=
   if(kind==='flying')return sst(18,26,d)*(out>100?1:0);                                                                  // blue water, inside the atoll or out
   const side=(month===11||month<3)===!!west;return side?band(d,4,8,30,45)*band(e,-190,-110,25,70)*(1-sst(.85,1,g.open)):0}   // manta: the reef's slope
 
-const mix_=(a,b,t)=>a+(b-a)*t;   // in the shallows a blacktip cruises half its time with its fins out of the water
 const noise=(x,z)=>{const h=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296},i=floor(x),j=floor(z),s=t=>t*t*(3-2*t),a=s(x-i),b=s(z-j);return(h(i,j)*(1-a)+h(i+1,j)*a)*(1-b)+(h(i,j+1)*(1-a)+h(i+1,j+1)*a)*b};
 /** what grows or lies on the ground. high: its top at size 1; sink: how much of it is in the ground; size: least and most; tint: comes in several colours; feet: so many of the shape make one thicket */
 export const CORALS=[{name:'Branch',high:.62,sink:.55,size:[.55,2.2],tint:true,feet:3},{name:'Brain',high:.70,sink:.12,size:[.52,1.4],tint:true},{name:'Finger',high:.20,sink:.05,size:[.55,2.2],tint:true},{name:'Table',high:.52,sink:0,size:[.6,1.9]},{name:'Lobed',high:.60,sink:.08,size:[.55,2.2]},
@@ -74,21 +73,18 @@ export function startle(s,dt,others){let near=null,d0=6.5;for(const o of others)
 export function fishAt(s,i,t,o={}){const F=FISH[s.kind],b=i*2.39996+s.a,q=sqrt(i+.3)*F.wide*(1+.9*s.scare),w=.20,A=2.7,B=2.0,u=t*w+s.a,c=u*.83+s.a*2,vx=A*w*cos(u),vz=-B*w*.83*sin(c),h=atan2(vx,-vz),fx=sin(h),fz=-cos(h),al=cos(b)*q*1.35+.10*sin(t*.7+i*1.7),si=sin(b)*q+.07*sin(t*.9+i*2.3);
   o.X=s.X+s.push[0]+A*sin(u)+fx*al-fz*si;o.Z=s.Z+s.push[1]+B*cos(c)+fz*al+fx*si;o.Y=min(s.y+F.up*min(1,s.depth/2)+.13*sin(i*4.1)*min(2,s.depth)+.05*sin(t*.8+i),-.28);o.h=h+.16*sin(t*.6+i*1.3);return o}
 
-/** Those who live in the shallows and are there every day: young blacktip sharks and stingrays along the beaches and on the flats. Each has its own herd beside the chance meetings, so where they like it one soon sees one.
- *  rate as in KINDS, wait: seconds to the first, rest: between two */
-export const LOCALS=[{only:'shark',rate:9,wait:[3,9],rest:[14,40]},{only:'sting',rate:12,wait:[5,14],rest:[12,36]}];
 /** at(X,Z): as world.at(); height(X,Z): the water just now; middle: X of the middle of the atoll */
-export function createSealife({at,height=()=>0,rnd=Math.random,middle=0,tide=()=>0,local=null}){const REST_=local?.rest||REST;
-  const list=[],past={X:0,Z:0,vx:0,vz:0,on:false};let month=6,wait=local?local.wait[0]+rnd()*(local.wait[1]-local.wait[0]):20+rnd()*30,meet=0,look=0;const span=([a,b])=>a+rnd()*(b-a),env=X=>({month,west:X<middle}),likes=(k,X,Z,g=at(X,Z))=>fit(k,g,env(X));
+export function createSealife({at,height=()=>0,rnd=Math.random,middle=0,tide=()=>0}){
+  const list=[],past={X:0,Z:0,vx:0,vz:0,on:false};let month=6,wait=20+rnd()*30,meet=0,look=0;const span=([a,b])=>a+rnd()*(b-a),env=X=>({month,west:X<middle}),likes=(k,X,Z,g=at(X,Z))=>fit(k,g,env(X));
   /** puts them there. rest: a ray lies on the sand for so many seconds */
   const call=(kind,{X,Z,h=rnd()*TAU,n,rest})=>{const K=KINDS[kind],N=n??Math.round(span(K.many));list.length=0;meet++;for(let i=0;i<N;i++){const a=i?rnd()*TAU:0,r=i?(kind==='dolphin'?1.6+rnd()*5:2.7+rnd()*1.6):0,x=X+sin(a)*r,z=Z-cos(a)*r,g=at(x,z);
     list.push({kind,meet,i,X:x,Z:z,y:0,h:h+(i?(rnd()-.5)*.3:0),pitch:0,roll:0,spin:0,g,size:.86+.28*rnd(),off:[sin(a)*r,-cos(a)*r],beat:rnd()*TAU,flap:1,v:K.v,rush:0,t:0,turn:0,look:rnd(),leap:0,splash:0,tone:rnd(),
       next:kind==='turtle'?7+rnd()*16:rnd()*4,up:0,rest:kind==='sting'?rest??(rnd()<.7?40+rnd()*200:0):0,jumps:kind==='dolphin'?rnd()<.75&&i<3?6+rnd()*22:1e9:kind==='eagle'?i===0&&rnd()<.18?8+rnd()*25:1e9:1e9});
     const q=list[i];q.y=deep(q,g)}return list};
   // the depth it likes to swim at, under the still water
-  const deep=(a,g)=>{const K=KINDS[a.kind],low=g.y+K.clear*a.size;return a.kind==='sting'?low+(a.rest>0?0:.12):a.kind==='turtle'?max(low,-min(g.depth*.55,2.2)):a.kind==='eagle'?max(low,-min(g.depth*.6,2.6)):a.kind==='shark'?max(low,g.depth<3?-mix_(.13,min(g.depth*.5,.9),sst(-.35,.35,sin((a.t||0)*.21+(a.tone||0)*9))):-min(g.depth*.5,1.1)):a.kind==='flying'?-.35:a.kind==='manta'?max(low,-min(g.depth*.35,2.4)):max(low,-1.7)};
+  const deep=(a,g)=>{const K=KINDS[a.kind],low=g.y+K.clear*a.size;return a.kind==='sting'?low+(a.rest>0?0:.12):a.kind==='turtle'?max(low,-min(g.depth*.55,2.2)):a.kind==='eagle'?max(low,-min(g.depth*.6,2.6)):a.kind==='shark'?max(low,-min(g.depth*.5,1.1)):a.kind==='flying'?-.35:a.kind==='manta'?max(low,-min(g.depth*.35,2.4)):max(low,-1.7)};
   // now and then somebody passes: where one is heading, so that there is a chance to see it, but well away
-  const chance=(dt,eye)=>{if((wait-=dt)>0)return;if((look-=dt)>0)return;look=3;const v=hypot(past.vx,past.vz),h=v>1.5?atan2(past.vx,-past.vz):eye.yaw||0,far=clamp(26+v*3.6,28,75);for(let n=0;n<4;n++){const a=h+(rnd()-.5)*(v>1.5?.62:1.7),r=far*(.85+.4*rnd()),X=eye.X+sin(a)*r,Z=eye.Z-cos(a)*r,g=at(X,Z);let sum=0;const w=(local?[local.only]:Object.keys(KINDS)).map(k=>[k,(local?.rate??KINDS[k].rate)*likes(k,X,Z,g)]);for(const q of w)sum+=q[1];
+  const chance=(dt,eye)=>{if((wait-=dt)>0)return;if((look-=dt)>0)return;look=3;const v=hypot(past.vx,past.vz),h=v>1.5?atan2(past.vx,-past.vz):eye.yaw||0,far=clamp(26+v*3.6,28,75);for(let n=0;n<4;n++){const a=h+(rnd()-.5)*(v>1.5?.62:1.7),r=far*(.85+.4*rnd()),X=eye.X+sin(a)*r,Z=eye.Z-cos(a)*r,g=at(X,Z);let sum=0;const w=Object.keys(KINDS).map(k=>[k,KINDS[k].rate*likes(k,X,Z,g)]);for(const q of w)sum+=q[1];
       if(rnd()>=sum*look/60/4*4)continue;let q=rnd()*sum;const kind=w.find(x=>(q-=x[1])<=0)?.[0]||w[0][0];return call(kind,{X,Z,h:a+PI/2*(rnd()<.5?-1:1)+(rnd()-.5)*.9})}};
   const swim=(a,dt,lead,near)=>{const K=KINDS[a.kind],g=a.g=at(a.X,a.Z),sea=height(a.X,a.Z)-tide(),d=near?hypot(a.X-near.X,a.Z-near.Z):1e9;a.t+=dt;a.splash=0;
     // somebody comes: away from him, to the side of his way, and faster
@@ -122,5 +118,5 @@ export function createSealife({at,height=()=>0,rnd=Math.random,middle=0,tide=()=
   const step=(dt,eye,others=[])=>{if(!dt){if(!list.length||!past.on)Object.assign(past,{X:eye.X,Z:eye.Z,on:true});return}if(past.on){const k=min(1,dt*2),x=(eye.X-past.X)/dt,z=(eye.Z-past.Z)/dt;if(hypot(x,z)*dt<12){past.vx+=(x-past.vx)*k;past.vz+=(z-past.vz)*k}else{list.length=0;past.vx=past.vz=0;wait=min(wait,8+rnd()*20)}}Object.assign(past,{X:eye.X,Z:eye.Z,on:true});
     if(!list.length){if(eye.Y<60)chance(dt,eye);return}
     const l=list[0];for(const a of list){let near=null,d0=70;for(const o of others){const d=hypot(o.X-a.X,o.Z-a.Z);if(d<d0){d0=d;near=o}}swim(a,dt,a===l||a.rush>.3?null:l,near)}
-    if(list.every(a=>hypot(a.X-eye.X,a.Z-eye.Z)>AWAY)){list.length=0;wait=span(REST_)}};
-  return{list,call,step,setMonth:m=>{month=m},clear(){list.length=0;wait=span(REST_)},get wait(){return wait}}}
+    if(list.every(a=>hypot(a.X-eye.X,a.Z-eye.Z)>AWAY)){list.length=0;wait=span(REST)}};
+  return{list,call,step,setMonth:m=>{month=m},clear(){list.length=0;wait=span(REST)},get wait(){return wait}}}

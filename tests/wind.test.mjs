@@ -10,5 +10,3 @@ test('the wind is weaker behind an island only',()=>{const at=(X,Z)=>({sd:Math.a
 test('the lagoon fits the wind',()=>{assert.equal(lagoonFor(80*DEG),LAGOONS.E);assert.equal(lagoonFor(-95*DEG),LAGOONS.W);assert.equal(lagoonFor(-22*DEG),LAGOONS.N)});
 test('a bare sandbank takes no wind; a few trees take a little, a thick wood much more',()=>{const behind=(veg,thin)=>shelter((X,Z)=>({sd:X>-200&&X<-30?20:-50,veg:thin&&Math.abs(Z)>5?0:veg}),0,0,270*DEG);
   assert.equal(behind(0),1);assert.equal(behind(.04),1);const few=behind(.3),wood=behind(3);assert.ok(few<.99&&few>.85,`${few}`);assert.ok(wood<.68,`${wood}`);assert.ok(behind(3,true)>wood+.1,'one thin line of trees is not a wood')});
-
-test('the sun goes with the months: south in December, north in June, overhead in April and September',async()=>{const {sunOf}=await import('../wind.js'),d=[...Array(12)].map((_,m)=>sunOf(m).dec*180/Math.PI);assert.ok(d[11]<-22.5&&d[5]>22.5);assert.ok(Math.abs(d[3]-6.2)<5&&Math.abs(d[8]-6.2)<5);for(let m=0;m<12;m++){const n=sunOf(m).noon;assert.ok(n>11.8&&n<12.4,`${n}`)}});

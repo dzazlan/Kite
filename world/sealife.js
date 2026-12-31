@@ -5,9 +5,9 @@
 // Shapes: world/data/sealife.glb, made by tools/blender/build_sealife.py. They have no skeletons: MOVE bends them. x to the left, y up, z to the nose.
 import * as THREE from './lib/three.module.min.js';
 import {GLTFLoader} from './lib/GLTFLoader.js';
-import {COMMON} from './shaders.js';import {CORALS,FISH,LOCALS,corals,schools,startle,fishAt,createSealife} from '../sealife.js';
+import {COMMON} from './shaders.js';import {CORALS,FISH,corals,schools,startle,fishAt,createSealife} from '../sealife.js';
 const {sin,cos,hypot,min,max}=Math;
-const FORM={turtle:['Turtle',0],sting:['Sting',1],eagle:['Eagle',2],manta:['Manta',3],dolphin:['Dolphin',4],shark:['Shark',5],flying:['Flying',6]},MOST=14,SWARM=80,REACH=42,HERD=90;
+const FORM={turtle:['Turtle',0],sting:['Sting',1],eagle:['Eagle',2],manta:['Manta',3],dolphin:['Dolphin',4],shark:['Shark',5],flying:['Flying',6]},MOST=10,SWARM=80,REACH=42,HERD=90;
 
 // uMove: beat, how strongly, which kind, size
 const MOVE=/*glsl*/`uniform vec4 uMove;attribute vec4 color;centroid varying vec4 vC;centroid varying vec3 vAt;
@@ -62,14 +62,14 @@ export async function createSeaDrawing(ctx,land,{burst=()=>{}}={}){
     const see=v(new THREE.Vector3()),dark=v(new THREE.Vector3(0,0,1)),ms=[make(2,true,{uFloor:v(0),uClock,uSee:dark}),make(2,false,{uFloor:v(0),uClock,uSee:see})].map((m,i)=>{const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.visible=false;o.renderOrder=i;deep.add(o);return o});return{name,g,iP,iQ,see,dark,ms}});let swarm=[],clock=0;const one={};
   const shoal=(dt,others)=>{clock=(clock+dt)%3600;uClock.value=clock;if(!low||!swarm.length){for(const f of shoals)for(const m of f.ms)m.visible=false;return}for(const s of swarm)startle(s,dt,others);
     for(const f of shoals){let n=0;for(const s of swarm)if(s.kind===f.name)for(let i=0;i<s.n&&n<SWARM;i++){fishAt(s,i,clock,one);f.iP.setXYZW(n,one.X-o3.X,one.Y+land.tide,one.Z-o3.Z,.85+.3*((i*.618)%1));f.iQ.setXYZW(n++,one.h,i*2.1,7+3*((i*.38)%1)+6*s.scare,s.y)}f.g.instanceCount=n;f.iP.needsUpdate=f.iQ.needsUpdate=n>0;for(const m of f.ms)m.visible=n>0;for(const q of[f.see,f.dark]){q.value.x=land.tide;q.value.y=heads[0].see.value.y}}};
-  const life=createSealife({at:land.at,height:land.height,tide:()=>land.tide,middle:(land.bounds.X0+land.bounds.X1)/2}),locals=LOCALS.map(local=>createSealife({at:land.at,height:land.height,tide:()=>land.tide,local}));
+  const life=createSealife({at:land.at,height:land.height,tide:()=>land.tide,middle:(land.bounds.X0+land.bounds.X1)/2});
   const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:true,generateMipmaps:false,samples:4}),size=new THREE.Vector2();U.tUnder.value=rt.texture;let spot=null,herd=0,low=false,clear=new THREE.Color();
   const plant=()=>{const e=land.view;low=e.Y<34;if(!low||spot&&hypot(e.X-spot.X,e.Z-spot.Z)<6)return;spot={X:e.X,Z:e.Z};const all=corals({at:land.at,X:e.X,Z:e.Z,r:REACH+6,most:land.lite?64:HERD}),was=new Map(swarm.map(s=>[s.id,s])),open=land.at(e.X,e.Z).open;herd=all.length;swarm=schools({at:land.at,X:e.X,Z:e.Z,r:REACH+2,most:land.lite?48:SWARM}).map(s=>was.get(s.id)||s);
     heads.forEach((h,k)=>{let n=0;for(const c of all)if(c.k===k)for(let q=0;q<(h.K.feet||1);q++){h.iP.setXYZW(n,c.X-o3.X,c.y,c.Z-o3.Z,c.s);h.iQ.setXYZW(n++,c.a+q*2.2,h.K.sink,h.K.tint?c.c:-1,0)}h.g.instanceCount=n;h.iP.needsUpdate=h.iQ.needsUpdate=true;for(const m of h.ms)m.visible=n>0;for(const q of[h.see,h.dark]){q.value.x=land.tide;q.value.y=open}})};
   const F=[0,0,0].map(()=>new THREE.Vector3()),pose=(a,m)=>{const ch=cos(a.h),sh=sin(a.h),cp=cos(a.pitch),sp=sin(a.pitch),r=a.roll+a.spin,cr=cos(r),sr=sin(r),[x,y,z]=F;z.set(sh*cp,sp,-ch*cp);const lx=-ch,lz=-sh;/* left, level */const ux=z.y*lz-0,uy=z.z*lx-z.x*lz,uz=-z.y*lx;x.set(lx*cr+ux*sr,uy*sr,lz*cr+uz*sr);y.set(ux*cr-lx*sr,uy*cr,uz*cr-lz*sr);
     m.set(x.x,y.x,z.x,a.X-o3.X,x.y,y.y,z.y,a.y+land.tide,x.z,y.z,z.z,a.Z-o3.Z,0,0,0,1)};
   /** once a picture, after the riders have moved. others: what moves on the water */
-  const step=(dt,others)=>{life.step(dt,land.view,others);for(const l of locals)l.step(dt,land.view,others);plant();shoal(dt,others);const L=[...life.list,...locals.flatMap(l=>l.list)];slots.forEach((s,i)=>{const a=L[i],[shade,body,top]=s.sets;if(!a){shade.visible=body.visible=top.visible=false;return}const sea=land.height(a.X,a.Z),K=FORM[a.kind];
+  const step=(dt,others)=>{life.step(dt,land.view,others);plant();shoal(dt,others);const L=life.list;slots.forEach((s,i)=>{const a=L[i],[shade,body,top]=s.sets;if(!a){shade.visible=body.visible=top.visible=false;return}const sea=land.height(a.X,a.Z),K=FORM[a.kind];
       for(const o of s.sets)if(o.geometry!==geo[a.kind])o.geometry=geo[a.kind];pose(a,body.matrix);for(const o of[body,shade,top]){if(o!==body)o.matrix.copy(body.matrix);o.matrixWorldNeedsUpdate=true}
       s.uMove.value.set(a.beat%6.2831853,a.flap,K[1],a.size);s.uFloor.value=a.g.y;s.see.value.set(sea,a.g.open,0);s.dark.value.x=sea;const near=hypot(a.X-land.view.X,a.Z-land.view.Z)<150;body.visible=near;shade.visible=near&&a.g.depth<12;const y=a.y+land.tide-sea;top.visible=near&&y>(a.kind==='turtle'?-.24:-.55);
       if(!dt)return;if(a.splash)burst([a.X,0,a.Z],Math.round(26*a.splash),.5*a.splash,[sin(a.h)*a.v,0,-cos(a.h)*a.v]);
@@ -78,4 +78,4 @@ export async function createSeaDrawing(ctx,land,{burst=()=>{}}={}){
   const under=(R,cam)=>{const any=low&&herd>0||slots.some(s=>s.sets[1].visible);U.uUnder.value.z=0;if(!any||land.view.Y>90)return;R.getDrawingBufferSize(size);const k=land.lite?.62:.8,w=Math.ceil(size.x*k),h=Math.ceil(size.y*k);if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
     const a=R.getClearAlpha();R.getClearColor(clear);R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(deep,cam);R.setRenderTarget(null);R.setClearColor(clear,a);U.uUnder.value.set(1/size.x,1/size.y,1)};
   land.before.push(under);
-  return{life,locals,step,get herd(){return herd},get swarm(){return swarm}}}
+  return{life,step,get herd(){return herd},get swarm(){return swarm}}}

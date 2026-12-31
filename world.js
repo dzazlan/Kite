@@ -6,7 +6,7 @@ import {createStage} from './world/stage.js';
 import {createBuoys} from './world/buoys.js';
 import {kitesurfers} from './world/kitesurfers.js';
 import {createSeaDrawing} from './world/sealife.js';
-import {swellOf,sunOf} from './wind.js';
+import {swellOf} from './wind.js';
 
 export const START={X:-26230,Y:9,Z:-217620,yaw:-.12,pitch:.02};   // in the lagoon east of Funadhoo
 export const BOUNDS={X0:-77000,X1:-18900,Z0:-255700,Z1:-195750};     // beyond it is open sea
@@ -14,7 +14,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),TAU=Math.PI*2;
 
 export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{},shore=true,failed}={}){
   on('files');const land=await createAtoll(canvas,{shore,failed}),stage=createStage(land),kites=kitesurfers(stage.ctx),buoys=createBuoys(land);
-  land.look(start);land.setBasin(5);land.setSeason(sunOf(new Date().getMonth()));land.setSun(10.5);on('isles');await land.arrive(progress);
+  land.look(start);land.setBasin(5);land.setSun(10.5);on('isles');await land.arrive(progress);
   // water to start in near a place: wide enough on every side, not too shallow. null if there is none within 1.6 km
   const water=(X,Z)=>{const ok=(x,z,sd)=>{const g=land.at(x,z);return g.sd<sd&&g.depth>.5&&stage.calm(g)};
     for(let r=0;r<=1600;r+=40)for(let i=0,n=Math.max(1,Math.round(r/14));i<n;i++){const x=X+Math.sin(i/n*TAU)*r,z=Z-Math.cos(i/n*TAU)*r;if(!ok(x,z,-60))continue;let free=true;for(let k=0;k<8&&free;k++)for(const d of[50,110])if(!ok(x+Math.sin(k*TAU/8)*d,z-Math.cos(k*TAU/8)*d,-14)){free=false;break}if(free)return{X:x,Z:z}}return null};
@@ -39,7 +39,7 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{},
     /** the surf reef: which shape it has ('steep', 'gradual', 'channel'), the tide in metres, and its wave at a place */
     setReef:land.setReef,setTide:land.setTide,surf:land.surf,get tide(){return land.tide},
     /** the month, 0 to 11: mantas change sides with the monsoon */
-    setMonth(m){season=m;land.setSeason(sunOf(m));life?.life.setMonth(m)},get life(){return life},
+    setMonth(m){season=m;life?.life.setMonth(m)},get life(){return life},
     /** after a jump to another place: waits for the islands there */
     arrive:land.arrive,
     /** moves the kitesurfers on; then the camera can be put where they are now, and render draws it */
