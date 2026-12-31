@@ -11,7 +11,7 @@ import {place} from './player/light.js';
 import {createSkim} from './chop.js';
 import {probe,slopePush,createCrest} from './float.js';import {createTrail} from './trail.js';
 import {createJet} from './jetski.js';
-import {createTow} from './tow.js';import {createQuad} from './quad.js';
+import {createTow} from './tow.js';import {createQuad} from './quad.js';import {float,between} from './swim.js';
 import {V3,add,sub,dot,cross,len,unit,lerp3,fz,fy,fd,mul,rel,dirOf} from './vec.js';
 const {sin,cos,min,max,abs,PI,hypot,atan2,sqrt,random,sign,acos,exp}=Math,TAU=PI*2,clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,t)=>{t=clamp((t-a)/(b-a));return t*t*(3-2*t)};
 // X,Z the middle; h the way the beach runs; L,W how far along and across they may go (m)
@@ -141,6 +141,30 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
  const rider=(i,w,X,Z,side)=>({i,m:i,w,X,Z,y:0,vy:0,side,u:side*w.v*.8,off:0,offT:0,leg:80+rnd()*120,mode:'ride',t:0,T:0,air:0,hop:4+rnd()*9,lean:.45,hp:.72,edge:.3,face:side*.3,look:side*1.1,D:null,Dv:V3(),kf:null,steer:0,vx:0,vz:0,free:0,freeT:0,fw:6+rnd()*8,ph:rnd()*9,beat:w.beat*(.85+rnd()*.3),n:0,squat:0,sq:0,roll:0,pitch:0,em:0,tw:0,storm:false,crouch:0,by:0,slow:1,rx:0,ry:0,grab:0});
  const axis=(r,off=r.off)=>wdir+PI/2+off;     // which way the board's right end points
  // how far it is before the water ends
+ // WATER, when he is in it himself. Dragged along he pushes a wave before his chest, throws drops off shoulders and fin, leaves a foam track; with too much bar he skips from top to top. Pulled out, water runs off
+ // him and drips; dropped in, he goes under for a moment and a jet of water jumps up behind him. body: where his parts are, from (X, sea, Z)
+ const soaked=(r,dt,sea)=>{if(!dt)return;const b=r.lie_>.25?r.body:null,v=r.speed||0,hop=r.hopY||0,in_=r.mode==='sit'||r.mode==='wipe',g=r.goes||dirOf(wdir),sd=[-g[2],0,g[0]],vx=r.dx||0,vz=r.dz||0,lie=(r.swim||0)*(b?1:0),pel=b?b.pel:[0,r.y-sea+.62,0];
+  r.skipF=(r.skipF||0)+(sst(.74,.98,r.in?.pow??0)*sst(3,5,v)*lie-(r.skipF||0))*min(1,dt*3);
+  // under for a moment
+  if(r.wasUp>0&&!hop){r.dipV=clamp(r.wasV*.55,.5,3);const n=clamp(r.wasV/6,.25,1);for(let i=0;i<26*n;i++){const a=rnd()*.5;drop([r.X+(rnd()-.5)*.25,.05,r.Z+(rnd()-.5)*.25],[vx*.2+(rnd()-.5)*a*2,(2.6+rnd()*3.2)*n,vz*.2+(rnd()-.5)*a*2],.12+rnd()*.26,.16+rnd()*.10)}ctx.m.sea?.splash?.(r.X,r.Z,.45*n);r.wetT=2.5}
+  r.wasV=hop?max(0,-(r.hopV||0)):r.wasV||0;r.wasUp=hop;r.dipV=(r.dipV||0)+(-(r.dip||0)*26-(r.dipV||0)*5.5)*dt;r.dip=max(0,(r.dip||0)+r.dipV*dt);if(!r.dip&&r.dipV<0)r.dipV=0;
+  if(!in_){r.wetT=max(0,(r.wetT||0)-dt);if(r.wetT<=0)return}
+  const low=pel[1]<.05;if(low)r.wetT=2.8;else r.wetT=max(0,(r.wetT||0)-dt);
+  // coming out: the water he lifts with him falls back round his hips
+  const rise=(pel[1]-(r.pelY??pel[1]))/dt;r.pelY=pel[1];if(in_&&rise>.35&&pel[1]>-.25&&pel[1]<.7){r.lifts=(r.lifts||0)+dt*min(rise,3)*120;while(r.lifts>1){r.lifts--;const a=rnd()*TAU,q=.16+rnd()*.16;(rnd()<.35?drop:bead)([r.X+pel[0]+cos(a)*q,.03+rnd()*max(0,pel[1]),r.Z+pel[2]+sin(a)*q],[vx*.6+cos(a)*(.4+rnd()*.9),.5+rnd()*1.5,vz*.6+sin(a)*(.4+rnd()*.9)],.12+rnd()*.24)}}
+  // and what is left runs off shirt, shorts and feet
+  if(!low&&r.wetT>0){r.drip=(r.drip||0)+dt*r.wetT*(b?44:22);while(r.drip>1){r.drip--;const p=b?[b.pel,b.feet[0],b.feet[1],b.chest,b.hands.L,b.hands.R][rnd()*6|0]:[0,.05+rnd()*.8,0];if(p[1]<.12)continue;bead([r.X+p[0]+(rnd()-.5)*.22,sea+p[1]-.04-rnd()*.1,r.Z+p[2]+(rnd()-.5)*.22],[vx*.9+(rnd()-.5)*.3,-.1-rnd()*.4,vz*.9+(rnd()-.5)*.3])}}
+  // dragged along
+  const push=lie*sst(.8,3.2,v)*(hop?0:1),c=b?b.chest:[0,0,0],wash=r.washK=(r.washK||0)+(push-(r.washK||0))*min(1,dt*6);
+  if(wash>.03&&b){const Y=X=>sea+.03,at=(f,s)=>[r.X+c[0]+g[0]*f+sd[0]*s,Y(),r.Z+c[2]+g[2]*f+sd[2]*s];r.dragN=(r.dragN||0)+dt*wash*(26+v*v*9);while(r.dragN>1){r.dragN--;const s=rnd()<.5?-1:1,k=.5+rnd(),p=at(.02+rnd()*.26,s*(.14+rnd()*.12)),V=[g[0]*v*(.45+rnd()*.45)+sd[0]*s*k*(.35+.30*v),.35+k*(.35+.20*v),g[2]*v*(.45+rnd()*.45)+sd[2]*s*k*(.35+.30*v)];if(rnd()<.42)drop(p,V,.14+rnd()*(.14+.06*v));else bead(p,V)}
+   // his feet beat behind him, and the fin cuts the water
+   if((r.beat_=(r.beat_||0)-dt)<0){r.beat_=.30+rnd()*.12;const f=b.feet[rnd()*2|0];for(let i=0;i<6+v*3;i++)(rnd()<.3?(p,V)=>drop(p,V,.10+rnd()*.16):bead)([r.X+f[0],sea+.03,r.Z+f[2]],[vx*.3+(rnd()-.5)*1.1,.5+rnd()*(.5+.25*v),vz*.3+(rnd()-.5)*1.1])}
+   if((r.fin||0)>.5){const h=b.hands[sign(r.ka)>0?'R':'L'];r.finN=(r.finN||0)+dt*v*14;while(r.finN>1){r.finN--;(rnd()<.35?(p,V)=>drop(p,V,.10+rnd()*.14):bead)([r.X+h[0],sea+.03,r.Z+h[2]],[g[0]*v*.4+(rnd()-.5)*.6,.4+rnd()*(.5+.2*v),g[2]*v*.4+(rnd()-.5)*.6])}}
+   // skipping: his chest slaps on the tops
+   if(r.skipF>.3&&(r.slap_=(r.slap_||0)-dt)<0){r.slap_=.24+rnd()*.16;burst(at(.1,0).map((q,i)=>i===1?0:q),7+9*r.skipF|0,.5+.35*r.skipF,[vx*.8,0,vz*.8]);r.dipV=(r.dipV||0)-.25}
+   ctx.m.sea?.wake?.({X:r.X+b.pel[0],Z:r.Z+b.pel[2],hdg:atan2(g[0],-g[2]),spd:v*.95,wid:.75,push:.55+.25*r.skipF,len:1.6,id:'body'+r.i})}
+  // the wave before his chest: the board's two sheets of water, small
+  if(sheet&&b)sheet.forEach((m,i)=>{const s=i?1:-1,k=wash*(.035+.020*v+.05*r.skipF);if(k<.02)return;const u=m.material.uniforms;m.visible=true;u.uAt.value.set(r.X+c[0]+g[0]*.26-o3.X,sea-.01,r.Z+c[2]+g[2]*.26-o3.Z);u.uF.value.set(g[0],g[2]);u.uO.value.set(sd[0]*s,sd[2]*s);u.uK.value.set(k,0,0,.8+.16*v);u.uGone.value=r.goneB=((r.goneB||0)+v*dt*.5)%310})};
  const run=(X,Z,h,l=240)=>{for(let d=8;d<=l;d+=8)if(!fit(X+sin(h)*d,Z-cos(h)*d))return d-8;return l};
  // a new leg: right or left across the wind, a bit up or down it, where there is room
  const plan=r=>{let b=-1e9,bo=0;for(const e of[-.62,-.38,-.14,.08,.26,.40]){const up=e+(rnd()-.5)*.14,off=r.side>0?up:-up,h=axis(r,off)+(r.side<0?PI:0),l=run(r.X,r.Z,h),X=r.X+sin(h)*l*.6,Z=r.Z-cos(h)*l*.6,w=dirOf(wdir),m=((X-spot.X)*w[0]+(Z-spot.Z)*w[2]);let s=min(l,190)-abs(m)*.42+rnd()*70+up*18;for(const q of riders)if(q!==r){const d=hypot(q.X-X,q.Z-Z);if(d<70)s-=(70-d)*1.3}if(s>b){b=s;bo=off;r.leg=max(18,min(l-14,70+rnd()*170))}}r.offT=bo;r.offN=0};
@@ -204,7 +228,8 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   // how far the board stands on its edge says what it leaves: flat, a wide soft wake; dug in, a thin hard line and more spray
   const dig=r.me?clamp((r.edg??.45)+.5*max(0,r.lb||0)+.3*(r.skid||0)):.5;
   if(r.me){r.carveT=(r.carveT||0)-dt;if(!r.air&&vh>5&&abs(r.od||0)>.85&&r.carveT<0){r.carveT=.22;burst([r.X-rt[0]*sign(r.u)*.5,0,r.Z-rt[2]*sign(r.u)*.5],5+(dig*9|0),.35+.3*dig,[r.vx*.6,0,r.vz*.6])}
-   if(ctx.m.sea?.height){trail??=createTrail(ctx);trail.update(dt,{X:r.X-rt[0]*sign(r.u)*.7,Z:r.Z-rt[2]*sign(r.u)*.7,on:!r.air&&vh>2.4&&r.mode!=='wipe'&&r.mode!=='sit'&&r.mode!=='walk'&&!r.lost,strong:clamp((vh-2.4)/6),dig},ctx.m.sea.height)}}
+   if(ctx.m.sea?.height){trail??=createTrail(ctx);const drags=r.lost&&r.mode==='sit'&&(r.swim||0)>.4&&!r.hopY&&r.speed>1.1,b=drags&&r.body?.pel;trail.update(dt,b?{X:r.X+b[0],Z:r.Z+b[2],on:true,strong:clamp((r.speed-.8)/3.4)*.85,dig:.05}:{X:r.X-rt[0]*sign(r.u)*.7,Z:r.Z-rt[2]*sign(r.u)*.7,on:!r.air&&vh>2.4&&r.mode!=='wipe'&&r.mode!=='sit'&&r.mode!=='walk'&&!r.lost,strong:clamp((vh-2.4)/6),dig},ctx.m.sea.height)}}
+  if(r.me)soaked(r,dt,sea);
   if(!r.air&&vh>.8)ctx.m.sea?.wake?.({X:r.X-rt[0]*sign(r.u)*.5,Z:r.Z-rt[2]*sign(r.u)*.5,hdg:vel,spd:vh*.9,wid:r.me?1.05-.55*dig:.8,push:r.me?.3+.65*dig:.8,id:'kite'+r.i+'_'+r.n%2+(r.hops||0)%2});if(r.mode==='air'&&!r.was)r.hops=(r.hops||0)+1;r.was=r.mode==='air'};
 
  // ---------- the body: from the numbers above to nineteen bones
@@ -223,7 +248,8 @@ const STANCE={
  const bend=(a,b,l1,l2,pole)=>{const d=sub(b,a),l=min(len(d),(l1+l2)*.9985),u=unit(d),p=unit(add(pole,u,-dot(pole,u))),x=(l*l+l1*l1-l2*l2)/(2*l),h=sqrt(max(0,l1*l1-x*x));return add(add(a,u,x),p,h)};
  const about=(v,a,t)=>{const c=cos(t),s=sin(t),d=dot(a,v)*(1-c),x=cross(a,v);return[v[0]*c+x[0]*s+a[0]*d,v[1]*c+x[1]*s+a[1]*d,v[2]*c+x[2]*s+a[2]*d]};
  let BO=null,BH=null;const bind=j=>{const o={};for(const s of'LR'){o['a'+s]=unit(sub(j['fa'+s],lerp3(j['ua'+s],j['ha'+s],.5)));o['ua'+s]=fd(sub(j['fa'+s],j['ua'+s]),o['a'+s]);o['fa'+s]=fd(sub(j['ha'+s],j['fa'+s]),o['a'+s]);o['th'+s]=fd(sub(j['sh'+s],j['th'+s]),[0,0,1]);o['sh'+s]=fd(sub(j['fo'+s],j['sh'+s]),[0,0,1]);const d=unit(sub(j['kn'+s],j['ha'+s])),ax=unit(j['ax'+s]);o['ha'+s]=fd(ax,d);o.l=[len(sub(j['fa'+s],j['ua'+s])),len(sub(j['ha'+s],j['fa'+s])),len(sub(j['sh'+s],j['th'+s])),len(sub(j['fo'+s],j['sh'+s]))]}return o};
- const pose=(r,U)=>{const own=r.me&&hero,j=own?hero.joints:J.joints,BD=own?BH??=bind(j):BO??=bind(j);const S=r.w.size,set=(k,R,from,to)=>{if(turned){R=R.map(rot);to=add(pivot,rot(sub(to,pivot)))}const p=mul(R,from);for(let i=0;i<3;i++)U[k*3+i].set(R[0][i]*S,R[1][i]*S,R[2][i]*S,(to[i]-p[i])*S)};   // all in metres of the figure, round the board's middle
+ const pose=(r,U)=>{if(r.me&&hero){const w=r.lie_=clamp((r.lie_||0)+((r.lost&&(r.mode==='sit'||r.mode==='wipe'))?2.2:-1.3)*(tick||0));if(w>0){const e=sst(0,1,w);if(e>.999)return swimming(r,U,null,1);const o=stands(r,U);return swimming(r,U,o,e)}r.fetch=0}return stands(r,U)};
+ const stands=(r,U)=>{const own=r.me&&hero,j=own?hero.joints:J.joints,BD=own?BH??=bind(j):BO??=bind(j);const S=r.w.size,set=(k,R,from,to)=>{if(turned){R=R.map(rot);to=add(pivot,rot(sub(to,pivot)))}const p=mul(R,from);for(let i=0;i<3;i++)U[k*3+i].set(R[0][i]*S,R[1][i]*S,R[2][i]*S,(to[i]-p[i])*S)};   // all in metres of the figure, round the board's middle
   const turned=abs(r.rx)+abs(r.ry)>.002;let pivot=null,La=null;const rot=v=>about(about(v,La,r.rx),[0,1,0],r.ry),tor=v=>about(about(v,[0,1,0],-r.ry),La,-r.rx);
   const wk=own&&r.mode==='walk';const UP=[0,1,0],Kh=unit([r.D[0],0,r.D[2]]),th=r.th||0,cut=r.turnTo!=null,bx=axis(r)+PI*(cut?r.tb*-r.cs:th),Rt=dirOf(axis(r)),R_=dirOf(bx),L_=R_.map(v=>-v),Fb=dirOf(bx-PI/2),skim=own&&r.skim,tuck=own&&r.air?.20*sst(0,1,r.grab):0,hv0=(skim?skim.y:0)+tuck,on=(v)=>skim?skim.gx*v[0]+skim.gz*v[2]:0,ride=own&&!r.air?(r.go||0)*clamp(abs(r.u)/7):0,T=r.ph,bob=ride*(.020*sin(T*4.3)+.009*sin(T*7.7+1.3)),eg=r.edge*(1+.38*ride)*(cut?r.tb?-1:1:cos(PI*th))+ride*(.030*sin(T*4.3-.9)+.015*sin(T*6.1))+Math.atan(on(Fb));   // turned round, his toes are where his heels were
   const hv=hv0-bob*.30;   // the board rises a little as his knees give
@@ -281,6 +307,18 @@ const STANCE={
   // a board that is lost lies where it lies
   if(r.lost){const b=r.lost,h=ctx.m.sea?.height?.(b.X,b.Z)||0,c=cos(b.a),s=sin(b.a),f=b.flip+.05*sin(r.ph*1.7),cf=cos(f),sf=sin(f),R=[[c,0,s],[s*sf,cf,-c*sf],[-s*cf,sf,c*cf]],t=[b.X-r.X,h+b.y+.02+.02*sin(r.ph*2.1)-r.y,b.Z-r.Z];for(let i=0;i<3;i++)U[54+i].set(R[0][i],R[1][i],R[2][i],t[i])}
   const MD=own?unit(sub(bar,bar0)):D,mx=unit(add(xb,MD,-dot(xb,MD))),MF=[mx,MD,cross(mx,MD)];if(!turned)return{bar:bar.map(v=>v*S),BB,hook:bar0.map(v=>v*S),MF};return{bar:add(pivot,rot(sub(bar,pivot))).map(v=>v*S),BB:BB.map(rot),hook:add(pivot,rot(sub(bar0,pivot))).map(v=>v*S),MF:MF.map(rot)}};
+ // in the water without the board, and on the way to and from there: swim.js. old: what the standing pose gave, e: how far he is out of it
+ const frameAt=(U,k)=>[[U[k*3].x,U[k*3+1].x,U[k*3+2].x],[U[k*3].y,U[k*3+1].y,U[k*3+2].y],[U[k*3].z,U[k*3+1].z,U[k*3+2].z]],placeAt=(U,k)=>[U[k*3].w,U[k*3+1].w,U[k*3+2].w];
+ const swimming=(r,U,old,e)=>{const j=hero.joints,BD=BH??=bind(j),sea=ctx.m.sea?.height?.(r.X,r.Z)||0,v=r.speed||0,g=r.goes??=dirOf(wdir),b=r.lost;if(v>.35){const t=unit([r.dx||0,0,r.dz||0]),q=min(1,(tick||0)*4);r.goes=unit(lerp3(g,t,q));if(!Number.isFinite(r.goes[0]))r.goes=t}
+  const P=float(j,BD,{D:r.D,go:r.goes,wind:dirOf(wdir),v,lie:r.swim||0,fin:r.fin||0,side:sign(r.ka)||r.side||1,hoist:r.hoist||0,hop:r.hopY||0,skip:r.skipF||0,prop:r.prop??1,bed:r.bed??9,dip:r.dip||0,slide:r.slide=mix(r.slide??.5,clamp(r.in.pow),.3),steer:r.steer,T:r.ph,rx:r.rx,ry:r.ry,limp:r.limp=mix(r.limp||0,r.mode==='wipe'?1:0,.12),board:b?[b.X-r.X,b.y,b.Z-r.Z]:null,reach:b?sst(3.4,1.5,hypot(b.X-r.X,b.Z-r.Z)):0,look:0});
+  const up=sea-r.y,at=p=>[p[0],p[1]+up,p[2]],bones=[...P.bones];bones.find(o=>o[0]===17)[3]=P.bar;
+  for(const[k,R0,from,to]of bones){let R=R0,p=sub(at(to),mul(R,from));if(old){const F=frameAt(U,k);R=between(F,R0,e);p=sub(lerp3(add(placeAt(U,k),mul(F,from)),at(to),e),mul(R,from))}for(let i=0;i<3;i++)U[k*3+i].set(R[0][i],R[1][i],R[2][i],p[i])}
+  // the board: where it floats, and when he has it again it comes to his feet
+  const lay=(R,t)=>{for(let i=0;i<3;i++)U[54+i].set(R[0][i],R[1][i],R[2][i],t[i])};
+  if(b){const h=ctx.m.sea?.height?.(b.X,b.Z)||0,c=cos(b.a),s=sin(b.a),f=b.flip+.05*sin(r.ph*1.7),cf=cos(f),sf=sin(f);r.had={R:[[c,0,s],[s*sf,cf,-c*sf],[-s*cf,sf,c*cf]],X:b.X,Y:h+b.y+.02+.02*sin(r.ph*2.1),Z:b.Z};lay(r.had.R,[b.X-r.X,r.had.Y-r.y,b.Z-r.Z])}
+  else if(old&&r.had){const F=frameAt(U,18),w=e;lay(between(F,r.had.R,w),lerp3(placeAt(U,18),[r.had.X-r.X,r.had.Y-r.y,r.had.Z-r.Z],w))}
+  const o={bar:at(P.bar),BB:P.BB,hook:at(P.hook),MF:P.MF};r.body={pel:P.pel,chest:P.chest,feet:P.feet,hands:P.hands,axis:P.axis,sea};if(!old)return o;
+  return{bar:lerp3(old.bar,o.bar,e),BB:between(old.BB,o.BB,e),hook:lerp3(old.hook,o.hook,e),MF:between(old.MF,o.MF,e)}};
  const stand=(m,F,o)=>{m.matrix.set(F[0][0],F[1][0],F[2][0],o[0],F[0][1],F[1][1],F[2][1],o[1],F[0][2],F[1][2],F[2][2],o[2],0,0,0,1);m.matrixWorldNeedsUpdate=true};
  const seg=(a,b,c,tint=0)=>{const L=lines,i=L.n;if((i+1)*4>L.A.array.length||!Number.isFinite(a[0]+a[1]+a[2]+b[0]+b[1]+b[2]))return;L.n++;L.A.array.set([a[0],a[1],a[2],c],i*4);L.B.array.set([b[0],b[1],b[2],tint],i*4)};
  const draw=(r,K)=>{const x=r.X-o3.X,z=r.Z-o3.Z,{bar,BB,hook,MF}=pose(r,K.uB),m=K.m.matrix,mine=r.me&&hero,at=v=>[x+v[0],r.y+v[1],z+v[2]],w=dirOf(wdir),sea=ctx.m.sea?.height?.(r.X,r.Z)||0;m.makeTranslation(x,r.y,z);K.sea=sea;K.m.matrixWorldNeedsUpdate=true;

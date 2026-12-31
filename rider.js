@@ -59,7 +59,7 @@ export function createRules(t){
   const floatBoard=(r,dt,to,wind)=>{const b=r.lost;b.t+=dt;b.vy-=9.8*dt;b.y+=b.vy*dt;const down=b.y<=0;if(down){b.y=0;if(b.vy<-1.2&&hypot(b.vx,b.vz)>2.5){b.vy*=-.42;t.burst([b.X,0,b.Z],10,.4,[b.vx*.3,0,b.vz*.3])}else b.vy=0}
     const f=Math.exp(-dt*(down?.95:.12)),d=wind*.018;b.vx=b.vx*f+sin(to)*d*(1-f);b.vz=b.vz*f-cos(to)*d*(1-f);b.w*=f;b.a+=b.w*dt;b.flip+=((down?0:.5*sin(b.t*9))-b.flip)*min(1,dt*6);
     const X=b.X+(b.vx)*dt,Z=b.Z+(b.vz)*dt;if(t.wet(X,Z)){b.X=X;b.Z=Z}else b.vx=b.vz=0;
-    const gap=hypot(b.X-r.X,b.Z-r.Z);b.gap=gap;if(b.t>1.6&&gap<1.7&&r.mode==='sit'){r.lost=null;r.t=0;say(r,'board')}
+    const gap=hypot(b.X-r.X,b.Z-r.Z);b.gap=gap;if(b.t>1.6&&gap<1.7&&r.mode==='sit'){r.lost=null;r.t=-.55;say(r,'board')}
     else if(r.easy&&b.t>75||gap>160||gap>12&&r.boat){r.boat=false;b.X=r.X+sin(to)*1.2;b.Z=r.Z-cos(to)*1.2;b.vx=b.vz=0;say(r,'boardback')}};
   /** the depower trim over the bar (in.trim, 0 let out to 1 pulled down): shorter front lines, so at every place of the bar the kite lies flatter in the wind */
   const trimmed=r=>1-.5*clamp(r.in.trim||0);
@@ -81,7 +81,7 @@ export function createRules(t){
     const side=s*v*(1-.18*max(0,up)),down=.55*clamp(E,.2,1.2)+E*dash*(1.3+2.6*bar)+.75*much*sst(.2,.8,h)-(up>0?up*low*1.75*sst(.08,.38,bar)*(1-.35*much):up*.9),a=to+PI/2;
     const rx=sin(a),rz=-cos(a),vx=rx*side+sin(to)*down,vz=rz*side-cos(to)*down;r.dx=(r.dx||0)+(vx-(r.dx||0))*min(1,dt*1.6);r.dz=(r.dz||0)+(vz-(r.dz||0))*min(1,dt*1.6);
     const X=r.X+r.dx*dt,Z=r.Z+r.dz*dt;if(t.wet(X,Z)){r.X=X;r.Z=Z}r.speed=hypot(r.dx,r.dz);const w=r.swim||0;o.lean=mix(o.lean,-.86,w);o.hp=mix(o.hp,.80,w);o.edge=mix(o.edge,0,w);o.look=sign(r.ka)*.5;o.free=max(o.free,r.fin);// pulled along he lies flat on the water, with the kite overhead he hangs upright in it
-    r.swim=(r.swim||0)+clamp(sst(.55,1.3,r.speed)*(1-.9*(r.hoist||0))*(r.hopY?0:1)-(r.swim||0),-dt*1.8,dt*1.5);if(r.speed>1)r.side=s<0?-1:s>0?1:r.side};
+    r.swim=(r.swim||0)+clamp(sst(.55,1.3,r.speed)*(1-.9*(r.hoist||0)*(1-.85*sst(2.2,3.8,r.speed)))*(r.hopY?0:1)-(r.swim||0),-dt*1.8,dt*1.5);if(r.speed>1)r.side=s<0?-1:s>0?1:r.side};
  // CARVED TURN, and riding turned round. The board's stick held down the wind takes him right through it on to the other side, at speed, while the kite flies over. His feet stay in the straps, so he then rides
   // toeside: his back to the kite, his chest to where he goes, the front hand off the bar. Stick let go, he slides the board round under him and rides on his heels again.
   // r.th: how far his body is turned round, in half turns. r.tb: whether he began the turn like that. r.turnTo: where the board's angle ends
