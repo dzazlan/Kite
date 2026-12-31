@@ -12,7 +12,7 @@ export function createSki(sea,{X,Z,h=0,bounds}={}){
   const tick=dt=>{const I=s.in,ease=(k,to,q)=>s[k]+=(to-s[k])*(1-exp(-dt*q));s.time+=dt;ease('gas',clamp(I.gas,0,1),I.gas>s.gas?5:7);ease('steer',clamp(I.steer,-1,1),7);
     const fly=s.air>0,v=abs(s.u),here=ground(s.X,s.Z);const out=here.depth>s.depth;s.depth=here.depth;
     // the jet pushes only in the water. The hull has to climb over its own wave first, then it planes with less drag; in very shallow water sand and weed hold it back
-    let a=fly?0:s.gas*PUSH*(.52+.48*sst(1,9,s.u))*(1-sst(TOP-5,TOP+1.5,s.u))-s.u*(.062+.0080*v)-sign(s.u)*min(v,1)*.52;
+    let a=fly?0:s.gas*PUSH*(.52+.48*sst(1,9,s.u))*(1-sst(TOP-5,TOP+1.5,s.u))-s.u*(.062+.0080*v)-sign(s.u)*min(v,1)*.52-(fly?0:(1-s.gas)*s.u*.082*sst(1.5,6,v));   // without gas the hull falls off the plane and digs in: from 48 km/h it stops in 40 to 50 m (SAE 2005-01-1176)
     // a swell's face: it climbs slower and runs down faster
     if(!fly)a+=slopePush(water.along||0,.8);if(!fly){a-=s.u*(out?.5:2.2)*(1-sst(.15,DEEP,here.depth));if(I.brake>0)a-=I.brake*(s.u>.4?5.5+.10*v:2.6*(1-clamp(-s.u/2.9,0,1)))}
     s.u+=a*dt;

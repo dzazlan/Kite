@@ -1,6 +1,6 @@
 // Funadhoo: its houses, walls, lamps, quay and moored boats. Placed by tools/make_town.py (data/town.json), built here once when the page starts.
 import * as THREE from './lib/three.module.min.js';
-import {TOWN,TOWNSHADE,MOORED} from './shaders.js';
+import {TOWN,TOWNSHADE,MOORED,SOCK} from './shaders.js';
 const {sin,cos,PI,max,min,hypot,atan2,floor,sqrt,abs}=Math;
 // what a face is made of, for the shader
 const PLAIN=0,WALL=1,TIN=2,CONCRETE=3,GLASS=4,PAVE=5;
@@ -57,7 +57,7 @@ function airport(H,K,T,A,ox,oz,world){const[ax,az]=A.ax,M=[A.mid[0]-ox,A.mid[1]-
   const FG=[.16,.27,.21];for(const l of A.fence)for(let i=0;i+1<l.length;i++){const a=[l[i][0]-ox,l[i][1]-oz],b=[l[i+1][0]-ox,l[i+1][1]-oz],L=hypot(b[0]-a[0],b[1]-a[1]),n=max(1,Math.round(L/6)),at=t=>{const x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;return[x,gy(x,z),z]};for(let k=0;k<n;k++){const p=at(k/n),q=at((k+1)/n);K.strut([p[0],p[1]-.2,p[2]],[p[0],p[1]+2.2,p[2]],.09,FG);for(const h of[.25,1.2,2.15])K.strut([p[0],p[1]+h,p[2]],[q[0],q[1]+h,q[2]],.045,FG)}}
   // cars
   const CC=[[.60,.60,.60],[.05,.05,.06],[.35,.04,.03],[.05,.12,.28],[.45,.45,.46],[.62,.62,.60]];let s=5;for(const[al,ac,t]of[[-286,200],[-280.6,200],[-277.9,200],[-269.8,200],[-264.4,200],[-261.7,200],[-283.3,216],[-267,216],[-256.2,216],[-250.8,216],[-190,199,1],[-120,217,1],[-206,140,1],[-128,144]]){const c=W(al,ac),y=gy(...c)+.05,a=an+(t?0:PI/2),col=CC[s++*5%6],C=cos(a),Q=sin(a);K.box(c[0],c[1],a,4.2,1.75,y+.28,y+.95,col);K.box(c[0]-C*.2,c[1]-Q*.2,a,2.3,1.6,y+.95,y+1.5,GL,PLAIN,PLAIN,col);for(const i of[-1.3,1.3])K.box(c[0]+C*i,c[1]+Q*i,a,.65,1.8,y,y+.6,[.02,.02,.02])}
-  {const c=W(-28,196),y=gy(...c);T.pole(c[0],c[1],y-.2,y+1.1,3.6,[.60,.60,.58],CONCRETE,16);for(let i=0;i<6;i++)T.pole(c[0],c[1],y+1.1+i*2,y+3.1+i*2,.22,i%2?[.62,.62,.60]:[.46,.05,.03],PLAIN,8);T.strut([c[0],y+12.6,c[1]],[c[0]+2.8,y+12.1,c[1]+1.2],.7,[.60,.22,.03])}
+  {const c=W(-28,196),y=gy(...c);T.pole(c[0],c[1],y-.2,y+1.1,3.6,[.60,.60,.58],CONCRETE,16);for(let i=0;i<6;i++)T.pole(c[0],c[1],y+1.1+i*2,y+3.1+i*2,.22,i%2?[.62,.62,.60]:[.46,.05,.03],PLAIN,8);T.top=[c[0],y+12.8,c[1]]}
   // the turboprop: 27 m long and wide, wing on top, tail in a T
   const pc=W(-134,131),py=gy(...pc)+1.55,ha=an+2.5,fx=cos(ha),fz=sin(ha),P=(f,u,r)=>[pc[0]+fx*f-fz*r,py+u,pc[1]+fz*f+fx*r],BL=[.03,.16,.36];
   const tube=(O,S,col)=>{for(let i=0;i+1<S.length;i++)for(let k=0;k<12;k++){const g=(q,j)=>{const a=j/12*PI*2;return P(O[0]+q[0],O[1]+q[2]+cos(a)*q[1],O[2]+sin(a)*q[1])};H.face(g(S[i],k),g(S[i],k+1),g(S[i+1],k+1),g(S[i+1],k),typeof col==='function'?col(i,k):col,PLAIN)}};
@@ -110,6 +110,9 @@ export function createTown({R,U,scene,world,data,tex,origin}){
   {const p=data.pitch.map(loc),m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];for(const[a,b,o]of[[p[0],p[1],p[2]],[p[3],p[2],p[1]]]){const c=m(a,b),t=[b[0]-a[0],b[1]-a[1]],l=hypot(...t),u=[t[0]/l,t[1]/l],v=[o[0]-b[0],o[1]-b[1]],e=hypot(...v),x=c[0]+v[0]/e*4,z=c[1]+v[1]/e*4;for(const s of[-3.66,3.66])K.pole(x+u[0]*s,z+u[1]*s,G,G+2.44,.06,[.8,.8,.8],PLAIN,5);K.box(x,z,atan2(u[1],u[0]),7.4,.12,G+2.38,G+2.5,[.8,.8,.8])}}
   const rows=[];const put=(b,near,sh)=>{if(!b.p.length)return;const g=b.geometry(),free=function(){this.array=null},m=new THREE.Mesh(g,big);for(const a in g.attributes)g.attributes[a].onUpload(free);g.index.onUpload(free);m.renderOrder=.8;scene.add(m);let s=null;if(sh){s=new THREE.Mesh(g,shade);s.renderOrder=1.25;s.frustumCulled=false;scene.add(s)}rows.push({m,s,near,c:g.boundingSphere.center,r:g.boundingSphere.radius})};
   for(const q of parts.values()){put(q.B,0,true);put(q.S,700,true)}put(H,0,false);put(T,0,true);put(K,900,false);
+  // ---------- the windsock: 3.6 m of cloth in five bands, .9 m wide at its mouth. The shader turns it with the wind
+  if(T.top){const s=new Build(),n=12,m=15,OR=[.62,.20,.03],WH=[.64,.64,.62],P=(i,k)=>{const t=i/m,r=.45*(1-.55*t),a=k/n*PI*2;return[t,cos(a)*r,sin(a)*r]};for(let i=0;i<m;i++)for(let k=0;k<n;k++)s.face(P(i,k),P(i,k+1),P(i+1,k+1),P(i+1,k),floor(i/3)%2?WH:OR,PLAIN);
+    const w=new THREE.Mesh(s.geometry(),new THREE.ShaderMaterial({uniforms:{...U,uTop:{value:new THREE.Vector3(...T.top)}},vertexShader:SOCK.vert,fragmentShader:TOWN.frag,side:THREE.DoubleSide}));w.frustumCulled=false;w.renderOrder=.8;scene.add(w);rows.push({m:w,s:null,near:1500,c:new THREE.Vector3(...T.top),r:4})}
   // ---------- the boats
   const mm=new THREE.ShaderMaterial({uniforms:U,vertexShader:MOORED.vert,fragmentShader:TOWN.frag,side:THREE.DoubleSide,defines:{}}),fleet=[];for(let k=0;k<4;k++){const L=data.boats.filter(b=>b[3]===k);if(!L.length)continue;const s=boat(k),g=new THREE.InstancedBufferGeometry();g.index=s.index;for(const a in s.attributes)g.setAttribute(a,s.attributes[a]);g.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap(b=>[b[0]-ox,b[1]-oz,b[2],b[4]])),4));g.setAttribute('iT',new THREE.InstancedBufferAttribute(new Float32Array(L.map(b=>b[5]/100)),1));g.instanceCount=L.length;const m=new THREE.Mesh(g,mm);m.frustumCulled=false;m.renderOrder=1.5;scene.add(m);fleet.push(m)}
   const mid=loc(E[1]);let tris=0;for(const o of rows)tris+=o.m.geometry.index.count/3;

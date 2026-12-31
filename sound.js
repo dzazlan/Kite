@@ -15,7 +15,7 @@
  *   volume  how loud it is at full drive
  *   drive   what brings it up. Each value times its input, all added, 0 to 1.2:
  *             always; speed (1 is SPEED.full); wind (1 is SCALE.wind); power (the bar, 1 pulled in); load (the kite's real pull); edge (the rail dug in deeper than BOARD.rest);
- *             turn (the board turns or slides); cross (how fast the kite crosses the wind); lift (a kite that is pulled out of the water)
+ *             surf, shore (how near the breaking reef or a beach is, seaside() below); turn (the board turns or slides); cross (how fast the kite crosses the wind); lift (a kite that is pulled out of the water)
  *   over    only what is above this counts
  *   low, high  the lowest and the highest notes let through (Hz): [at no drive, at full drive]
  *   breath  slow waves in its loudness: depth 0 to 1, rate in waves a second [at no drive, at full drive]
@@ -32,6 +32,10 @@ export const LAYERS={
   water_drops:{noise:'stream',volume:.34,drive:{always:.04,speed:.50,edge:.34,turn:.30}, low:[420,600], high:[1500,5200],breath:{depth:.40,rate:[.7,2.3]}, air:0,where:'board',ease:.22},
   water_chop: {noise:'gurgle',volume:.46,drive:{always:.20,speed:.42,edge:.36},          low:[110,150], high:[480,1500], breath:{depth:.70,rate:[.55,2.7]},air:0,where:'board',ease:.25},
   canopy:     {noise:'deep',  volume:.36,drive:{power:.10,load:.30,cross:.80,wind:.06,lift:.75},low:[90,130],high:[380,1300],breath:{depth:.80,rate:[5.5,9.5]},air:1.2,where:'kite',ease:.22},
+  // the sea itself, wherever he is: the ocean breaking on the reef, a deep roll in the pace of the swell, and the small waves that run up the beach
+  reef:       {noise:'deep',  volume:.95,drive:{surf:1},                                 low:[45,55],   high:[260,1150],  breath:{depth:.45,rate:[.09,.10]},air:1,where:'around',ease:.9},
+  reef_wash:  {noise:'rush',  volume:.55,drive:{surf:1},over:.30,                         low:[240,300], high:[900,3000],  breath:{depth:.60,rate:[.09,.10]},air:1,where:'around',ease:.9},
+  beach:      {noise:'rush',  volume:.30,drive:{shore:1},                                low:[420,520], high:[1500,3400], breath:{depth:.85,rate:[.20,.27]},air:.6,where:'around',ease:.8},
   lines:      {noise:'rush',  volume:.075,drive:{load:.95,power:.10},over:.55,           low:[2100,2500],high:[3400,4600],breath:{depth:.45,rate:[.4,.8]},air:1.3,where:'kite',ease:.70},
 };
 /**
@@ -68,6 +72,9 @@ export function waters(rnd=Math.random,secs=SECS,rate=RATE){const n=Math.floor(r
   const two=f=>[even(f()),even(f())];   // left and right are different: the water is all round him
   return{stream:two(()=>bubbles(260,700,3800,600)),gurgle:two(()=>bubbles(34,170,640,220)),rush:two(()=>noise(1)),deep:two(()=>noise(2))}}
 
+/** How loud the sea is at a place, 0 to 1. g: as world.at() gives it (e: metres in from the reef's edge, sd: under 0 metres off the land, open: 1 on the ocean side); swell: its height in m; wind in m/s; high: metres over the sea of whoever listens */
+export function seaside(g,{swell=1.2,wind=8,high=0}={}){const e=abs((g.e??1e4)-15),near=exp(-Math.hypot(e,high)/260);return{surf:clamp(near*clamp(swell/1.8)*mix(.25,1,clamp((g.open??0)*1.6))),shore:exp(-Math.hypot(max(0,-g.sd-2),max(0,g.sd)*.8,high)/16)*clamp(.35+wind/16)}}
+
 export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globalThis.webkitAudioContext;return C&&new C()}){
   let A=null,out,bed,motor,props=null,vol=.8,B={},M={},last=-1,was={},stir=0,rest=0,back=0,calm=null,cross=0,quiet=0,clock=0;
   /** the player's own volume, 0 to 1; .8 is as the desk is set. An ear hears steps evenly when they are not even */
@@ -103,7 +110,7 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
      *            load: the kite's pull, 1 is well powered; side -1 or 1: the foot in front; down (the kite is in the water), paused, jet: yes or no; lift 0 to 1: how far its relaunch is;
      *            windSide, kiteSide -1 to 1: where they are, seen from the camera
      */
-    updateAudio(delta,speed=0,power=.6,kiteAngle=0,{wind=0,height=0,edge=BOARD.rest,turn=0,slide=0,load=0,side=0,down=false,paused=false,jet=false,lift=0,windSide=0,kiteSide=0}={}){if(!A)return;const dt=clamp(delta,0,.1);clock+=dt||.001;
+    updateAudio(delta,speed=0,power=.6,kiteAngle=0,{wind=0,height=0,edge=BOARD.rest,turn=0,slide=0,load=0,side=0,down=false,paused=false,jet=false,lift=0,windSide=0,kiteSide=0,surf=0,shore=0}={}){if(!A)return;const dt=clamp(delta,0,.1);clock+=dt||.001;
       const air=height>JUMP.from,pace=pow(clamp((speed-SPEED.from)/(SPEED.full-SPEED.from),0,1.25),SPEED.bend),v=was.angle===undefined||down||jet||dt<.001?0:min(3,abs(kiteAngle-was.angle)/dt);cross+=(v-cross)*(1-exp(-dt*7));was.angle=kiteAngle;stir=max(0,stir-dt*1.3);rest-=dt;
       // the board: how deep the rail is, how fast it turns, and how far its angle is from what it was a moment ago
       const round=max(clamp(abs(turn)/SCALE.turn),clamp(slide)),deep=edge-BOARD.rest;if(calm===null||air||paused)calm=edge;const swing=max(abs(edge-calm),round*.6);calm+=(edge-calm)*(1-exp(-dt*3));
@@ -111,7 +118,7 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
         const w=BOARD.whoosh;if(!air&&speed>2.5&&swing>w.from&&rest<0){rest=w.pause;const k=w.volume*BOARD.effect*clamp(swing*1.3,.35,1)*clamp(.35+pace);wash('rush',650,2900,k,w.up,w.down,{type:'bandpass',q:.45,side:side*.2});wash('stream',3000,1300,k*.45,w.up*1.4,w.down*1.4,{at:.06})}}
       const turned=air!==was.air||paused!==was.paused;was.air=air;was.paused=paused;was.side=side||was.side;if(!turned&&clock-last<.05)return;last=clock;   // slow things need no more than twenty steps a second
       if(turned&&!air)back=clock+.6;to(bed.gain,paused?0:1,MIX.fade/3);
-      const x={always:1,speed:pace*(jet?.7:1),wind:clamp(wind/SCALE.wind,0,1.4),power:jet||down?0:clamp(power),load:jet||down?0:clamp(load/SCALE.load),edge:clamp(BOARD.effect*(deep>0?deep/(1-BOARD.rest):0),0,1.5),turn:clamp(max(round,stir)*BOARD.effect,0,1.5),cross:clamp(cross/SCALE.cross),lift:down?clamp(lift*1.2):0},
+      const x={always:1,surf:clamp(surf),shore:clamp(shore),speed:pace*(jet?.7:1),wind:clamp(wind/SCALE.wind,0,1.4),power:jet||down?0:clamp(power),load:jet||down?0:clamp(load/SCALE.load),edge:clamp(BOARD.effect*(deep>0?deep/(1-BOARD.rest):0),0,1.5),turn:clamp(max(round,stir)*BOARD.effect,0,1.5),cross:clamp(cross/SCALE.cross),lift:down?clamp(lift*1.2):0},
         go=clamp(speed/2.5),flat=1-.35*clamp(-deep/BOARD.rest)*min(1,BOARD.effect);   // a flat board runs quieter
       for(const n in LAYERS){const q=LAYERS[n],m=M[n],o=q.over||0,wet=q.where==='board';let d=0;for(const k in q.drive)d+=q.drive[k]*x[k];d=clamp((d-o)/(1-o),0,1.3)*(q.moving?go:1);const s=min(1,d),e=wet&&air?JUMP.out:wet&&clock<back?JUMP.back:q.ease;
         to(m.g,q.volume*d*(air?q.air:(q.wet??1)*(wet?flat:1)),e);if(!(wet&&air)){to(m.lo,mix(q.low[0],q.low[1],s),e);to(m.hi,mix(q.high[0],q.high[1],s),e)}for(const[f,k]of m.waves)to(f,mix(q.breath.rate[0],q.breath.rate[1],s)*k,e*2);if(m.pan)to(m.pan,clamp(q.where==='kite'?kiteSide*MIX.kite:windSide*MIX.wind,-1,1),.35)}},
