@@ -14,7 +14,7 @@ const spin=(v,a,t)=>{const c=cos(t),s=sin(t),k=dot(a,v)*(1-c),x=cross(a,v);retur
  * wind: where the wind blows to, go: where he moves to, both level, one long; v: how fast (m/s). lie 0 upright to 1 flat; fin 0 to 1: upwind; side: 1 pulled to the right of the wind, -1 to the left; hoist 0 to 1 how far he is pulled out, hop: metres he hangs over the water;
  * skip 0 to 1: so fast that he planes on his chest; prop 0 to 1 how well the kite holds him; bed: depth; dip: metres he has gone under after dropping in; slide: the bar, 0 out to 1 in; steer; T: his clock; rx, ry: tumbling; limp 0 to 1
  * board: [x, y, z] of the board when he can reach it, reach 0 to 1
- * gives {bones: [k, frame, from, to], bar, BB, hook, MF, low: his lowest point, head}
+ * gives {bones: [k, frame, from, to], bar, BB, hook, MF, low: his lowest point, head, open: how far each hand is open}
  */
 export function float(j,BD,{D,go,wind=null,v=0,lie=0,fin=0,side=1,hoist=0,hop=0,skip=0,prop=1,bed=9,dip=0,slide=.5,steer=0,T=0,rx=0,ry=0,limp=0,board=null,reach=0,look=0}){
   const K=len([D[0],0,D[2]])>.05?flat(D):go,W=wind||K,out=clamp(max(hoist*.75,sst(0,.25,hop))),F=lie*(1-out),rt=cross(W,UP),lat=dot(go,rt),out_side=(abs(lat)>.2?lat:side)>0?1:-1,edge=max(fin,sst(.26,.52,abs(lat))*sst(.5,1.4,v)),S=F*edge,B=F*(1-edge),   // edge: dragged across the wind he lies on his side, not only on the way up it
@@ -47,7 +47,8 @@ export function float(j,BD,{D,go,wind=null,v=0,lie=0,fin=0,side=1,hoist=0,hop=0,
     const w=max(own,limp*.9);if(w>.01){const n=own>=limp*.9?(d=>{const y=clamp((.035+.02*sin(T*3.7)-sh[1])/(arm*.985),-.75,.2),h=sqrt(1-y*y);return[d[0]*h,y,d[2]*h]})(flat(add(add(go,W,-.42),rt,.85*out_side))):unit(add(add(side_.map(q=>q*g),UP,-.10+.25*sin(T*4+g)),K,.35));let to=add(sh,n,arm*.985);
       // the board is near: he reaches for it
       if(board&&reach>0&&s===finArm){const d=sub(add(board,UP,.03),sh),l=len(d);to=lerp3(to,add(sh,d,min(1,arm*.985/l)),reach)}
-      const dn=unit(sub(to,sh));wr=lerp3(wr,to,sst(0,1,w));const pm=own>=limp*.9?unit(add(W.map(q=>q*.35),UP,-.9)):W,palm=unit(add(pm,dn,-dot(pm,dn))),H=rel(fd(palm.map(q=>q*g),dn),BD['ha'+s]);R=w>.98?H:between(R,H,sst(0,1,w))}
+      const dn=unit(sub(to,sh));wr=lerp3(wr,to,sst(0,1,w));// flat on the water: across the hand lies up and down the wind, and of the two ways that leaves, the one with the palm down
+      const v0=sub(j['grip'+s],j['ha'+s]),a0=unit(j['ax'+s]),d0_=unit(sub(j['kn'+s],j['ha'+s])),sg=dot(v0,cross(a0,d0_))<0?-1:1,x0=unit(add(W,dn,-dot(W,dn))),down=cross(x0,dn)[1]*sg<0?1:-1,H=rel(fd(x0.map(q=>q*down),dn),BD['ha'+s]);R=w>.98?H:between(R,H,sst(0,1,w))}
     const d=sub(wr,sh),l=len(d);if(l>arm*.99)wr=add(sh,d,arm*.99/l);
     const pole=unit(add(add(UP.map(q=>q*-(.9-.6*F)),side_,g*.55),Z,-.25)),el=elbow(sh,wr,BD.l[0],BD.l[1],pole),lw=add(el,unit(sub(wr,el)),BD.l[1]),pk=unit(sub(el,lerp3(sh,lw,.5)));
     set(q,rel(fd(sub(el,sh),pk),BD['ua'+s]),j['ua'+s],sh);set(q+1,rel(fd(sub(lw,el),pk),BD['fa'+s]),j['fa'+s],el);set(q+2,R,j['ha'+s],lw);
@@ -61,4 +62,4 @@ export function float(j,BD,{D,go,wind=null,v=0,lie=0,fin=0,side=1,hoist=0,hop=0,
     set(b,rel(fd(sub(kn,hp),pq),BD['th'+s]),j['th'+s],hp);set(b+1,rel(fd(sub(an,kn),pq),BD['sh'+s]),j['sh'+s],kn);set(b+2,fy(fu,toe),j['fo'+s],an)}
   const mx=unit(add(xb,D,-dot(xb,D)));let MF=[mx,D,cross(mx,D)],r={bones:out_,bar,BB,hook,MF};
   if(abs(rx)+abs(ry)>.002){const s=cross(UP,K),t=q=>spin(spin(q,s,rx),UP,ry),at=p=>add(pel,t(sub(p,pel)));for(const o of out_){o[1]=o[1].map(t);o[3]=at(o[3])}r={...r,bar:at(bar),BB:BB.map(t),hook:at(hook),MF:MF.map(t)}}
-  r.head=out_[4][3];r.pel=out_[0][3];r.chest=out_[2][3];r.feet=[out_.find(o=>o[0]===13)[3],out_.find(o=>o[0]===16)[3]];r.hands={L:out_.find(o=>o[0]===7)[3],R:out_.find(o=>o[0]===10)[3]};r.axis=A;return r}
+  r.head=out_[4][3];r.pel=out_[0][3];r.chest=out_[2][3];r.feet=[out_.find(o=>o[0]===13)[3],out_.find(o=>o[0]===16)[3]];r.hands={L:out_.find(o=>o[0]===7)[3],R:out_.find(o=>o[0]===10)[3]};r.axis=A;r.open={L:0,R:0};r.open[finArm]=free;return r}   // open: the hand on the water is flat

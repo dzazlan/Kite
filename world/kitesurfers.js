@@ -318,14 +318,14 @@ const STANCE={
   const lay=(R,t)=>{for(let i=0;i<3;i++)U[54+i].set(R[0][i],R[1][i],R[2][i],t[i])};
   if(b){const h=ctx.m.sea?.height?.(b.X,b.Z)||0,c=cos(b.a),s=sin(b.a),f=b.flip+.05*sin(r.ph*1.7),cf=cos(f),sf=sin(f);r.had={R:[[c,0,s],[s*sf,cf,-c*sf],[-s*cf,sf,c*cf]],X:b.X,Y:h+b.y+.02+.02*sin(r.ph*2.1),Z:b.Z};lay(r.had.R,[b.X-r.X,r.had.Y-r.y,b.Z-r.Z])}
   else if(old&&r.had){const F=frameAt(U,18),w=e;lay(between(F,r.had.R,w),lerp3(placeAt(U,18),[r.had.X-r.X,r.had.Y-r.y,r.had.Z-r.Z],w))}
-  const o={bar:at(P.bar),BB:P.BB,hook:at(P.hook),MF:P.MF};r.body={pel:P.pel,chest:P.chest,feet:P.feet,hands:P.hands,axis:P.axis,sea};if(!old)return o;
+  const o={bar:at(P.bar),BB:P.BB,hook:at(P.hook),MF:P.MF};r.palms={L:P.open.L*e,R:P.open.R*e};r.body={pel:P.pel,chest:P.chest,feet:P.feet,hands:P.hands,axis:P.axis,sea};if(!old)return o;
   return{bar:lerp3(old.bar,o.bar,e),BB:between(old.BB,o.BB,e),hook:lerp3(old.hook,o.hook,e),MF:between(old.MF,o.MF,e)}};
  const stand=(m,F,o)=>{m.matrix.set(F[0][0],F[1][0],F[2][0],o[0],F[0][1],F[1][1],F[2][1],o[1],F[0][2],F[1][2],F[2][2],o[2],0,0,0,1);m.matrixWorldNeedsUpdate=true};
  const seg=(a,b,c,tint=0)=>{const L=lines,i=L.n;if((i+1)*4>L.A.array.length||!Number.isFinite(a[0]+a[1]+a[2]+b[0]+b[1]+b[2]))return;L.n++;L.A.array.set([a[0],a[1],a[2],c],i*4);L.B.array.set([b[0],b[1],b[2],tint],i*4)};
  const draw=(r,K)=>{const x=r.X-o3.X,z=r.Z-o3.Z,{bar,BB,hook,MF}=pose(r,K.uB),m=K.m.matrix,mine=r.me&&hero,at=v=>[x+v[0],r.y+v[1],z+v[2]],w=dirOf(wdir),sea=ctx.m.sea?.height?.(r.X,r.Z)||0;m.makeTranslation(x,r.y,z);K.sea=sea;K.m.matrixWorldNeedsUpdate=true;
   const see=hypot(r.X-V.X,r.Z-V.Z,V.Y)<2200,o=at(bar);K.m.visible=see&&!mine;
   if(r.me){const e=k=>K.uB[k].y*1.70+K.uB[k].z*.10+K.uB[k].w;r.eye=[r.X+e(12),r.y+e(13),r.Z+e(14)]}
-  if(mine){hero.mesh.matrix.copy(m);hero.mesh.matrixWorldNeedsUpdate=true;hero.look({ground:sea,inside:!!api.inside,wind:[w[0]*wspd-(r.vx||0),r.air?-(r.vy||0):0,w[2]*wspd-(r.vz||0)],time:ctx.time});const[a,b,c]=[K.uB[54],K.uB[55],K.uB[56]];place(plank.mesh,[[a.x,b.x,c.x],[a.y,b.y,c.y],[a.z,b.z,c.z]],at([a.w,b.w,c.w]));plank.ground=sea;r.deck=plank.mesh.matrix.elements}
+  if(mine){hero.mesh.matrix.copy(m);hero.mesh.matrixWorldNeedsUpdate=true;hero.look({ground:sea,inside:!!api.inside,wind:[w[0]*wspd-(r.vx||0),r.air?-(r.vy||0):0,w[2]*wspd-(r.vz||0)],time:ctx.time,open:r.lie_>0?r.palms:null});const[a,b,c]=[K.uB[54],K.uB[55],K.uB[56]];place(plank.mesh,[[a.x,b.x,c.x],[a.y,b.y,c.y],[a.z,b.z,c.z]],at([a.w,b.w,c.w]));plank.ground=sea;r.deck=plank.mesh.matrix.elements}
   // the kite sits square to its lines, with its front edge a little towards the rider
   const kp=add(o,r.D,r.me&&r.line||LINE),f=unit(add(r.kf,r.D,-.10)),y=unit(add(r.D,f,-dot(r.D,f))),X=cross(y,f);
   // The back lines go from the bar's ends to the wing's tips, each always to its own: when the kite is looped they wind round each other and come free again. Only after a kite has lain on the water may they change over, and that slowly
