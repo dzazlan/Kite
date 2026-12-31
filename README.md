@@ -109,6 +109,22 @@ The jet ski has a driver and pulls you on a 15 m rope, short because its wake is
 - **Jump start.** Near the water, with the wind along the beach or out to sea, he can leap straight off the sand: stand still, hold JUMP and let go when the button lights up. With the bar controls: kite to one side, send it up quickly, both ends in when it is overhead.
 - **Kite assist** leads clear of the sand after a beach launch, lets the bar out in gusts, dives the kite and brings it up from the water. It does not save a trick begun too late.
 
+### Birds
+
+`birds.js` says which bird lives where, how many come together, what they do and how they get out of the way; `world/birds.js` draws them.
+
+| Who | Where | How many |
+| --- | --- | --- |
+| Grey heron (Alhi maakanaa) | Ankle-deep water along the beaches; stands still, strikes, flies off slowly | 1 or 2 |
+| House crow (Kaalhu) | Beach and village | 2 to 4 |
+| Common sandpiper (Findhana) | The water's edge, its tail always going up and down; flies off low over the water | 1, seldom 2 |
+| Black-naped tern (Kiru dhooni) | On the bare sandbank by the reef between Funadhoo and Farukolhu, head to wind; walk up to them and they all rise and settle again where it is quiet | about 44, on phones about 30 |
+| Black-naped tern | Fishing over the lagoon: hovers, dives, comes up again | 3 to 6 |
+| Great crested tern (Bodu gaadhooni) | Lagoon and reef | 1 to 3 |
+| Noddy (Maaranga, Kurangi) | Low over deep water | 3 to 6, December to March 11 to 16 |
+
+At night only the heron, the sandpiper and the terns of the sandbank are there. `world/data/birds.bin` is made by `tools/blender/build_birds.py`.
+
 ### Marine life
 
 `sealife.js` says which animal lives where, how often one meets it and how it moves; `world/sealife.js` draws it through the water. Nobody is met all the time: after one meeting it takes about a minute or two before there can be a next one, and then it is a matter of luck. There is never more than one kind at once.
@@ -153,6 +169,8 @@ The reef stops the ocean's waves, so one rides inside the atoll and behind the r
 ## Credits
 
 The animals and corals are based on these models from Sketchfab, changed for this game (lighter, one colour per point, no skeletons), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): [“Dolphin - animated - marine mammals series”](https://sketchfab.com/3d-models/f4abb460956240f98b7a6f19cc3037a1) by nolanfa, [“Sea Turtle Lowpoly Animated”](https://sketchfab.com/3d-models/ea29d144296245c4bab3484575f2ffca) by kenchoo, itself after [“Sea turtle”](https://skfb.ly/oKOFS) by C.J. Goldman, [“Eagle_Ray_fbx”](https://sketchfab.com/3d-models/4059955831124746b0dd578c534e61ef) by Minambiente_Col, [“Common Stingray”](https://sketchfab.com/3d-models/87fc0c78eafa4a9f95b5739d9b9a23c0) by ianchrisjohn, [“Brain Coral”](https://sketchfab.com/3d-models/ec4b103c02c541998246dc30d4e45139) by wattinstitution, [“Acropora digitifera A001”](https://sketchfab.com/3d-models/239d9b0274724764ba1ccbc43ffa4ca4) by renataferrari. “Acropora cervicornis” is by the Smithsonian (CC0). The manta, and everything in `reef.glb` (shark, flying fish, reef fish, and the other corals, clam and sea cucumber), was made for this game with `tools/blender/build_reef.py`.
+
+The birds are based on “Grey Heron”, “Common Tern” and “Crow” by [vinish.dev](https://vinish.dev/free-3d-models/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed for this game: much lighter, one colour per point, a longer bill for the heron, a grey neck for the crow; the tern was recoloured and reshaped into the black-naped tern, the crested tern, the noddy and the common sandpiper.
 
 The jet ski is based on [“2012 Sea-Doo GTI SE 130”](https://sketchfab.com/3d-models/d7b3e903d7dc43a694720bd347f4fadf) by boatusfoundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed for this game: lighter, without its lettering.
 
