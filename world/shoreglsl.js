@@ -1,16 +1,17 @@
 // The shader parts of shore.js that the sea and the sand use too. After three-waterworks (MIT, lib/three-waterworks-LICENSE.txt)
-export const INC=/*glsl*/`uniform vec4 uIw[10];uniform float uIg[10];uniform vec4 uIn,uShR;uniform vec3 uPk;   // the waves that come in: direction*k, speed, phase; height; and the point they are counted from. uShR: see lagoon.js, reefOf()
+export const INC=/*glsl*/`uniform vec4 uIw[7];uniform float uIg[7];uniform vec4 uIn,uShR;uniform vec3 uPk;   // the waves that come in: direction*k, speed, phase; height; and the point they are counted from. uShR: see lagoon.js, reefOf()
 float incAt(float d){return smoothstep(.08,.35,d);}
 // heights of swell and wind waves e metres behind the reef's edge, over d metres of water: heightAt() in lagoon.js
 vec2 shA(float e,float d){vec2 a=uShR.xy*exp(-clamp(e-20.,0.,110.)*uShR.z-max(e-130.,0.)*uShR.w);return a*min(1.,.4*max(d,0.)/max(length(a),.001))*incAt(d);}
-vec3 incSea(vec2 p,float cell,vec2 A){p-=uIn.xy;vec3 r=vec3(0.);for(int i=0;i<10;i++){vec4 w=uIw[i];float a=dot(p,w.xy)-uIn.z*w.z+w.w,s=sin(a),g=uIg[i]*(i<4?A.x:A.y)*smoothstep(3.2,1.3,cell*length(w.xy));if(i<4){float q=exp(uPk.x*(s-1.))*uPk.z;r+=g*vec3(q-uPk.y*uPk.z,w.xy*cos(a)*uPk.x*q);}else r+=g*vec3(s+.16*(2.*s*s-1.),w.xy*cos(a)*(1.+.64*s));}return r;}
+vec3 incSea(vec2 p,float cell,vec2 A){p-=uIn.xy;vec3 r=vec3(0.);for(int i=0;i<7;i++){vec4 w=uIw[i];float a=dot(p,w.xy)-uIn.z*w.z+w.w,s=sin(a),g=uIg[i]*(i<4?A.x:A.y)*smoothstep(3.2,1.3,cell*length(w.xy));if(i<4){float q=exp(uPk.x*(s-1.))*uPk.z;r+=g*vec3(q-uPk.y*uPk.z,w.xy*cos(a)*uPk.x*q);}else r+=g*vec3(s+.16*(2.*s*s-1.),w.xy*cos(a)*(1.+.64*s));}return r;}
 `;
 const V=INC+/*glsl*/`uniform sampler2D tSh;uniform vec4 uShBox;uniform float uShOn;
 // the simulated water, three pictures side by side in one, for a phone allows a shader no more than 16 textures. 0: surface, slope, depth. 1: foam. 2: speed, wetness
 vec4 shAt(vec2 q,float l){q.x=clamp(q.x,.21*uShBox.z,1.-.21*uShBox.z);return textureLod(tSh,vec2((q.x+l)/3.,q.y),0.);}
 // how much of the simulated water counts at a place
-float shIn(vec2 p,float e){if(uShOn<.5)return 0.;vec2 q=abs((p-uShBox.xy)*uShBox.z-.5);return smoothstep(.49,.41,max(q.x,q.y))*smoothstep(12.,45.,e);}
-float shFar(vec2 p,float e,float d){return uShOn*smoothstep(12.,45.,e)*smoothstep(420.,160.,distance(p,uCam.xz));}
+float shIn(vec2 p,float e,float sd){if(uShOn<.5||uShBox.z<=0.||sd<-72.)return 0.;vec2 q=abs((p-uShBox.xy)*uShBox.z-.5);return smoothstep(.49,.41,max(q.x,q.y))*smoothstep(12.,45.,e)*smoothstep(-72.,-40.,sd);}
+// and how much of the waves that are only a formula: they take over where the reef's own breakers (onFlat) have run out, some 250 m in, and by the beaches
+float shFar(vec2 p,float e,float sd){return uShOn*max(smoothstep(195.,290.,e),smoothstep(12.,45.,e)*smoothstep(-72.,-40.,sd))*smoothstep(700.,300.,distance(p,uCam.xz));}
 `;
 const F=/*glsl*/`uniform sampler2DArray tFoam;   // 0 the round pores, 1 the torn froth, four times over in each direction
 #define CELLS(q,x,y) textureGrad(tFoam,vec3(q,0.),x,y)
@@ -28,7 +29,7 @@ vec3 shFoam(vec2 p,vec4 a,float h,float pitch,vec2 sun){vec2 label=p-a.yz;vec2 d
   return vec3(sat(max(cover*(.80+.35*pore),milk)),1.5*relief+.55*clamp(height,-.34,.27)-.5*shelter,sat(.30*cover+.55*surge));}
 `;
 // NOSHORE: the classic water. The same names, but no textures and nothing added
-const NONE=/*glsl*/`vec4 shAt(vec2 q,float l){return vec4(0.);}float shIn(vec2 p,float e){return 0.;}float shFar(vec2 p,float e,float d){return 0.;}vec2 shA(float e,float d){return vec2(0.);}vec3 incSea(vec2 p,float c,vec2 A){return vec3(0.);}uniform vec4 uShBox;
+const NONE=/*glsl*/`vec4 shAt(vec2 q,float l){return vec4(0.);}float shIn(vec2 p,float e,float sd){return 0.;}float shFar(vec2 p,float e,float sd){return 0.;}vec2 shA(float e,float d){return vec2(0.);}vec3 incSea(vec2 p,float c,vec2 A){return vec3(0.);}uniform vec4 uShBox;const vec4 uIw[2]=vec4[2](vec4(1.),vec4(1.));
 `;
 export const VERT='#ifdef NOSHORE\n'+NONE+'#else\n'+V+'#endif\n';
 export const FRAG=VERT+'#ifdef NOSHORE\nvec3 shFoam(vec2 p,vec4 a,float h,float k,vec2 s){return vec3(0.);}\n#else\n'+F+'#endif\n';

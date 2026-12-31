@@ -10,7 +10,7 @@ const {min,max,exp,sqrt}=Math,mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=min(1,max(0
 /** swell: height outside, m. T: seconds. meet: 1 when it comes straight at this side, -1 from behind. open: 1 ocean side, 0 inside the atoll. wind: m/s, on: 1 when it blows straight in from the reef.
  *  gives the heights just behind the edge, and over how many metres coral and sand wear them down */
 export function reefOf({swell,T=12,tide=0,meet=1,open=1,wind=7,on=1}){
-  const H=swell*mix(.30,1,sst(-.45,.60,meet))*mix(.25,1,open),h=max(.08,CREST+tide+.1*H),lim=LIMIT*h;       // .1 H: the water that the breakers pile up
+  const H=swell*mix(.30,1,sst(-.45,.60,meet))*mix(.25,1,open),h=max(.08,CREST+tide+.2*H),lim=LIMIT*h;       // .2 H: the water that the breakers pile up on the reef, measured at about a quarter of the wave height outside
   const sea=min(1.6,.0125*wind*wind)*mix(.45,1,open)*sst(-.35,.8,on);
   const coral=mix(75,620,sst(-.45,.36,tide))*sqrt(T/12);
   return{swell:min(EDGE*H,lim),wind:min(.30*sea,.55*lim),coral,sand:coral*3}}
@@ -22,9 +22,9 @@ export function wavenumber(T,d){const w=2*Math.PI/T;let k=w/sqrt(9.81*d);for(let
  *  gives [k, mean, scale] for (exp(k (sin a - 1)) - mean) scale, which is as strong as a sine */
 export function peaked(H,L,d){const k=.3+3.9*sst(4,160,H*L*L/d**3),n=256;let m=0,q=0;for(let i=0;i<n;i++){const v=exp(k*(Math.sin(i/n*2*Math.PI)-1));m+=v/n;q+=v*v/n}return[k,m,Math.SQRT1_2/sqrt(q-m*m)]}
 // what the sea is made of: a narrow swell, whose few near periods make sets, and short wind waves. [period against T, share, degrees aside] and [seconds at 7.5 m/s, share, aside]
-const SWELL=[[1.10,.45,.10],[1,1,0],[.92,.72,-.12],[.84,.35,.18]],WIND=[[4.4,1,-.25],[3.8,.9,.30],[3.3,.75,-.5],[2.8,.55,.1],[2.4,.4,.55],[2.1,.3,-.1]];
+const SWELL=[[1.10,.45,.10],[1,1,0],[.92,.72,-.12],[.84,.35,.18]],WIND=[[4.2,1,-.25],[3.4,.8,.35],[2.6,.5,-.1]];
 const even=l=>{const s=4*sqrt(l.reduce((a,q)=>a+q[1]**2,0)/2);return l.map(q=>q[1]/s)};   // so that the significant height is 1
 const gS=even(SWELL),gW=even(WIND);
-/** the ten waves: {k, w, angle, phase, gain}. dir: where they run to, wdir: where the wind blows to */
+/** the seven waves: {k, w, angle, phase, gain}. dir: where they run to, wdir: where the wind blows to */
 export function waves(T,depth,dir,wdir,wind){const turn=Math.atan2(Math.sin(wdir-dir),Math.cos(wdir-dir)),wd=dir+max(-1.1,min(1.1,turn*.6)),f=min(1.35,max(.75,(wind/7.5)**.4));
-  return[...SWELL.map(([t,,a],i)=>({T:T*t,angle:dir+a,gain:gS[i],phase:[1.3,3.35,.77,4.85][i]})),...WIND.map(([t,,a],i)=>({T:t*f,angle:wd+a,gain:gW[i],phase:[4,.25,2.16,3.65,2.72,1.88][i]}))].map(q=>({...q,w:2*Math.PI/q.T,k:wavenumber(q.T,depth)}))}
+  return[...SWELL.map(([t,,a],i)=>({T:T*t,angle:dir+a,gain:gS[i],phase:[1.3,3.35,.77,4.85][i]})),...WIND.map(([t,,a],i)=>({T:t*f,angle:wd+a,gain:gW[i],phase:[4,.25,2.16][i]}))].map(q=>({...q,w:2*Math.PI/q.T,k:wavenumber(q.T,depth)}))}

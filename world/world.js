@@ -1,4 +1,4 @@
-import {createShore,uniforms as shoreUniforms} from './shore.js';
+import {SHORE,createShore,uniforms as shoreUniforms} from './shore.js';
 import {SITE,PROFILES,onSite,sample,onFlat,arriving} from './reef.js';
 // Shaviyani Atoll as a 3D world of our own, with Funadhoo and Farukolhu drawn in full. Places are the game's own metres (X east, Z south).
 // It knows nothing of kites: ../world.js puts the riders into it.
@@ -41,7 +41,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   // ---------- sky: one triangle behind everything
   const heaven=new THREE.Scene();{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const m=new THREE.Mesh(g,mat(SKY,{depthTest:false,depthWrite:false}));m.frustumCulled=false;m.renderOrder=-1;scene.add(m);const k=m.clone();k.frustumCulled=false;heaven.add(k);const l=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat(GLARE,{transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneMinusDstColorFactor,blendDst:THREE.OneFactor}));l.frustumCulled=false;l.renderOrder=20;scene.add(l)}
   // ---------- sea: a fan in front of the camera, finer near by. x is the distance, y -1..1 across; the shader opens it as wide as the view needs
-  {const A=lite?200:300,rad=[0];for(let r=.5;r<95000;r*=1+(r>18&&r<130?.013:lite?.032:.022)+Math.min(.055,r/9000))rad.push(r);const P=new Float32Array(rad.length*(A+1)*3),I=[];rad.forEach((r,j)=>{for(let i=0;i<=A;i++){const k=(j*(A+1)+i)*3;P[k]=r;P[k+1]=i/A*2-1;if(j&&i<A){const o=(j-1)*(A+1)+i,q=j*(A+1)+i;I.push(o,o+1,q,o+1,q+1,q)}}});
+  {const A=lite?200:300,rad=[0];for(let r=.5;r<95000;r*=1+(r>18&&r<(lite?70:130)?lite?.022:.013:lite?.032:.022)+Math.min(.055,r/9000))rad.push(r);const P=new Float32Array(rad.length*(A+1)*3),I=[];rad.forEach((r,j)=>{for(let i=0;i<=A;i++){const k=(j*(A+1)+i)*3;P[k]=r;P[k+1]=i/A*2-1;if(j&&i<A){const o=(j-1)*(A+1)+i,q=j*(A+1)+i;I.push(o,o+1,q,o+1,q+1,q)}}});
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setIndex(I);const m=new THREE.Mesh(g,mat(SEA,{transparent:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));m.frustumCulled=false;m.renderOrder=2;scene.add(m)}
   // ---------- what stands on the map, square by square
   on('plants',0);const land=mat(LAND),spray=mat(SPRAY,{transparent:true,depthWrite:false}),drop=new THREE.PlaneGeometry(2,2),trees=await createTrees({lite,R,U,scene,tex:await tex(leavesB,{srgb:true})}),rocks=createRocks({lite,U,scene}),wake=createWake({R,U}),movers=new Set();
@@ -121,7 +121,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
     if(g.e>50&&g.e<300&&g.sd<-4){const clean=(U.uWdir.value.x*nx+U.uWdir.value.y*nz)*Math.min(1,U.uWind.value/8),F=onFlat(g.e,{H0:c.m*sst(-.45,.6,meet),tide:c.tide,clean});if(w<.5)y+=F*lee*1.3*(roll(b.u)-.2)*sst(-4,-30,g.sd)}
     return{y,dx:-nx*b.push*k,dz:-nz*b.push*k}};
   // the water is carried sideways as well as up: look for the drop of water that is now over (X,Z)
-  const height=(X,Z,g=at(X,Z))=>{const k=shore?.lift(X-CX,Z-CZ,g);if(!k)return calmHeight(X,Z,g);return k.W>.99?U.uTide.value+k.y:calmHeight(X,Z,g)*(1-k.W)+(U.uTide.value+k.y)*k.W};
+  const height=(X,Z,g=at(X,Z))=>{const k=shore?.lift(X-CX,Z-CZ,g);if(!k)return calmHeight(X,Z,g);return(calmHeight(X,Z,g)+k.add)*(1-k.W)+(U.uTide.value+k.y)*k.W};
   const calmHeight=(X,Z,g)=>{let x=X,z=Z,h=g,v;for(let i=0;i<3;i++){const q=onSite(x,z);v=wash(x,z,h,q.w);if(q.w){const r=surf(x,z),f=r.u<.5?Math.exp(-r.u*6.5):sst(1-.57/U.uPeriod.value,1,r.u),m=r.H*(mix(.5+.5*Math.cos(6.28318*r.u),f,r.steep))**3*r.steep*(.5+.9*PROFILES[reef].hollow)*q.w*sst(130,60,q.e);v.dx+=SITE.out[0]*-m;v.dz+=SITE.out[1]*-m}
       if(i===2||Math.hypot(v.dx,v.dz)<.05)break;x+=(X-v.dx-x)*.7;z+=(Z-v.dz-z)*.7;h=at(x,z)}
     const q=onSite(x,z);if(!q.w)return ocean(X,Z,g)+v.y;const r=surf(x,z),k=q.w*sst(-150,-60,q.e);return ocean(X,Z,g)*(1-k)+U.uTide.value*k+r.y+v.y};
@@ -137,7 +137,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   let scale=1;const size=()=>{const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,d=Math.min(devicePixelRatio||1,2,Math.sqrt(maxPixels*share/(w*h)))*scale;R.setPixelRatio(d);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};size();
   // 60 pictures a second is the aim. Too slow: a coarser picture, step by step. If that does not help or is not enough, every second one is left out: 30 a second at even steps look calm, 40 at uneven ones
   // stutter. Then the picture may be sharper again. half: draw only every second time
-  let sum=0,num=0,before=0,tries=0,good=0,most=1,half=false,rate=60;const sized=k=>{scale=k;size()};const pace=dt=>{if(dt>.2)return;sum+=dt;if(++num<60)return;const ms=sum/num*1000;sum=num=0;rate=1000/ms;
+  let slow=0,sum=0,num=0,before=0,tries=0,good=0,most=1,half=false,rate=60;const sized=k=>{scale=k;size()};const pace=dt=>{if(dt>.2)return;sum+=dt;if(++num<60)return;const ms=sum/num*1000;sum=num=0;rate=1000/ms;if(ms>42&&waves&&!SHORE.light){if(++slow>2)SHORE.light=true}else slow=0;
     if(half){if(ms>38&&scale>.5)sized(Math.max(.5,scale*.88));return}
     if(ms>18.4){good=0;if(before&&ms>before*.95&&++tries>=2||scale<=.62){half=true;sized(Math.min(1,scale*1.3));return}before=ms;most=scale=Math.max(.62,scale*.86);size()}
     else{before=tries=0;if(++good>12&&scale<most&&ms<16.9){good=0;sized(Math.min(most,scale*1.05))}}};

@@ -6,7 +6,7 @@ import {pack,makeFroth} from './froth.js';
 import {COMMON} from './shaders.js';
 import {INC,VERT} from './shoreglsl.js';
 const DX=.4,SNAP=8;
-export const SHORE={on:1,boost:1,anew:false};                   // on: 1 or 0. boost: 1 as measured, more for show. anew: start the sea again at once
+export const SHORE={on:1,boost:1,anew:false,light:false};                   // on: 1 or 0. boost: 1 as measured, more for show. anew: start the sea again at once. light: no simulation at the beaches either, for a device that is too slow
 const f=n=>Number.isInteger(n)?n+'.0':String(n);
 const QUAD='void main(){gl_Position=vec4(position.xy,0.,1.);}';
 const HEAD=/*glsl*/`precision highp float;precision highp sampler2D;uniform sampler2D tS,tA,tB;uniform ivec2 uShift;uniform float uRise;uniform vec4 uGrid;uniform float uT;const int N=NN;const float DX=${f(DX)};
@@ -17,7 +17,7 @@ float bed(ivec2 q){return texelFetch(tB,q,0).r;}
 bool gone(ivec2 r){return any(lessThan(r,ivec2(0)))||any(greaterThanEqual(r,ivec2(N)));}
 float wetIn;
 // the waves that come in: surface, and the speed of the water under them
-vec3 wave(vec2 p,float depth,float e){vec3 k=vec3(0.);vec2 H=shA(e,depth);p-=uIn.xy;for(int j=0;j<10;j++){vec4 v=uIw[j];float g=sin(dot(p,v.xy)-uT*v.z+v.w);g=j<4?uIg[j]*H.x*(exp(uPk.x*(g-1.))-uPk.y)*uPk.z:uIg[j]*H.y*(g+.16*(2.*g*g-1.));float l=length(v.xy);k+=g*vec3(1.,v.xy/l*(v.z/(max(depth,.3)*l)));}return k;}
+vec3 wave(vec2 p,float depth,float e){vec3 k=vec3(0.);vec2 H=shA(e,depth);p-=uIn.xy;for(int j=0;j<7;j++){vec4 v=uIw[j];float g=sin(dot(p,v.xy)-uT*v.z+v.w);g=j<4?uIg[j]*H.x*(exp(uPk.x*(g-1.))-uPk.y)*uPk.z:uIg[j]*H.y*(g+.16*(2.*g*g-1.));float l=length(v.xy);k+=g*vec3(1.,v.xy/l*(v.z/(max(depth,.3)*l)));}return k;}
 vec4 C(ivec2 q){q=clamp(q,ivec2(0),ivec2(N-1));float b=bed(q);ivec2 r=q+uShift;if(gone(r)){wetIn=step(b,.1);vec3 k=wave(at(q),-b,texelFetch(tB,q,0).b);return vec4(max(0.,k.x-b),max(0.,-b)*k.yz,b);}vec4 v=texelFetch(tS,r,0);if(v.x>.02)v.x=max(.02,v.x+uRise);wetIn=v.w;return vec4(v.xyz,b);}
 vec4 A(ivec2 q){ivec2 r=clamp(q,ivec2(0),ivec2(N-1))+uShift;return gone(r)?vec4(0.):texelFetch(tA,r,0);}
 vec2 flow(vec4 c){return c.yz/max(.002,c.x);}
@@ -53,11 +53,11 @@ const foam=()=>{const n=1024,d=new Uint8Array(n*n*8),f=new Uint32Array(makeFroth
   const t=new THREE.DataArrayTexture(d,n,n,2);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t};
 const half=h=>{const s=h&32768?-1:1,e=h>>10&31,m=h&1023;return e?s*2**(e-15)*(1+m/1024):s*2**-14*m/1024};
 
-export const uniforms=()=>({tSh:{value:null},uShBox:{value:new THREE.Vector4(0,0,1,1)},uShOn:{value:0},uIw:{value:Array.from({length:10},()=>new THREE.Vector4())},uShR:{value:new THREE.Vector4()},uPk:{value:new THREE.Vector3(.3,0,1)},uIg:{value:new Float32Array(10)},uIn:{value:new THREE.Vector4()},tFoam:{value:foam()}});
+export const uniforms=()=>({tSh:{value:null},uShBox:{value:new THREE.Vector4(0,0,1,1)},uShOn:{value:0},uIw:{value:Array.from({length:7},()=>new THREE.Vector4())},uShR:{value:new THREE.Vector4()},uPk:{value:new THREE.Vector3(.3,0,1)},uIg:{value:new Float32Array(7)},uIn:{value:new THREE.Vector4()},tFoam:{value:foam()}});
 
 /** at(X,Z) is the world's own, C its middle. Coordinates in here are the picture's, counted from C */
 export function createShore({R,U,at,C,lite,scene}){
-  const N=lite?256:320,gl=R.getContext(),full=!!gl.getExtension('EXT_color_buffer_float');let type=full?THREE.FloatType:THREE.HalfFloatType;gl.getExtension('EXT_color_buffer_half_float');
+  const N=lite?192:320,gl=R.getContext(),full=!!gl.getExtension('EXT_color_buffer_float');let type=full?THREE.FloatType:THREE.HalfFloatType;gl.getExtension('EXT_color_buffer_half_float');
   const rt=(count,t,filter,wide=1)=>new THREE.WebGLRenderTarget(N*wide,N,{count,type:t,format:THREE.RGBAFormat,depthBuffer:false,minFilter:filter,magFilter:filter,generateMipmaps:false});
   const near=THREE.NearestFilter;let a=rt(2,type,near),b=rt(2,type,near);const whole=t=>{R.setRenderTarget(t);const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;R.setRenderTarget(null);return ok};
   if(!whole(a)){type=THREE.HalfFloatType;a=rt(2,type,near);b=rt(2,type,near)}
@@ -68,14 +68,14 @@ export function createShore({R,U,at,C,lite,scene}){
   const mStep=mat(STEP),mShow=mat(SHOW),mBed=mat(BED,{...U,uGrid:own.uGrid},{glslVersion:null});
   const draw=(m,t)=>{quad.material=m;R.setRenderTarget(t);R.render(s,cam)};
   // where the waves run to: at the nearest beach. When one is far from there it is asked anew, and the sea calms down for a moment in between
-  let anchor=null,angle=0,amp=0,clock=0,owed=0,gi=NaN,gj=NaN,tide=NaN,live=false,lead=0;
+  let anchor=null,angle=0,amp=0,clock=0,sim=0,look=0,beach=false,gi=NaN,gj=NaN,tide=NaN,live=false,lead=false;
   const aim=(X,Z)=>{let x=0,z=0;for(const d of[12,40,90,160]){const g=(p,q)=>Math.max(-125,at(p,q).sd);const u=g(X+d,Z)-g(X-d,Z),w=g(X,Z+d)-g(X,Z-d);x+=u/d;z+=w/d}return Math.hypot(x,z)>.02?Math.atan2(z,x):Math.atan2(U.uWdir.value.y,U.uWdir.value.x)};
-  let seen={x:0,z:0},tide0=0,T0=0,d0=0,wd0=0,ws0=0,seaR=null;
+  let seen={x:0,z:0,ex:0,ez:0},tide0=0,T0=0,d0=0,wd0=0,ws0=0,seaR=null;
   // the sea as it is now, just where the eye is: how much of the swell this side of the reef lets in (lagoon.js)
   const shelter=(X,Z,dt)=>{const g=at(X+C.X,Z+C.Z),s=U.uSwellD.value,w=U.uWdir.value,c=Math.cos(angle),n=Math.sin(angle),r=reefOf({swell:U.uSwellH.value,T:U.uPeriod.value,tide:U.uTide.value,meet:s.x*c+s.y*n,open:g.open,wind:U.uWind.value,on:w.x*c+w.y*n});
     if(!seaR)seaR=r;else for(const k in r)seaR[k]+=(r[k]-seaR[k])*Math.min(1,dt*.7);U.uShR.value.set(seaR.swell*amp*SHORE.boost,seaR.wind*amp*SHORE.boost,1/seaR.coral,1/seaR.sand);return g};
   const wrap=a=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a))),blow=()=>Math.atan2(U.uWdir.value.y,U.uWdir.value.x);
-  const begin=(X,Z)=>{anchor={x:X,z:Z};seen={x:X,z:Z};angle=aim(X+C.X,Z+C.Z);T0=U.uPeriod.value;wd0=blow();ws0=U.uWind.value;let d=0,n=0;for(let i=0;i<12;i++){const g=at(X+C.X+Math.sin(i)*30,Z+C.Z+Math.cos(i)*30);if(g.depth>.3){d+=g.depth;n++}}d0=Math.min(3,Math.max(.4,n?d/n:1));tide0=U.uTide.value;fresh=true;
+  const begin=(X,Z)=>{anchor={x:X,z:Z};seen={x:X,z:Z,ex:seen.ex,ez:seen.ez};angle=aim(X+C.X,Z+C.Z);T0=U.uPeriod.value;wd0=blow();ws0=U.uWind.value;let d=0,n=0;for(let i=0;i<12;i++){const g=at(X+C.X+Math.sin(i)*30,Z+C.Z+Math.cos(i)*30);if(g.depth>.3){d+=g.depth;n++}}d0=Math.min(3,Math.max(.4,n?d/n:1));tide0=U.uTide.value;fresh=true;
     seaWaves(T0,d0,angle,wd0,ws0).forEach((q,i)=>{U.uIw.value[i].set(Math.cos(q.angle)*q.k,Math.sin(q.angle)*q.k,q.w,q.phase);U.uIg.value[i]=q.gain});U.uIn.value.x=X;U.uIn.value.y=Z};
   let fresh=true;
   // what floats asks for the height: a small piece round the asked place is read back, a picture or two late
@@ -91,21 +91,29 @@ void main(){float life=.55+.5*aR.w,k=uIn.z/life+aR.z*7.,t=fract(k),n=floor(k);ve
   vec4 a=shAt(q,1.);if(a.w<.35)return;vec4 c=shAt(q,0.);vec2 u=shAt(q,2.).xy;float s=t*life,up=(.9+1.9*aR.w)*smoothstep(.3,.9,a.w);vec3 P=vec3(g.x+u.x*s*.35,c.x+uTide+.04+up*s-4.9*s*s,g.y+u.y*s*.35);
   float d=distance(P,uCam),z=mix(.012,.055,aR.x*aR.x)*(1.+1.6*t);vA=smoothstep(.35,.8,a.w)*(1.-t)*smoothstep(0.,.12,t)*mix(.75,.30,aR.x*aR.x)*smoothstep(1.,3.,d)*smoothstep(70.,40.,d);vec4 v=viewMatrix*vec4(P,1.);v.xy+=position.xy*max(z,d*.0011);gl_Position=projectionMatrix*v;}`,
       fragmentShader:'#define FRAG\n'+COMMON+/*glsl*/`varying vec2 vQ;varying float vA;void main(){float r=dot(vQ,vQ);if(r>1.||vA<.01)discard;gl_FragColor=vec4(finishSea((uAmb*.85+uSunC*uSun.y*.75)*.95),vA*(1.-r)*(1.-r*.5));}`}));m.frustumCulled=false;m.renderOrder=3;scene.add(m);return m})();
-  return{U,/** starts the waves again at once, for tests */anew(){SHORE.anew=true},get state(){return{N,full,angle,amp,anchor,clock,got:!!got,reef:seaR,T:T0,depth:d0}},
-    /** before each picture. dt: seconds; eye: camera */
-    frame(dt,eye){const on=SHORE.on&&eye.position.y<140,cx=C.X,cz=C.Z;mist.visible=!!on;if(!on){U.uShOn.value=0;live=false;return}
-      const m=eye.matrixWorld.elements,fl=Math.hypot(m[8],m[10])||1,ahead=N*DX*.26,X=eye.position.x-m[8]/fl*ahead,Z=eye.position.z-m[10]/fl*ahead;
-      let away=anchor?Math.hypot(X-seen.x,Z-seen.z):1e9;if(away>260&&away<1500&&live&&wrap(aim(X+cx,Z+cz)-angle)<.4){seen={x:X,z:Z};away=0}if(away>1500||!live&&away>260||SHORE.anew){anchor=null;SHORE.anew=false}
+  return{U,/** starts the waves again at once, for tests */anew(){SHORE.anew=true},get state(){return{N,full,angle,amp,anchor,clock,beach,live,light:SHORE.light,got:!!got,reef:seaR,T:T0,depth:d0}},
+    /** before each picture. dt: seconds; eye: camera. The formula waves cost next to nothing and are always there; the simulation runs only while a beach is near */
+    frame(dt,eye){const on=SHORE.on&&eye.position.y<400,cx=C.X,cz=C.Z;if(!on){U.uShOn.value=0;U.uShBox.value.z=0;mist.visible=live=false;return}
+      const m=eye.matrixWorld.elements,fl=Math.hypot(m[8],m[10])||1,ahead=N*DX*.26,X=eye.position.x-m[8]/fl*ahead,Z=eye.position.z-m[10]/fl*ahead,was=U.uShOn.value;clock+=dt;if(Math.hypot(eye.position.x-seen.ex,eye.position.z-seen.ez)>60)SHORE.anew=true;   // set down somewhere else
+      const ex=eye.position.x,ez=eye.position.z;
+      let away=anchor?Math.hypot(X-seen.x,Z-seen.z):1e9;if(away>260&&away<1500&&was&&wrap(aim(X+cx,Z+cz)-angle)<.4){seen={x:X,z:Z,ex:seen.ex,ez:seen.ez};away=0}if(away>1500||!was&&away>260||SHORE.anew){anchor=null;SHORE.anew=false}
       const other=anchor&&(away>260||Math.abs(U.uPeriod.value-T0)>.6||Math.abs(U.uTide.value-tide0)>.3||wrap(blow()-wd0)>.5||Math.abs(U.uWind.value-ws0)>3);
-      if(!anchor){amp=1;seaR=null;begin(X,Z);U.uIn.value.z=clock;gi=NaN}else if(other){amp=Math.max(0,amp-dt*.25);if(amp<=0)begin(X,Z)}else amp=Math.min(1,amp+dt*.2);
-      shelter(X,Z,dt);if(fresh){fresh=false;const[a,b,c]=peaked(heightAt(200,seaR,d0)[0],2*Math.PI/Math.hypot(U.uIw.value[1].x,U.uIw.value[1].y),d0);U.uPk.value.set(a,b,c)}const S=SNAP*DX,i=Math.floor(X/S),j=Math.floor(Z/S),keep=R.getRenderTarget(),auto=R.autoClear;R.autoClear=false;let sx=0,sz=0;
-      const far=isNaN(gi)||Math.abs(i-gi)*SNAP>=N||Math.abs(j-gj)*SNAP>=N;
+      if(!anchor){amp=1;seaR=null;begin(X,Z);gi=NaN}else if(other){amp=Math.max(0,amp-dt*.35);if(amp<=0)begin(X,Z)}else amp=Math.min(1,amp+dt*.35);
+      shelter(X,Z,dt);if(fresh){fresh=false;const[a,b,c]=peaked(heightAt(200,seaR,d0)[0],2*Math.PI/Math.hypot(U.uIw.value[1].x,U.uIw.value[1].y),d0);U.uPk.value.set(a,b,c)}
+      U.uIn.value.z=clock;U.uShOn.value=1;seen.ex=ex;seen.ez=ez;
+      // is there a beach in the square?
+      if(--look<0||isNaN(gi)){look=12;beach=false;if(!SHORE.light&&eye.position.y<90)for(let i=-2;i<3&&!beach;i++)for(let j=-2;j<3&&!beach;j++){const g=at(X+cx+i*N*DX*.2,Z+cz+j*N*DX*.2);beach=g.sd>-72&&g.sd<30&&g.e>12}}
+      if(!beach){U.uShBox.value.z=0;mist.visible=live=false;gi=NaN;got=null;return}
+      const S=SNAP*DX,i=Math.floor(X/S),j=Math.floor(Z/S),keep=R.getRenderTarget(),auto=R.autoClear;R.autoClear=false;let sx=0,sz=0;
+      const far=isNaN(gi)||!live||Math.abs(i-gi)*SNAP>=N||Math.abs(j-gj)*SNAP>=N;
       if(far||Math.abs(i-gi)>1||Math.abs(j-gj)>1||Math.abs(U.uTide.value-tide)>.03){own.uRise.value=far||isNaN(tide)?0:U.uTide.value-tide;sx=far?N*2:(i-gi)*SNAP;sz=far?N*2:(j-gj)*SNAP;gi=i;gj=j;tide=U.uTide.value;own.uGrid.value.set(i*S-N*DX/2,j*S-N*DX/2,0,0);draw(mBed,bed)}
-      owed=Math.min(owed+dt,.05);let n=0;const step=()=>{clock+=1/60;U.uIn.value.z=own.uT.value=clock;own.tS.value=a.textures[0];own.tA.value=a.textures[1];own.uShift.value.set(sx,sz);draw(mStep,b);[a,b]=[b,a];sx=sz=0;own.uRise.value=0};
-      if(far)lead=this.warm??600;for(let k=Math.min(lead,this.warm?1e4:10);k>0;k--,lead--)step();   // the first ten seconds of waves, a few at a time: one long piece of work would make a phone drop the picture
-      while(owed>=1/60-1e-6||sx||sz||own.uRise.value){step();owed-=1/60;if(++n>3)break}
-      own.tS.value=a.textures[0];own.tA.value=a.textures[1];draw(mShow,show);const g=own.uGrid.value;U.uShBox.value.set(g.x,g.y,1/(N*DX),N*DX);U.tSh.value=show.texture;U.uShOn.value=1;live=true;
-      fetch_();ask=null;askD=1e9;focus={x:eye.position.x-m[8]*9,z:eye.position.z-m[10]*9};R.setRenderTarget(keep);R.autoClear=auto},
-    /** for whoever floats: height over still water of these waves, and how much they count. x, z from the middle */
-    lift(x,z,g){if(!U.uShOn.value)return null;const fd=Math.hypot(x-focus.x,z-focus.z);if(fd<askD){askD=fd;ask={x,z}}const inside=sst(12,45,g.e);if(!inside)return null;const B=U.uShBox.value,q=Math.max(Math.abs((x-B.x)*B.z-.5),Math.abs((z-B.y)*B.z-.5)),W=sst(.49,.41,q)*inside,o=incoming(x,z,g)*inside*sst(420,160,Math.hypot(x-U.uCam.value.x,z-U.uCam.value.z));let y=o;
-      if(got&&W){const u=(x-got.ox)/DX,w=(z-got.oz)/DX,i=Math.floor(u),j=Math.floor(w);if(i>=0&&j>=0&&i<23&&j<23){const k=j*24+i,a=u-i,b=w-j,Y=got.y,s=(Y[k]*(1-a)+Y[k+1]*a)*(1-b)+(Y[k+24]*(1-a)+Y[k+25]*a)*b;y=o+(s-o)*W}}return{y,W:inside}}}}
+      const step=()=>{sim+=1/60;U.uIn.value.z=own.uT.value=sim;own.tS.value=a.textures[0];own.tA.value=a.textures[1];own.uShift.value.set(sx,sz);draw(mStep,b);[a,b]=[b,a];sx=sz=0;own.uRise.value=0};
+      // it begins some seconds back and catches up a few steps a picture: one long piece of work would make a phone drop the picture. A device that cannot keep up skips instead of falling behind
+      if(far){sim=clock-(this.warm??360)/60;lead=true}let n=0;const most=lead?(this.warm?1e4:lite?8:12):3;while((sim<clock-1/120||sx||sz||own.uRise.value)&&n++<most)step();
+      if(sim>=clock-1/60)lead=false;else if(!lead)sim=clock;U.uIn.value.z=clock;
+      own.tS.value=a.textures[0];own.tA.value=a.textures[1];draw(mShow,show);const g=own.uGrid.value;U.uShBox.value.set(g.x,g.y,1/(N*DX),N*DX);U.tSh.value=show.texture;mist.visible=live=true;
+      if(!lite)fetch_();ask=null;askD=1e9;focus={x:eye.position.x-m[8]*9,z:eye.position.z-m[10]*9};R.setRenderTarget(keep);R.autoClear=auto},
+    /** for whoever floats: what these waves add to the calm water (add), and the simulated surface where it is known (y, counting W). x, z from the middle */
+    lift(x,z,g){if(!U.uShOn.value||g.e<=12)return null;const in_=sst(12,45,g.e),near=in_*sst(-72,-40,g.sd),f=Math.max(sst(195,290,g.e),near)*sst(700,300,Math.hypot(x-U.uCam.value.x,z-U.uCam.value.z));if(f<=0)return null;const out={add:incoming(x,z,g)*f,y:0,W:0};if(!live||lite)return out;
+      const fd=Math.hypot(x-focus.x,z-focus.z);if(fd<askD){askD=fd;ask={x,z}}const B=U.uShBox.value,W=near*sst(.49,.41,Math.max(Math.abs((x-B.x)*B.z-.5),Math.abs((z-B.y)*B.z-.5)));
+      if(got&&W){const u=(x-got.ox)/DX,w=(z-got.oz)/DX,i=Math.floor(u),j=Math.floor(w);if(i>=0&&j>=0&&i<23&&j<23){const k=j*24+i,a=u-i,b=w-j,Y=got.y;out.y=(Y[k]*(1-a)+Y[k+1]*a)*(1-b)+(Y[k+24]*(1-a)+Y[k+25]*a)*b;out.W=W}}return out}}}
