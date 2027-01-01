@@ -11,13 +11,14 @@ export function createSampler(rgba,size){const mips=[{n:size,d:[0,1,2].map(c=>Fl
 const travel=e=>{const x=clamp(e+80,0,80),y=clamp(e,0,80);return min(e+80,0)*.095+.135*x+.00038125*x*x+.196*y+.0010875*y*y+max(e-80,0)*.37};
 /** the wave at (x,z), metres from the middle of the map. e, open: as at() gives them; meet: how squarely this side faces the swell.
     u: where in the wave (0 at the crest), y: metres it lifts the water, push: metres it carries the water inwards */
+/** a broken wave, by its height against the water it runs in: 0 whole, 1 breaking along all its front */
+export const broken=(H,depth)=>sst(.40,.72,H/max(.3,depth));
 export function breaker(noise,x,z,{e,open,meet,t,tide,swell,T=12},out={}){
-  const high=clamp(tide/.9+.5),es=e-(high-.5)*36,ex=sst(-.45,.60,meet)*mix(.16,1,open);
-  const along=noise(x/1700,z/1700,3.5,0)*2.6+noise(x/420,z/420,4.2,1)*.35,part=sst(.22,.70,noise(x/760+t*.0016,z/760+t*.0016,3,0)),big=swell/1.6,
-    sets=.64+.36*Math.sin(t*.05235988+noise(x/2600,z/2600,4,0)*9+z*.0011),hard=ex*sets*(.50+.75*part)*mix(.45,1,min(big,1))*sqrt(max(big,.2))*mix(1.20,.80,high);
+  const high=clamp(tide/.9+.5),along=noise(x/1700,z/1700,3.5,0)*2.6+noise(x/420,z/420,4.2,1)*.35,part=sst(.22,.70,noise(x/760+t*.0016,z/760+t*.0016,3,0)),
+    sets=.64+.36*Math.sin(t*.05235988+noise(x/2600,z/2600,4,0)*9+z*.0011),hard=min(swell*max(0,.06+.94*meet)**.8*mix(.16,1,open)*sets*1.53*(.70+.45*part),3),es=e-(high-.5)*36+clamp((hard-1.2)*12,-10,16);
   let u=(t-travel(e))/T+along*2;u-=floor(u);
-  const sh=sst(-55,8,es),pass=mix(.05,.24,high)*exp(-max(es-80,0)/mix(60,190,high)),shelf=mix(.15,.28,high);
-  const H=min(hard,1.5)*1.55*(es<80?mix(sst(-190,8,es)*.98,shelf,sst(14,80,es)):pass/mix(.05,.24,high)*shelf)*sst(130,60,es);
+  const sh=sst(-55,8,es),pass=exp(-max(es-80,0)/mix(60,190,high)),shelf=mix(.15,.28,high);
+  const H=hard*(es<80?mix(sst(-190,8,es)*.98,shelf,sst(14,80,es)):pass*shelf)*sst(130,60,es);
   out.u=u;out.y=0;out.push=0;
   if(es>-195&&H>.01){const h=mix(.5+.5*cos(6.28318*u),u<.5?exp(-u*6.5):sst(.885,1,u),sh);out.y=H*(h-mix(.5,.22,sh));out.push=H*h*h*1.15*sh}
   return out}

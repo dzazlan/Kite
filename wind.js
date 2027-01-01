@@ -11,16 +11,19 @@ const YEARS={
  2025:[['E',7],['N',6],['NW',6],['W',5],['W',9],['W',9],['W',11],['W',10],['WNW',9],['W',9],['NW',5],['E',5]]};
 const POINTS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 export const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
-/** The swell that reaches the ocean side of the reef in a month: height (m) and where it comes from (compass degrees). An estimate from published wave climate, not a measurement at this atoll:
- *  south to south-east groundswell from the Southern Ocean is biggest in June to August; in the north-east monsoon the sea is smaller and from the east, India shading the far north. */
-const PERIOD=[10,10,10,11,13,14,14,14,13,12,10,10];   // never under 10 s: what reaches these reefs from the ocean is swell
-const SWELL=[[1.1,95],[.9,100],[.9,115],[1.2,140],[1.5,155],[1.7,160],[1.7,160],[1.6,155],[1.4,150],[1.3,140],[1.0,110],[1.1,95]];
-export const swellOf=m=>({m:SWELL[m][0],from:SWELL[m][1]*Math.PI/180,T:PERIOD[m]});
+/** The swell outside the reef in a month: height (m), where it comes from (compass degrees) and the seconds between waves. From a wave model (Meteo-France MFWAM, by Open-Meteo), the middle value of 2022 to 2025,
+ *  at 6 N on both sides of the Maldives (Jazlan's Shaviyani guide, page 11). SWELL: the ocean in the east, 74.25 E, which Funadhoo and Farukolhu look out on. WEST: 71.75 E, for the reefs along the atoll's west side.
+ *  The seconds there are the mean of all waves; the larger ones, which make the sets, are some 1.2 times as long. Never under 10: so Jazlan wants it. */
+const SWELL=[[.83,67.5,5.8],[.74,157.5,8.6],[.81,157.5,8.8],[.90,157.5,8.9],[.86,157.5,9.2],[1.14,157.5,9.6],[1.37,157.5,9.6],[1.24,157.5,9.6],[1.20,157.5,9.1],[1.00,157.5,9.1],[.88,157.5,8.9],[.84,157.5,8.8]];
+const WEST=[[.66,202.5,8.5],[.63,202.5,9.6],[.66,180,9.8],[.85,202.5,10.2],[1.00,202.5,8.9],[1.50,292.5,7.4],[1.70,292.5,7.7],[1.28,292.5,8.0],[1.06,180,8.4],[1.02,180,9.2],[.72,202.5,9.6],[.72,202.5,9.4]];
+const swellIn=(l,m)=>({m:l[m][0],from:l[m][1]*Math.PI/180,T:Math.round(Math.max(10,l[m][2]*1.2)*10)/10});
+export const swellOf=m=>swellIn(SWELL,m),westOf=m=>swellIn(WEST,m);
 /** the sea of a day: the month's swell, a strong wind adding height, shortening it and turning it a little its own way. own: what was set by hand (m in metres, from in degrees, T in seconds) */
-export const seaOf=(m,wind,own={})=>{const b=swellOf(m),over=Math.max(0,(wind.knots??0)-14),a=Math.min(.3,over*.02),x=Math.sin(b.from)*(1-a)+Math.sin(wind.from)*a,z=Math.cos(b.from)*(1-a)+Math.cos(wind.from)*a;
+export const seaOf=(m,wind,own={})=>{const over=Math.max(0,(wind.knots??0)-14),a=Math.min(.3,over*.02),one=b=>{const x=Math.sin(b.from)*(1-a)+Math.sin(wind.from)*a,z=Math.cos(b.from)*(1-a)+Math.cos(wind.from)*a;
   return{m:own.m??b.m+over*.025,from:own.from!=null?own.from*Math.PI/180:Math.atan2(x,z),T:Math.max(10,own.T??b.T-over*.12)}};
+  return{...one(swellOf(m)),west:one(westOf(m))}};
 /** what is normal in a month, in words: the wind at the station, the riding day the game makes of it, and the swell */
-export const normalOf=m=>{const q=month(m),s=swellOf(m);return`Normal for ${MONTHS[m]}: wind from ${[...new Set(q.from.filter(p=>p!=='VRB'))].join(' or ')}, ${Math.round(q.mean)} knots on average day and night (a good riding day: about ${Math.round(q.mean+10.5)}). Swell ${s.m} m from the ${pointOf(s.from)} outside the reef (estimate).`};
+export const normalOf=m=>{const q=month(m),s=swellOf(m),w=westOf(m);return`Normal for ${MONTHS[m]}: wind from ${[...new Set(q.from.filter(p=>p!=='VRB'))].join(' or ')}, ${Math.round(q.mean)} knots on average day and night (a good riding day: about ${Math.round(q.mean+10.5)}). Swell ${s.m} m from the ${pointOf(s.from)} outside the reef here, ${w.m} m from the ${pointOf(w.from)} on the atoll's west side.`};
 /** the compass point of a heading in radians */
 export const pointOf=h=>POINTS[Math.round((h/(2*Math.PI)*16+16)%16)%16];
 /** How the lagoon is on such a day, for the card: the gusts give the word for the water. water: about how warm the sea is here in that month (C), a rough table, not a measurement */

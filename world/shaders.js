@@ -207,13 +207,16 @@ float travel(float e){float x=clamp(e+80.,0.,80.),y=clamp(e,0.,80.);return min(e
 float gLee=1.;
 float wayOut(vec2 p,vec2 n,float e){if(e<30.)return 1.;float o=1.,L=min(e+20.,320.);for(int i=0;i<10;i++){o*=1.-smoothstep(-4.,5.,rawShape(p+n*(L*(float(i)+.5)/10.)).y);if(o<.02)return 0.;}return o;}
 void breaker(vec2 p,float e0,vec2 n,out float along,out float hard,out float u,out float H,out float sh){
-  float t=high01(),e=e0-(t-.5)*36.,meet=dot(-uSwellD,n),ex=smoothstep(-.45,.60,meet)*mix(.16,1.,oceanSide(p));
+  float t=high01(),meet=dot(-uSwellD,n);
   along=textureLod(tClouds,p/1700.,3.5).r*2.6+textureLod(tClouds,p/420.,4.2).g*.35;
-  float part=smoothstep(.22,.70,textureLod(tClouds,p/760.+uTime*.0016,3.).r),big=uSwellH/1.6;
-  hard=ex*sets(p)*(.50+.75*part)*mix(.45,1.,min(big,1.))*sqrt(max(big,.2))*mix(1.20,.80,t);u=fract((uTime-travel(e0))/uPeriod+along*2.);
-  sh=smoothstep(-55.,8.,e);float pass=mix(.05,.24,t)*exp(-max(e-80.,0.)/mix(60.,190.,t));
-  H=min(hard,1.5)*1.55*(e<80.?mix(smoothstep(-190.,8.,e)*.98,mix(.15,.28,t),smoothstep(14.,80.,e)):pass/mix(.05,.24,t)*mix(.15,.28,t));
+  float part=smoothstep(.22,.70,textureLod(tClouds,p/760.+uTime*.0016,3.).r);
+  // as high as the swell outside, by how squarely it meets this side, half as high again in the best of a set, and raised by the slope; a big one breaks further out
+  hard=min(uSwellH*pow(max(0.,.06+.94*meet),.8)*mix(.16,1.,oceanSide(p))*sets(p)*1.53*(.70+.45*part),3.);float e=e0-(t-.5)*36.+clamp((hard-1.2)*12.,-10.,16.);u=fract((uTime-travel(e0))/uPeriod+along*2.);
+  sh=smoothstep(-55.,8.,e);
+  H=hard*(e<80.?mix(smoothstep(-190.,8.,e)*.98,mix(.15,.28,t),smoothstep(14.,80.,e)):exp(-max(e-80.,0.)/mix(60.,190.,t))*mix(.15,.28,t));
   gLee=H>.001?wayOut(p,n,e0):1.;H*=gLee;hard*=gLee;}
+// white water is where a wave is too high for the water it runs in. Over deeper water it goes on whole, and breaks again on the next ridge or at the beach
+float breaks(float H,float d){return smoothstep(.40,.72,H/max(.3,d));}
 float roll(float u){return u<.5?exp(-u*6.5):smoothstep(.885,1.,u);}
 float face(float u,float sh){return mix(.5+.5*cos(6.28318*u),roll(u),sh);}
 float rollSlope(float u){float t=clamp((u-.885)/.115,0.,1.);return (u<.5?6.5*exp(-u*6.5):-6.*t*(1.-t)/.115);}   // against e
@@ -286,7 +289,7 @@ void main(){
   if(shf>.001||shW>0.){vec3 inc_=shf>.001&&shW<.99?incSea(p,px*2.,shA(p,e,-S.x)*vec2(shSw(e,S.y),1.))*shf:vec3(0.);big_=mix(inc_.yz,h0.yz,shW);s+=big_;
     // a crest that stands high for the water it is in crumbles: white along the top
     float up_=mix(inc_.x,h0.x,shW);vec2 to=normalize(uIw[1].xy),sl_=mix(inc_.yz,h0.yz,shW);shD=-dot(sl_,to);shU=up_;float ragged=texture(tClouds,p/19.).g*.6+texture(tClouds,p/5.3).b*.4;
-    shE=smoothstep(.08,.19,up_/max(-S.x,.45)+(ragged-.5)*.16)*smoothstep(.25,.6,-S.x)*smoothstep(.08,.15,up_)*(.12+.88*smoothstep(-.02,.045,shD));}
+    shE=smoothstep(.10,.23,up_/max(-S.x,.45)+(ragged-.5)*.16)*smoothstep(.25,.6,-S.x)*smoothstep(.08,.15,up_)*(.12+.88*smoothstep(-.02,.045,shD));}
   if(lag>.02){vec2 d=normalize(uSwellD*.55+uWdir*.75+vec2(.001));
     // broken up on purpose: each train wanders, comes in groups, and no crest is longer than some 30 m
     float m=textureLod(tClouds,p/520.,3.5).r*15.+textureLod(tClouds,p/150.,3.).g*5.5+textureLod(tClouds,p/37.,2.).b*2.6,by=smoothstep(-75.,-18.,S.y),pw=.35+.35*sat(uWind/8.)+sat(through_(uSwellH,0.,dot(uWdir,vec2(.96,.28))*sat(uWind/8.))/.55)*.8*(.45+.85*sets(p))*clamp(uPeriod/11.,.7,1.3);
@@ -308,14 +311,14 @@ void main(){
     if(F_>.02){float uo=fract((uTime-travel(e))/uPeriod+along*2.),ub=rq.z>.5?reefU(rq.x,rq.y):uo,du=.5/(${SITE.speed}.*uPeriod);
       {vec2 b_=-n*clamp(F_*1.3*(bore(fract(ub-du))-bore(fract(ub+du))),-.5,.5)*(1.-far);s+=b_;big_+=b_;}
       float lc_=texture(tClouds,p/11.+uDrift*.001).b*.6+texture(tClouds,p/3.7).g*.55;
-      float brk=smoothstep(.10,.34,F_/max(.35,-S.x)),fr=smoothstep(.945,.972,ub)*smoothstep(1.,.985,ub);   // broken: high for the water it runs in
-      surf=brk*(1.-gap)*(max(exp(-ub*16.),smoothstep(.972,1.,ub))*(.30+1.0*smoothstep(.30,.80,lc_))+.34*exp(-ub*5.)*smoothstep(.52,.86,lc_));shD=max(shD,F_*.42*max(fr,smoothstep(.935,.96,ub)*smoothstep(1.,.97,ub))*(1.-gap));shU=max(shU,F_*exp(-ub*9.)*.8);
+      float brk=smoothstep(.24,.50,F_/max(.35,-S.x)),fr=smoothstep(.945,.972,ub)*smoothstep(1.,.985,ub);   // broken: high for the water it runs in
+      surf=brk*(1.-gap)*(max(exp(-ub*16.),smoothstep(.972,1.,ub))*(.30+1.0*smoothstep(.30,.80,lc_))+.34*exp(-ub*8.)*smoothstep(.52,.86,lc_));shD=max(shD,F_*.42*max(fr,smoothstep(.935,.96,ub)*smoothstep(1.,.97,ub))*(1.-gap));shU=max(shU,F_*exp(-ub*9.)*.8);
       col_run=F_;}}
   if(rq.z>0.&&rq.x<130.){vec3 r=reefSea(max(0.,reefDepth(rq.x-ledge(rq.y))+uTide));float ru=reefU(rq.x,rq.y),dh=(reefTall(reefU(rq.x+.5,rq.y),r.x,r.z)-reefTall(reefU(rq.x-.5,rq.y),r.x,r.z));
     s+=-uReefAt.zw*clamp(dh,-1.2,1.2)*(1.-far)*rq.z*smoothstep(130.,60.,rq.x);H=mix(H,r.x,rq.z);u=mix(u,ru,step(.5,rq.z));sh=mix(sh,r.z,rq.z);
-    float messy=sat(-clean()),thrown=mix(7.,4.,sat(uReefS.y))*mix(1.,3.2,smoothstep(-.25,.25,uTide)),lacy=texture(tClouds,p/13.+uDrift*.001).b*.7+texture(tClouds,p/4.3-uTime*.012).g*.6;
+    float messy=sat(-clean()),thrown=mix(8.5,5.5,sat(uReefS.y))*mix(1.,3.2,smoothstep(-.25,.25,uTide)),lacy=texture(tClouds,p/13.+uDrift*.001).b*.7+texture(tClouds,p/4.3-uTime*.012).g*.6;
     // white water: it bursts where the crest is, trails behind, and a skin of it lingers on the flat
-    surf+=rq.z*r.y*smoothstep(130.,40.,rq.x)*(max(exp(-ru*thrown),smoothstep(.965-.05*messy,.995,ru))*(1.1+.3*messy)*(.55+.75*lacy)+mix(.42,.10,smoothstep(-.25,.25,uTide))*smoothstep(130.,10.,rq.x)*smoothstep(.45,.9,lacy));
+    surf+=rq.z*r.y*smoothstep(130.,40.,rq.x)*(max(exp(-ru*thrown),smoothstep(.965-.05*messy,.995,ru))*(1.1+.3*messy)*(.55+.75*lacy)+mix(.30,.08,smoothstep(-.25,.25,uTide))*exp(-ru*3.)*smoothstep(130.,10.,rq.x)*smoothstep(.45,.9,lacy));
     surf*=mix(1.,.22+.85*smoothstep(.35,.85,lacy),messy*(1.-smoothstep(.9,.99,ru)));
     surf*=smoothstep(0.,.45,rq.z+(texture(tClouds,p/57.).b-.5)*.9*(1.-rq.z));
     lip_=rq.z*r.z*smoothstep(.978,.997,ru)*(1.-r.y)*.55;}
@@ -375,11 +378,13 @@ void main(){
   // ---- white water, worked out only where there may be some
   float fa=0.,edge=max(lvl-S.x,0.),cap=0.;
   if(o>.05){float crest=texture(tWaves,(turn(p,-wa)-vec2(uTime*3.6,0.))/71.,1.5).b;cap=o*smoothstep(.70,.98,crest+sw.x*.07+.028*(uWind-8.)+(cat-.55)*.4)*sat((uWind-4.5)*.25);}
-  float ti=high01(),es=e-(ti-.5)*36.,zone=reefy?hard*mix(1.15,.78,ti)*smoothstep(-14.,10.,es)*smoothstep(150.,55.,es)*(1.-rq.z):0.;bool shore=S.y>-16.&&still<.9&&run>.001;
+  float ti=high01(),es=e-(ti-.5)*36.,zone=reefy&&e<300.?breaks(H,-S.x)*smoothstep(.10,.32,H)*(1.-rq.z):0.;bool shore=S.y>-16.&&still<.9&&run>.001;
   lcap=smoothstep(.62,.93,lcap)*smoothstep(5.5,12.,uWind);
   if(surf>.02||lip_>.02||zone>.02||cap>.02||shore||wf>.02||lcap>.02||rf>.02){
     float n1=texture(tLight,p/8.5+uDrift*.0042).b,n2=texture(tLight,turn(p,1.)/29.-uTime*.008).b,lace=n1*.55+n2*.60,n3=texture(tClouds,turn(p,.4)/47.+uTime*.006).b,lc=lace*.62+n3*.38;
-    float lip=smoothstep(.945-.055*crumb,.995-.02*crumb,u),frontF=mix(max(exp(-u*1.75),lip*.95),.42,smoothstep(1.5,7.,px)),foam=zone*(frontF*1.22*mix(1.,.80,smoothstep(20.,110.,es))+(.10+.16*crumb)*smoothstep(125.,20.,es));foam=min(foam,1.12)*(.80+.34*n2);
+    float lip=smoothstep(.945-.055*crumb,.995-.02*crumb,u),
+      // the foam stays where it was made while the crest runs on: thick for the first metres behind it, then torn into patches, and gone. A higher wave leaves more
+      back_=u*uPeriod/slow(e),Lf=mix(4.5,12.,sat(H*.7)),trail=exp(-back_/Lf),frontF=mix(max(trail,lip),mix(.16,.30,sat(H)),smoothstep(2.,9.,px)),foam=zone*(frontF*1.30+(.34+.20*crumb)*exp(-back_/(Lf*2.6))*smoothstep(1.2,.0,trail));foam=min(foam,1.12)*(.80+.34*n2);
     fa=mix(sat(foam*.62),smoothstep(.98-foam*.95,1.62-foam*.80,lc+.12),1./(1.+px*.5));
     fa=max(fa,mix(sat(surf*.75),smoothstep(1.0-surf*.95,1.6-surf*.75,lc+.12),1./(1.+px*.35)));fa=max(fa,lip_);
     fa=max(fa,cap*mix(.05,smoothstep(.55,1.05,lc+.25*cap),1./(1.+px*2.5))*.7);

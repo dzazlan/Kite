@@ -1,8 +1,13 @@
 // What a reef leaves of the ocean's swell, and the tides, after measurements in the Maldives. No drawing in it. Test: node --test tests/lagoon.test.mjs
 // Tides, metres from mean sea level: the gauge at Hanimaadhoo, the nearest one (University of Hawaii Sea Level Center, 2022, given there in feet: MLLW 2.0, MLW 2.5, MSL 3.4, MHW 4.3, MHHW 4.6).
 export const TIDE={low:-.27,mid:0,high:.27,lowest:-.43,highest:.37};
-/** the tide as it moves: two highs a day, one higher than the other. turn: radians, one round is half a day */
-export const moving=turn=>.27*Math.sin(turn)+.09*Math.sin(turn/2+.9);
+/** how large the tides of a day are against the mean: 1.3 near full and new moon (spring), .7 near the half moons (neap), a day and a half after the moon itself. ms: as Date.now() */
+export const MOON=29.530588;const ageOf=ms=>{const d=(ms-Date.UTC(2000,0,6,18,14))/864e5%MOON;return d<0?d+MOON:d};
+export const springs=ms=>1+.3*Math.cos((ageOf(ms)-1.5)/MOON*4*Math.PI);
+/** the tide of a day in words */
+export const tideWords=ms=>{const k=springs(ms),a=ageOf(ms)/MOON;return k>1.12?`Spring tide, near ${a>.25&&a<.75?'full':'new'} moon: lower lows and higher highs`:k<.88?'Neap tide, near half moon: the water hardly rises and falls':'An average tide, between spring and neap'};
+/** the tide as it moves: two highs a day, one higher than the other. turn: radians, one round is half a day; range: springs() of the day */
+export const moving=(turn,range=1)=>range*(.27*Math.sin(turn)+.09*Math.sin(turn/2+.9));
 // Waves. Worked out with REEF3D (its SFLOW model, reef3d.com) over the very reef of this game (reefs.js): 24 runs straight in (swell 0.8 to 3 m, 9.5 and 13 s, low to high water) and 3 at a slant of 30, 50 and 67.5 degrees.
 // The rules below are lines laid through those runs; for most places they are within some 15% of them. 20 m behind the edge about half of the height is left, 60 m in a third: as measured (Ferrario and others 2014: 37%).
 // A swell that comes at a slant brings less over: cos(angle)^0.8. More gets in with the tide and with longer waves; of a big swell a smaller share. The waves over the flat hold on to the water (LIMIT of its depth), and the breakers pile some water up there (setup)
