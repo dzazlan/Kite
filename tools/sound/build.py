@@ -28,10 +28,22 @@ def calm(x,over=4,lo=280,times=2):
             o.append(S.istft(Z*10**(-D*1.25/20),R,nperseg=2048,noverlap=1536)[1][:len(c)])
         x=np.stack(o,1)
     return x
-def foam(at,secs):
-    """the rush of white water, from where the waves break, always equally strong"""
-    l=[];x=band(read('b_waves.ogg',2),300);e=N.uniform_filter1d((x**2).mean(1),R//4);top=np.percentile(e,80);w=x[e>top];n=int((secs+1.5)*R);i=int(at*R);w=w[i:i+n]
-    return even(w,.25,.85)/np.sqrt((w**2).mean())
+FOAM=None
+def foam(secs,lo=120,hi=None,ch=2,lumps=0,grain=.9):
+    """the rush of white water for as long as one likes: pieces from where the waves break, laid softly over each other. lumps: how unevenly it runs, as water under a board does (dB)"""
+    global FOAM
+    if FOAM is None:
+        x=band(read('b_waves.ogg',2),90);e=N.uniform_filter1d((x**2).mean(1),R//4);FOAM=(x,np.flatnonzero(N.minimum_filter1d(e,int(.5*R))>np.percentile(e,74)))
+    x,at=FOAM;n=int(secs*R);g=int(grain*R);o=np.zeros((n+2*g,2));w=np.sin(np.linspace(0,np.pi,g))[:,None]
+    for i in range(0,n+g,g//4):
+        a=min(rnd.choice(at),len(x)-g);p=x[a:a+g];p=p/np.sqrt((p**2).mean());o[i:i+g]+=p[:,::rnd.choice([-1,1])]*w
+    o=band(o[g:g+n],lo,hi)
+    if lumps:
+        q=sum(k*(v:=S.sosfiltfilt(S.butter(2,f,'band',fs=100,output='sos'),rnd.normal(size=int(secs*100)+1)))/v.std() for f,k in(((.25,1),.6),((1,3.2),.65),((3.5,8),.45)));o*=10**(lumps*np.interp(np.arange(n)/R*100,np.arange(len(q)),q).clip(-2.2,2.2)/20)[:,None]
+    return o if ch==2 else o.mean(1,keepdims=True)
+def slap(secs):
+    """the flat board on a small wave: a short burst of the same foam, dull and hard at first, then a light shower"""
+    n=int(secs*R);t=np.arange(n)/R;a,b=rnd.uniform(.035,.06),secs*rnd.uniform(.2,.3);return(2.2*foam(secs,90,rnd.uniform(1100,1900),1)[:,0]*np.exp(-t/a)+.5*foam(secs,900,7000,1)[:,0]*np.exp(-t/b)*(1-np.exp(-t/.03)))*(1-np.exp(-t/.004))
 def loop(x,at,secs,fade=1.0):
     a,n,f=int(at*R),int(secs*R),int(fade*R);o=x[a:a+n].copy();t=np.linspace(0,1,f)[:,None]
     # the piece just before the start fades in under the end, so that the end runs into the start
@@ -39,27 +51,18 @@ def loop(x,at,secs,fade=1.0):
 def save(name,x,rate):
     p=int(PAD*R);write(name+'.mp3',np.concatenate([x[-p:],x,x[:p]]),rate);print(name,round(len(x)/R,4),'s')
 if __name__=='__main__':
-    hull=calm(even(band(read('b_boat.ogg',2),70),1.2,.2))[int(5*R):int(24.5*R)];hull=hull/np.sqrt((hull**2).mean());f=foam(1,18);m=min(len(f),len(hull));swell=np.sqrt(N.uniform_filter1d((hull**2).mean(1),R//8))[:m,None]
-    save('hull',soft(loop(hull[:m]+.75*f[:m]*(.4+.6*swell),1,18)),'96k')   # the boat's water with the rush of foam over it, for a board is faster than a boat; both swell together
-    save('stream',soft(loop(calm(even(band(read('b_stream.ogg'),350),.8,.6)[int(18*R):int(34*R)]),2,11)),'64k')
+    # the water under the board: nothing but breaking sea. A boat's recording creaks, and bubbles chirp
+    save('water',soft(loop(foam(20,lumps=3.2),1,18)),'96k')
     save('wind',soft(loop(calm(even(band(read('b_wind.ogg'),35,5000),3,.15)),1.2,13.2)),'64k')
     save('waves',soft(loop(band(read('b_waves.ogg'),40),8,30,2)),'64k')
-    save('spray',soft(loop(foam(4,6.2).mean(1,keepdims=True),.8,6.2,.6)),'64k')
-    save('chop',soft(loop(calm(band(read('l2_03.ogg'),70)),.7,8.8,.7)),'64k')
-    # the canopy: real cloth, shaken again and again, each time a little different
-    cl=[];
-    for f in[SRC/('c_'+k) for k in('k2.ogg','m01.wav','m02.wav','m03.wav','m04.wav')]:   # those that flap; the others rub and creak
-        x=calm(band(read(f.name),130,2600))[:,0];i=abs(x).argmax();x=x[max(0,i-900):i+int(.16*R)].copy();x*=np.exp(-np.arange(len(x))/(.05*R));x[:200]*=np.linspace(0,1,200);cl.append(x/np.sqrt((x**2).mean())*.1)
-    n=int(8*R);o=np.zeros(n);t=0
-    while t<7.95:
-        x=cl[rnd.integers(len(cl))];q=rnd.uniform(.72,1.15);x=np.interp(np.arange(0,len(x)-1,q),np.arange(len(x)),x);o[(int(t*R)+np.arange(len(x)))%n]+=x*rnd.uniform(.35,1);t+=rnd.uniform(.075,.15)
-    save('canopy',soft(o[:,None],.10),'64k')
+    save('spray',soft(loop(foam(8.5,500,ch=1,lumps=2.5),1,7,.6)),'64k')
+    save('chop',soft(loop(foam(11.5,90,750,ch=1,lumps=6.5,grain=.5),1,9.5,.7)),'64k')
     # the short ones, one after the other in one file, with silence between
     hits=[('fall1','s_04.ogg',1.0),('fall2','w_water_in.ogg',1.1),('fall3','s_07.ogg',1.3),('land1','s_01.ogg',1.2),('land2','s_05.ogg',1.1),('land3','s_08.ogg',.7),('land4','s_11.ogg',1.1),
-          ('slap1','s_02.ogg',.6),('slap2','s_13.ogg',.7),('slap3','s_14.ogg',.55),('out1','w_water_out.ogg',.7),('out2','s_03.ogg',.75),('swish1','sw_1.wav',.4),('swish2','sw_3.wav',.55),('swish3','sw_6.wav',.6)]
+          ('slap1',None,.55),('slap2',None,.7),('slap3',None,.6),('slap4',None,.5),('out1','w_water_out.ogg',.7),('out2','s_12.ogg',.8),('swish1','sw_1.wav',.4),('swish2','sw_3.wav',.55),('swish3','sw_6.wav',.6)]
     gap=np.zeros(int(.2*R));l=[gap];at=.2;print('HITS={',end='')
     for k,f,secs in hits:
-        x=calm(band(read(f),45),6)[:,0];w=np.where(abs(x)>.02*abs(x).max())[0];x=x[max(0,w[0]-200):][:int(secs*R)].copy();m=min(len(x)//3,int(.12*R));x[-m:]*=np.linspace(1,0,m)**2;x[:150]*=np.linspace(0,1,150)
+        x=calm(band(read(f),45),6)[:,0] if f else slap(secs);w=np.where(abs(x)>.02*abs(x).max())[0];x=x[max(0,w[0]-200):][:int(secs*R)].copy();m=min(len(x)//3,int(.12*R));x[-m:]*=np.linspace(1,0,m)**2;x[:150]*=np.linspace(0,1,150)
         x*=.14/np.sqrt((x[:int(.35*R)]**2).mean());x=np.tanh(x/.8)*.8
         print(f"{k}:[{at:.3f},{len(x)/R:.3f}],",end='');l+=[x,gap];at+=(len(x)+len(gap))/R
     print('}');write('hits.mp3',np.concatenate(l)[:,None],'80k')
