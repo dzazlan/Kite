@@ -27,6 +27,8 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{},
     rideable:(X,Z)=>{const g=land.at(X,Z);return g.sd<-14&&g.depth>.35&&stage.calm(g)},
     /** height of the ground or sea floor, distance to the shore (below 0: water), depth and plants at a place */
     at:land.at,
+    /** how tall (m) and how dense (0 to 1) the trees stand there, or null */
+    cover:land.cover,
     /** what one flies into at a place: 'tree', 'house', 'boat' or null */
     hit:(X,Y,Z)=>land.solids.hit(X,Y,Z)||(stage.ctx.m.isles.hit(X,Y,Z)?'boat':null),
     /** for the ears only (audio/ears.js): the plants round a place, the moored boats, the short waves, and how much it is night. It only reads */

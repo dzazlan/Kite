@@ -54,6 +54,8 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
       if(d){const g=new THREE.InstancedBufferGeometry();g.index=drop.index;g.setAttribute('position',drop.attributes.position);g.setAttribute('iP',new THREE.InstancedBufferAttribute(d,4));g.instanceCount=d.length/4;const m=new THREE.Mesh(g,spray);m.frustumCulled=false;m.renderOrder=3;scene.add(m);c.spray=m;c.off.push(()=>{scene.remove(m);g.index=null;g.deleteAttribute('position');g.dispose()})}}
     c.wave=c.wet=c.mine=null;if(c.l===2)c.veg=c.edge=c.open=c.dark=null;c.done=true};
   const drop_=c=>{for(const p of c.parts||[]){scene.remove(p.m);p.m.geometry.dispose();tris-=p.n}for(const f of c.off||[])f()};
+  /** how tall and how dense the trees stand at a place: [m, 0 to 1], or null where no single trees are known */
+  const woods=(X,Z)=>trees.canopy(X-CX,Z-CZ);
   const solids=createSolids({plants:(X,Z,r)=>trees.plants(X-CX,Z-CZ,r).map(p=>(p.x+=CX,p.z+=CZ,p)),town:()=>built,ground:(X,Z)=>Z<-217500?Math.max(.8,at(X,Z).y):1.5});
   // Funadhoo and Farukolhu have their own plants, rocks and town. They come when one gets near, and go when one is far away
   let extra=null,busy=false,town=null,built=null,boats=[];
@@ -150,10 +152,10 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
     // how wide the sea has to open: all round when one looks down
     const half=view.fov/114.6,wide=Math.atan(Math.tan(half)*cam.aspect),low=-view.pitch+half;U.uYaw.value=view.yaw;U.uFan.value.x=low>1.30||view.pitch>1?Math.PI:Math.min(Math.PI,wide/Math.max(.25,Math.cos(Math.min(1.35,Math.max(0,low))))+.14);
     {const low=view.Y<700;for(const c of cells[0].values())if(c.spray)c.spray.visible=low}trees.update(cam.position);rocks.update(cam.position);town?.update(cam.position);if(dt>0)advance(dt);{const o=U.uCloud.value,a=U.uWdir.value,q=U.uWind.value*1.25*dt;o.x=(o.x+a.x*q)%16000;o.y=(o.y+a.y*q)%16000}cam.updateMatrixWorld();sky.render();if(fresh){fresh=false;mirror.all(heaven,cam.position)}else mirror.step(heaven,cam.position);shore?.frame(dt,cam);for(const f of first)f(R,cam);R.clear();R.render(scene,cam)};
-  const shore=waves?createShore({R,U,at,C:{X:CX,Z:CZ},lite,scene}):null;   // the waves in lagoon and on the beach; null for the classic water
+  const shore=waves?createShore({R,U,at,C:{X:CX,Z:CZ},lite,scene,cover:woods}):null;   // the waves in lagoon and on the beach; null for the classic water
   const first=[];   // what has to be painted before the picture itself: (renderer, camera)
   const setGust=q=>U.uGust.value.fromArray(q);   // for the dark patches: stage.js, gusts
   setClouds(.3);setWind({from:Math.PI/3,ms:7});
   return{shore,before:first,look,at,height,chop,setGust,middle:{X:CX,Z:CZ},setReef,surf,get reef(){return reef},
     /** how many dots the picture may have, against the usual 1 */
-    sharpness(k){share=k;most=scale=1;half=false;before=tries=good=sum=num=0;size()},get half(){return half},speed:()=>({rate,scale,half,dots:[canvas.width,canvas.height]}),get boats(){return boats},cam,advance,scene,movers,trees,solids,origin:{X:CX,Z:CZ},setWind,setSun,setSeason,get hour(){return hourNow},setBasin:m=>{U.uBasin.value=m},setSwell,setTide:m=>{U.uTide.value=m},get tide(){return U.uTide.value},setClouds,render,size,pace,view,U,renderer:R,arrive,chart,sheet,bounds:{X0:O.X0,Z0:O.Z0,X1:O.X0+O.nx*O.mpp,Z1:O.Z0+O.nz*O.mpp},lite,stats:()=>({lite,tris,scale,calls:R.info.render.calls,trees:trees.count,rocks:rocks.count,todo:todo.length,win:U.uWin.value.map(w=>Math.round(w.z)),...map.stats(),geo:R.info.memory.geometries})}}
+    sharpness(k){share=k;most=scale=1;half=false;before=tries=good=sum=num=0;size()},get half(){return half},speed:()=>({rate,scale,half,dots:[canvas.width,canvas.height]}),get boats(){return boats},cam,advance,scene,movers,trees,cover:woods,solids,origin:{X:CX,Z:CZ},setWind,setSun,setSeason,get hour(){return hourNow},setBasin:m=>{U.uBasin.value=m},setSwell,setTide:m=>{U.uTide.value=m},get tide(){return U.uTide.value},setClouds,render,size,pace,view,U,renderer:R,arrive,chart,sheet,bounds:{X0:O.X0,Z0:O.Z0,X1:O.X0+O.nx*O.mpp,Z1:O.Z0+O.nz*O.mpp},lite,stats:()=>({lite,tris,scale,calls:R.info.render.calls,trees:trees.count,rocks:rocks.count,todo:todo.length,win:U.uWin.value.map(w=>Math.round(w.z)),...map.stats(),geo:R.info.memory.geometries})}}

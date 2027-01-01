@@ -57,7 +57,7 @@ const half=h=>{const s=h&32768?-1:1,e=h>>10&31,m=h&1023;return e?s*2**(e-15)*(1+
 export const uniforms=()=>({tSh:{value:null},uShBox:{value:new THREE.Vector4(0,0,1,1)},uShOn:{value:0},uIw:{value:Array.from({length:7},()=>new THREE.Vector4())},uShR:{value:new THREE.Vector4()},uPk:{value:new THREE.Vector3(.3,0,1)},uIg:{value:new Float32Array(7)},uIn:{value:new THREE.Vector4()},tOpen:{value:null},uOpBox:{value:new THREE.Vector4()},tFoam:{value:foam()}});
 
 /** at(X,Z) is the world's own, C its middle. Coordinates in here are the picture's, counted from C */
-export function createShore({R,U,at,C,lite,scene}){
+export function createShore({R,U,at,C,lite,scene,cover}){
   const N=lite?192:320,gl=R.getContext(),full=!!gl.getExtension('EXT_color_buffer_float');let type=full?THREE.FloatType:THREE.HalfFloatType;gl.getExtension('EXT_color_buffer_half_float');
   const rt=(count,t,filter,wide=1)=>new THREE.WebGLRenderTarget(N*wide,N,{count,type:t,format:THREE.RGBAFormat,depthBuffer:false,minFilter:filter,magFilter:filter,generateMipmaps:false});
   const near=THREE.NearestFilter;let a=rt(2,type,near),b=rt(2,type,near);const whole=t=>{R.setRenderTarget(t);const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;R.setRenderTarget(null);return ok};
@@ -76,10 +76,10 @@ const aim=(X,Z)=>bearing(at,X,Z,[U.uSwellD.value.x,U.uSwellD.value.y]),from_=()=
   const shelter=(X,Z,dt)=>{const g=at(X+C.X,Z+C.Z),s=U.uSwellD.value,w=U.uWdir.value,c=Math.cos(angle),n=Math.sin(angle),r=reefOf({swell:U.uSwellH.value,T:U.uPeriod.value,tide:U.uTide.value,meet:s.x*c+s.y*n,open:g.open,wind:U.uWind.value,on:w.x*c+w.y*n});
     if(!seaR)seaR=r;else for(const k in r)seaR[k]+=(r[k]-seaR[k])*Math.min(1,dt*.7);U.uShR.value.set(seaR.swell*amp*SHORE.boost,seaR.wind*amp*SHORE.boost,1/seaR.coral,1/seaR.sand);return g};
   // land that stands in the way: a map of the water round the eye, worked out a few lines a picture and changed when it is whole (lee.js). At a new place at once
-  const lee=createLee(at),open_=new Uint8Array(lee.out.length),leeT=U.tOpen.value=new THREE.DataTexture(open_,LN,LN);leeT.minFilter=leeT.magFilter=THREE.LinearFilter;leeT.needsUpdate=true;let leeAt=null,leeNew=null,leeAge=0;
+  const lee=createLee(at,cover),open_=new Uint8Array(lee.out.length),leeT=U.tOpen.value=new THREE.DataTexture(open_,LN,LN);leeT.minFilter=leeT.magFilter=THREE.LinearFilter;leeT.needsUpdate=true;let leeAt=null,leeNew=null,leeAge=0;
   const land=(X,Z,dt)=>{const s=U.uSwellD.value,w=U.uWdir.value,l=Math.hypot(w.x,w.y)||1,now={x:X,z:Z,s:Math.atan2(s.y,s.x),w:Math.atan2(w.y,w.x)};leeAge+=dt;const far=leeAt?Math.hypot(X-leeAt.x,Z-leeAt.z):1e9;
     if(!leeNew&&(far>110||wrap(now.s-leeAt.s)>.12||wrap(now.w-leeAt.w)>.12||leeAt.first&&leeAge>4)){leeNew={...now,first:far>600};leeNew.box=lee.begin(X+C.X,Z+C.Z,[s.x,s.y],[w.x/l,w.y/l])}
-    if(leeNew&&lee.step(far>600?1e4:lite?3:8)){open_.set(lee.out);leeT.needsUpdate=true;leeAt=leeNew;leeNew=null;leeAge=0;U.uOpBox.value.set(leeAt.box[0]-C.X,leeAt.box[1]-C.Z,1/(LN*LC),0)}};
+    if(leeNew&&lee.step(far>600?1e4:lite?2:6)){open_.set(lee.out);leeT.needsUpdate=true;leeAt=leeNew;leeNew=null;leeAge=0;U.uOpBox.value.set(leeAt.box[0]-C.X,leeAt.box[1]-C.Z,1/(LN*LC),0)}};
   const openAt=(x,z)=>{const B=U.uOpBox.value;if(!B.z)return[1,1];const u=Math.min(LN-1.001,Math.max(0,(x-B.x)/LC-.5)),v=Math.min(LN-1.001,Math.max(0,(z-B.y)/LC-.5)),i=u|0,j=v|0,a=u-i,b=v-j,o=(j*LN+i)*4,q=k=>((open_[o+k]*(1-a)+open_[o+4+k]*a)*(1-b)+(open_[o+LN*4+k]*(1-a)+open_[o+LN*4+4+k]*a)*b)/255;return[q(0),q(1),q(2)]};
   const wrap=a=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a))),blow=()=>Math.atan2(U.uWdir.value.y,U.uWdir.value.x);
   const begin=(X,Z)=>{anchor={x:X,z:Z};seen={x:X,z:Z,ex:seen.ex,ez:seen.ez};angle=aim(X+C.X,Z+C.Z);T0=U.uPeriod.value;wd0=blow();sd0=from_();ws0=U.uWind.value;let d=0,n=0;for(let i=0;i<12;i++){const g=at(X+C.X+Math.sin(i)*30,Z+C.Z+Math.cos(i)*30);if(g.depth>.3){d+=g.depth;n++}}d0=Math.min(3,Math.max(.4,n?d/n:1));tide0=U.uTide.value;fresh=true;

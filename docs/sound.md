@@ -35,7 +35,9 @@ Speeds of others (from where they were); the gas of somebody else's ski (from it
 
 ## Not there, and why
 
-Rain and thunder (the game has none); terns and herons (no recording found whose licence allows it); a recorded kite, sail, jet ski or dhoni (none found that could be fetched; moored boats only have water lapping at them); people and machines on the islands; creaks of harness, bar and lines, on purpose.
+Rain and thunder (the game has none); herons, crested terns and noddies (no recording found whose licence allows it); a recorded kite, sail, jet ski or dhoni (none found that could be fetched; moored boats only have water lapping at them); people and machines on the islands; creaks of harness, bar and lines, on purpose.
+
+Black-naped terns are heard (`audio/terns.js`), on the sandbank and over the lagoon, but their voice is made, not recorded: none was found that may be used. Crows are a recording.
 
 ## To test it
 
