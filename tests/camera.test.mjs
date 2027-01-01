@@ -1,6 +1,6 @@
 // Where the cameras stand and look. node --test tests/camera.test.mjs
 import test from 'node:test';import assert from 'node:assert/strict';
-import {CAMS,frame,project,Lens, follow, aim, calmly} from '../camera.js';
+import {CAMS,frame,project,Lens, follow, aim, calmly, swing, mirror, SWING} from '../camera.js';
 const PHONE=.53,PAD=1.33,dir=(az,el,r)=>[Math.sin(az)*Math.cos(el)*r,Math.sin(el)*r,-Math.cos(az)*Math.cos(el)*r];
 // the wind blows to azimuth 0; the kite stands at `clock` from straight up (0) to the water's edge (±1.4), some way into the wind
 const kiteAt=(clock,deep,line)=>{const p=[Math.sin(clock),Math.cos(clock)],f=Math.hypot(...p,deep);return[p[0]/f*line,1+p[1]/f*line,-deep/f*line]};
@@ -29,3 +29,22 @@ test('behind and above: straight behind him and not turned by the kite; with the
       assert.ok(Math.abs(e.yaw) < 1e-9, 'turned by the kite'); assert.ok(r[1] < -.2 && r[1] > -.8, cam + ' ' + r[1]); } }
   assert.ok(!calmly({ mode: 'ride' }, CAMS.side) && !calmly({ mode: 'ride' }, CAMS.close));
 });
+
+test('changing direction: one even swing, round the downwind side, never in front of him', () => {
+  for (const first of [1, -1]) { const s = { a: NaN, v: 0 }, D = Math.PI / 180, W = a => Math.atan2(Math.sin(a), Math.cos(a)), wind = .8; let quick = 0, back = 0, was = null, worst = 0;
+    // the turn as the game rides it: edging up the wind, slowing down, off the other way. [seconds, mode, way from the wind, speed, side]
+    const at = t => t < 2 ? ['ride', 94, 7, 1] : t < 2.8 ? ['ride', 122, 6, 1] : t < 3.5 ? ['turn', 110, 3, 1] : t < 3.9 ? ['off', 100, .6, -1] : t < 5.2 ? ['off', -75, 1 + (t - 3.9) * 5, -1] : ['ride', -94, 9, -1];
+    for (let t = 0; t < 9; t += 1 / 60) { const [mode, deg, v, side] = at(t), h = wind + deg * D * first, m = { mode, side: side * first, vx: Math.sin(h) * v, vz: -Math.cos(h) * v }, a = swing(s, m, wind, 1 / 60) * first;
+      if (was !== null) { quick = Math.max(quick, Math.abs(a - was) * 60); if (t > 2.9) back = Math.max(back, a - was); } was = a; if (v > 4) worst = Math.max(worst, Math.abs(W(a * first + wind - h))); }
+    assert.ok(Math.abs(was + 94 * D) < .03, 'straight behind him again'); assert.ok(quick <= SWING.most + 1e-6, 'quick ' + quick); assert.ok(back < .02, 'swung back'); assert.ok(worst < 95 * D, 'seen from the front: ' + worst / D); }
+});
+test('the calm cameras stay calm while he changes direction', () => { for (const mode of ['turn', 'off', 'load', 'carve']) assert.equal(calmly({ mode }, CAMS.behind), 1); });
+
+test('whatever happens to him, the camera never jumps', () => { const s = { a: NaN, v: 0 }; let was = null;
+  for (const [mode, kd, side, deg, v] of [['ride',0,1,94,8],['load',0,1,100,8],['air',0,1,80,7],['air',0,1,-20,2],['wipe',0,1,10,1],['sit',0,1,0,0],['sit',1,1,0,0],['sit',1,-1,0,0],['sit',0,-1,-40,1],['off',0,-1,-80,2],['ride',0,-1,-94,8],['carve',0,-1,-20,8],['carve',0,-1,60,8],['ride',0,1,94,8]])
+    for (let i = 0; i < 45; i++) { const h = deg * Math.PI / 180, a = swing(s, { mode, kd, side, vx: Math.sin(h) * v, vz: -Math.cos(h) * v }, 0, 1 / 60, { down: side * .3 }); if (was !== null) assert.ok(Math.abs(a - was) <= SWING.most / 60 + 1e-9, mode); was = a; } });
+
+test('looked at from the side by hand: after the change of direction the view is still the same way', () => { const s = { a: NaN, v: 0 }, h = {}, D = Math.PI / 180, yaw = 85 * D; let was = null, first = null, far = 0, quick = 0;
+  const at = t => t < 2 ? ['ride', 94, 9, 1] : t < 2.7 ? ['turn', 105, 4, 1] : t < 4 ? ['off', -75, 2, -1] : ['ride', -94, 9, -1];
+  for (let t = 0; t < 9; t += 1 / 60) { const [mode, deg, v, side] = at(t), m = { mode, side, vx: Math.sin(deg * D) * v, vz: -Math.cos(deg * D) * v }, a = swing(s, m, 0, 1 / 60) - yaw * mirror(h, m, 0, 1 / 60); first ??= a; far = Math.max(far, Math.abs(a - first)); if (was !== null) quick = Math.max(quick, Math.abs(a - was) * 60); was = a; }
+  assert.ok(far < 25 * D, 'the view went round by ' + far / D); assert.ok(quick < .6, 'quick ' + quick); });

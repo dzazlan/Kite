@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='4.27';
+const VERSION='4.28';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {TIDE,moving} from './world/lagoon.js';
@@ -21,8 +21,8 @@ import {createSpotView,spotAsk} from './ui/droneview.js';
 import {createKiteAudio} from './sound.js';import {createEars} from './audio/ears.js';import {createChooser} from './audio/desk.js';import {createSoundPanel} from './audio/panel.js';import {LINE_LENGTH} from './world/player/lines.js';
 import {KiteBarInput} from './ui/bar.js';
 import {Grips} from './ui/grips.js';
-import {told} from './world/gauge.js';
-import {CAMS,calmly,follow as way,frame as frameOf,aim,Lens} from './camera.js';
+import {createRescue,lighter} from './rescue.js';import {told} from './world/gauge.js';
+import {CAMS,calmly,swing,mirror,follow as way,frame as frameOf,aim,Lens} from './camera.js';
 import {createReplay,worth,shot as replayShot} from './replay.js';
 import {createScreen,turned,within} from './ui/screen.js';
 import {createAddHome} from './ui/addhome.js';
@@ -52,8 +52,10 @@ try{
   if('sound' in S){if(!+S.sound)S.volume=0;delete S.sound}if('travel' in S){S.sense=senseOf(+S.travel);delete S.travel}
   // the game starts wide and from behind, with a lighter bar. Who played before gets that once too, then keeps their own choice
   if(store.get('start',0)<1){if(+S.see===80)S.see=50;const z=store.get('zoom',null);if(z){z[2]=1;store.set('zoom',z)}store.set('view',2);store.set('settings',S);store.set('start',1)}
+  let box={getItem(){return null},setItem(){},removeItem(){}};try{box=sessionStorage}catch{}const rescue=createRescue({box}),fewer=lighter(rescue.times);   // after a fall: a smaller picture for this visit
   let world=null;const scr=createScreen({changed:()=>world?.size()});scr.set(S.screen);
   world=await createWorld(view,{shore:S.water!=='classic'&&store.get('shoreFail')!==VERSION,failed(why){console.error('New water: '+why);if(store.get('shoreFail')===VERSION)return;store.set('shoreFail',VERSION);location.reload()},on:s=>LOADING.say(WORDS[s]),progress:p=>LOADING.set(.6+p*.3)});
+  view.addEventListener('webglcontextlost',e=>{e.preventDefault();const again=rescue.lost();LOADING.open('Getting the picture back','Your phone took the graphics memory back. The game starts again with a lighter picture.');if(!again)return LOADING.fail('This phone has run out of graphics memory. Close other apps and tabs, then try again.');const go=()=>setTimeout(()=>location.reload(),600);if(document.hidden)document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()},{once:true});else go()});
   const sound=createKiteAudio(),kites=world.kites,rules=createRules(kites.tools),maps=createMaps(world);kites.rules=rules;
   const G={me:null,ski:null,tow:null,quad:null,pts:0,high:0,best:store.get('best',0),top:store.get('high',0),fast:0,time:0,side:1,up:0,fresh:true,pop:0,toast:0,hud:0,cam:store.get('view',2),lens:0,roll:0,gaze:0,nod:0,day:null,lee:1,leeAt:0,k:1,fov:68,head:0,mean:7,gust:0,note:'',noteFor:0,course:null,lesson:null,dirty:false,start:null,edge:false,stick:{x:0,y:0},fly:0,film:0};
   const lenses=(store.get('zoom',null)||[]).concat(Array(12).fill(1)).slice(0,12).map(z=>new Lens(z)),filmLens=new Lens(1),lens=()=>G.quad?filmLens:lenses[G.cam+(G.ski||G.tow?6:0)],craft=()=>G.me||G.ski||G.tow||G.quad;   // zoom and look, for every camera its own
@@ -110,7 +112,7 @@ try{
   let gauging=false;$('gaugeBtn').onclick=async()=>{if(gauging)return;gauging=true;const n=$('gaugeNote');n.hidden=false;n.textContent='Measuring. Leave the phone alone for a moment';$('gaugeBtn').disabled=true;try{const q=await world.gauge();n.textContent=told(q,world.speed().dots)}catch(e){n.textContent='It could not be measured here';console.error(e)}finally{gauging=false;$('gaugeBtn').disabled=false}};
   const paceNote=()=>{const v=world.speed();$('paceNote').textContent=`Just now ${Math.round(v.rate)} pictures a second, ${v.dots.join(' × ')} dots.${v.half?' Held at an even 30.':''}`};
   const NOTE={upright:'The game stands upright, also when you turn the device.',lying:'The game lies down, also when you turn the device.',follow:'The game turns with the device.'};
-  const used={reef(v){world.setReef(v)},tide(){world.setTide(tideNow())},screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(craft())G.fresh=true},spot(){tell();if(craft())G.dirty=true},month(){Object.assign(S,{from:null,knots:null,swell:null,period:null,swellFrom:null});store.set('settings',S);pick()},strength(){S.knots=null;store.set('settings',S);pick()},gusts:pick,from:()=>tell(),knots:()=>tell(),board(v){const b=boardOf(v);kites.paint(b.look);if(G.me&&!G.lesson)G.me.board=b;tell()},size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},sense(v){const k=travelOf(+v);grips.travel=k;grips.side=90*k/130;bar.gain=130/k},hud(v){$('stage').dataset.hud=v},corner(v){$('stage').dataset.corner=v},park(v){if(G.me)G.me.park=!!+v},dome(){},see(v){$('stage').style.setProperty('--see',v/100)},puffs(v){world.showGusts(!!+v)},line(v){if(G.me)G.me.line=+v},lose(v){if(G.me)G.me.lose=!!+v},water(v){const n=$('waterNote');if(world.shore)world.waterIs(v!=='classic');n.textContent=v==='classic'?'The calm lagoon water of before.':world.shore?'Waves that break on the reef, cross the lagoon and run up the beach. The tide decides how much gets in.':store.get('shoreFail')===VERSION?'This device cannot show the new waves, so the classic water stays.':'Starts the next time you open the game.'},quality(v){world.sharpness({low:{share:.5,cap:2,floor:.62},balanced:{share:1,cap:2,floor:.62},high:{share:1.7,cap:2.6,floor:.77}}[v]);paceNote()},volume(v){sound.set(v/100)}};
+  const used={reef(v){world.setReef(v)},tide(){world.setTide(tideNow())},screen(v){scr.set(v);$('screenNote').textContent=v==='auto'?{phone:'This is a phone: vertical.',tablet:'This is a tablet: horizontal.',computer:'This is a computer: it follows the window.'}[scr.kind]:NOTE[v];if(craft())G.fresh=true},spot(){tell();if(craft())G.dirty=true},month(){Object.assign(S,{from:null,knots:null,swell:null,period:null,swellFrom:null});store.set('settings',S);pick()},strength(){S.knots=null;store.set('settings',S);pick()},gusts:pick,from:()=>tell(),knots:()=>tell(),board(v){const b=boardOf(v);kites.paint(b.look);if(G.me&&!G.lesson)G.me.board=b;tell()},size(){tell();if(G.me)G.me.size=sizeNow()},easy(v){grips.rest=+v?.5:.12;if(G.me)G.me.easy=!!+v},controls(v){$('stage').classList.toggle('real',v==='bar');grips.cancel()},sense(v){const k=travelOf(+v);grips.travel=k;grips.side=90*k/130;bar.gain=130/k},hud(v){$('stage').dataset.hud=v},corner(v){$('stage').dataset.corner=v},park(v){if(G.me)G.me.park=!!+v},dome(){},see(v){$('stage').style.setProperty('--see',v/100)},puffs(v){world.showGusts(!!+v)},line(v){if(G.me)G.me.line=+v},lose(v){if(G.me)G.me.lose=!!+v},water(v){const n=$('waterNote');if(world.shore)world.waterIs(v!=='classic');n.textContent=v==='classic'?'The calm lagoon water of before.':world.shore?'Waves that break on the reef, cross the lagoon and run up the beach. The tide decides how much gets in.':store.get('shoreFail')===VERSION?'This device cannot show the new waves, so the classic water stays.':'Starts the next time you open the game.'},quality(v){world.sharpness({low:{share:.5,cap:2,floor:.62},balanced:{share:1,cap:2,floor:.62},high:{share:1.7,cap:2.6,floor:.77}}[v],fewer);paceNote()},volume(v){sound.set(v/100)}};
   const show=k=>{for(const b of document.querySelectorAll(`[data-set=${k}] button`)){const on=b.dataset.value===String(S[k])&&!(k==='strength'&&S.knots!==null);b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)}if($(k)?.tagName==='SELECT')$(k).value=S[k]};
   const set=(k,v)=>{S[k]=v;store.set('settings',S);show(k);used[k]?.(v)};
   for(const p of SPOTS)$('spot').add(new Option(p.name,p.id));MONTHS.forEach((n,i)=>$('month').add(new Option(n,i)));for(const s of SIZES)$('size').add(new Option(`${s} m²`,s));
@@ -188,7 +190,8 @@ try{
   const offline=()=>{turnNo++;if(!live&&!borrowed)return;voice?.leave();voice=null;leaving=live?.leave();live=null;crowd=[];kites.together=false;for(const id of[...kites.guests.keys()])kites.guest(id,null);for(const e of marks.values())e.remove();marks.clear();giveBack();onlineSay('');onlineView();for(const k in charts)charts[k].draw()};
   // a phone that slept has lost the others: come in again under the same name. Closing the page says goodbye
   let slept=0;document.addEventListener('visibilitychange',()=>{voice?.away(document.hidden);if(document.hidden)slept=Date.now();else if(live&&Date.now()-slept>15000){const{name,lagoon}=live,v=voice?.mode&&[voice.mode,voice.muted];voice?.leave();voice=null;leaving=live.leave();live=null;connect(name,lagoon,true).then(()=>{if(v&&live)speak(...v)})}});
-  addEventListener('pagehide',()=>{voice?.leave();live?.leave()});
+  let noted=0;setInterval(()=>{if(mode==='ride'&&!document.hidden){rescue.riding();noted=1}else if(noted){rescue.left();noted=0}},4000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)rescue.left()});addEventListener('pagehide',()=>{rescue.left();voice?.leave();live?.leave()});
   $('onlineName').value=store.get('name','');
   $('onlineIdle').onsubmit=e=>{e.preventDefault();const n=cleanName($('onlineName').value);$('onlineName').blur();if(!n)return onlineSay('Type a name first.');store.set('name',n);sound.start();goOnline(n)};
   $('onlineLeave').onclick=()=>offline();$('onlineGo').onclick=()=>{if(mode==='menu')ride();else close()};$('onlineNow').onclick=()=>panel('onlinePanel');
@@ -340,7 +343,7 @@ try{
     if(looks(f)){if(sky.size<2)sky.set(e.pointerId,{x,y,x1:x,y1:y})}else if(real()&&G.me&&!G.me.released)grips.down(e.pointerId,x,y,middle()*2)});
   view.addEventListener('pointermove',e=>{if(mode!=='ride')return;const[x,y]=spot(e);if(real())grips.move(e.pointerId,x,y);const s=sky.get(e.pointerId);if(!s)return;const was=sky.size===2?gap():0,dx=x-s.x1,dy=y-s.y1;s.x1=x;s.y1=y;
     if(G.quad){const d=G.quad;if(sky.size===2){const now=gap();if(d.kind==='camera'&&was>20&&now>20){filmLens.pinch(was,now);glass()}}else if(d.kind==='camera')d.gimbal=clamp(d.gimbal+dy*.0032/filmLens.zoom,-Math.PI/2,Math.PI/3);return}
-    if(sky.size===2){const now=gap();if(was>20&&now>20)lens().pinch(was,now);lens().slide(dx/2,dy/2,view.clientHeight);s.two=true;glass()}else if(Math.hypot(x-s.x,y-s.y)>6||s.two||s.on){s.on=true;lens().turn(dx,dy);glass()}});
+    if(sky.size===2){const now=gap();if(was>20&&now>20)lens().pinch(was,now);lens().slide(dx/2,dy/2,view.clientHeight);s.two=true;glass()}else if(Math.hypot(x-s.x,y-s.y)>6||s.two||s.on){s.on=true;lens().turn(dx*(G.me&&+S.follow&&[1,2,3,5].includes(G.cam)?G.mirror||1:1),dy);glass()}});
   view.addEventListener('pointerup',e=>{const[x,y]=spot(e),q=taps.get(e.pointerId),s=sky.get(e.pointerId);grips.up(e.pointerId);sky.delete(e.pointerId);taps.delete(e.pointerId);if(s?.two)store.set('zoom',lenses.map(l=>l.zoom));
     if(q&&G.me?.mode==='air'&&performance.now()-q.t<220&&Math.hypot(x-q.x,y-q.y)<10&&rules.left(G.me)>.7){if(performance.now()-pairAt<350){if(!paired){paired=true;trick('onefoot')}return}
       // where he taps says which grab: left the front hand, right the back hand
@@ -420,12 +423,22 @@ try{
   // behind his back with the wind, turned a little to where he goes, so that the kite is in the picture
   const eyes=()=>{const was=kites.inside;kites.inside=G.cam===0&&!!(G.me||G.ski||G.tow)?.eye&&mode!=='menu'&&mode!=='fly'&&mode!=='replay';if(was!==kites.inside)$('stage').classList.toggle('eyes',kites.inside)};
   // the kite, seen from outside: where it is now
-  const kiteOf=m=>{const D=m.D||[0,1,0],L=m.line||22;return[m.X+D[0]*L,m.y+1.2+D[1]*L,m.Z+D[2]*L]},wide=()=>view.clientWidth/Math.max(1,view.clientHeight);
+  const kiteOf=m=>{const D=G.soft||m.D||[0,1,0],L=m.line||22;return[m.X+D[0]*L,m.y+1.2+D[1]*L,m.Z+D[2]*L]},wide=()=>view.clientWidth/Math.max(1,view.clientHeight);
   const kiteAt=m=>m.D?Math.sin(Math.atan2(m.D[0],-m.D[2])-eye.yaw):0;   // to which side of the picture the kite stands, for its sounds
-  const camera=dt=>{if(G.quad)return onboard(dt);if(G.ski)return chase(G.ski,dt);if(G.tow)return follow(dt);const m=G.me;if(!m)return;const l=lens();if(S.look==='back'&&m.mode!=='walk'&&!sky.size&&(real()||!fingers.size))l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;if(kites.inside)return inside(m,dt);eye.roll=eye.near=0;if(G.cam===4)return above(m,dt);
+  const camera=dt=>{if(G.quad)return onboard(dt);if(G.ski)return chase(G.ski,dt);if(G.tow)return follow(dt);const m=G.me;if(!m)return;const l=lens();if(S.look==='back'&&m.mode!=='walk'&&!sky.size&&(real()||!fingers.size))l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;if(kites.inside){inside(m,dt);
+      // from a roll straight into the water his head would snap round in one picture: what is left of the jump fades out
+      const J=G.snap=G.snap||{o:[0,0,0],was:null},now=[eye.yaw,eye.pitch,eye.roll||0],turn=a=>Math.atan2(Math.sin(a),Math.cos(a));if(G.freshEyes!==kites.inside){J.was=null;J.o=[0,0,0]}G.freshEyes=kites.inside;
+      if(J.was&&J.mode==='air'&&m.mode!=='air')J.o=now.map((v,i)=>{const d=turn(J.was[i]-v);return Math.abs(d)>.25?d:0});else if(dt)J.o=J.o.map(v=>v*Math.exp(-dt*5));
+      J.mode=m.mode;eye.yaw+=J.o[0];eye.pitch+=J.o[1];eye.roll=(eye.roll||0)+J.o[2];J.was=[eye.yaw,eye.pitch,eye.roll];return}G.freshEyes=false;eye.roll=eye.near=0;if(G.cam===4)return above(m,dt);
     const q=k=>G.fresh?1:Math.min(1,dt*k),C=CAMS[['behind','side','behind','above','behind','close'][G.cam]];G.side+=(m.side-G.side)*q(1.5);G.look=G.side*(1-(G.low=(G.low||0)+((m.kd?.8:0)-(G.low||0))*q(1.2)));G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);
     const c=C.steady,to=+S.follow?calmly(m,C):0,k=G.calm=G.fresh||G.calm===undefined?to:G.calm+clamp(to-G.calm,-dt*.7,dt*.7),s=k*k*(3-2*k),mix=(a,b)=>c?a+(b-a)*s:a;   // straight behind him, or looking for the kite: over in a second and a half
-    stand(m,l,+S.follow?way(m,kites.wind[0]+G.look*C.turn,G.look,C.lag*(1-s)):kites.wind[0]+G.look*C.turn,mix(C.far,c?.far)+G.up*(G.cam===5?0:.12),mix(C.el,c?.el),q,c?{calm:s,tilt:c.tilt,low:mix(.24,c.low)}:C)};
+    const W=kites.wind[0],still=W+G.look*C.turn;let head=still;G.arc=G.arc||{a:NaN,v:0};
+    if(+S.follow){if(m.mode!=='walk')head=W+swing(G.arc,m,W,dt,{lag:C.lag*(1-s),fresh:G.fresh,down:G.look*C.turn});
+      else{const to=way(m,still,G.look,C.lag)-W,a=G.arc.a;G.arc.a=G.fresh||!Number.isFinite(a)?to:a+Math.atan2(Math.sin(to-a),Math.cos(to-a))*q(2);G.arc.v=0;head=W+G.arc.a}}   // on foot he may go any way round
+    G.airy=G.fresh?0:(G.airy||0)+clamp((m.mode==='air'||m.mode==='load'&&m.load>.25?1:0)-(G.airy||0),-dt*.8,dt*1.5);const high=G.airy*G.airy*(3-2*G.airy);   // jumping, the calm cameras go back and look up: he lands by the kite
+    {const D=m.D||[0,1,0],k=q(3);G.soft=G.fresh||!G.soft?[...D]:G.soft.map((v,i)=>v+(D[i]-v)*k)}   // the kite as the cameras follow it, a little late: they do not nod with every move of it
+    G.hand=G.hand||{};const own=+S.follow?mirror(G.hand,m,W,dt,G.fresh):1;G.mirror=own<0?-1:1;
+    stand(m,l,head+l.yaw*(1-own),mix(C.far,c?.far)*(1+(c?.air||0)*s*high)+G.up*(G.cam===5?0:.12),mix(C.el,c?.el),q,c?{calm:s,tilt:c.tilt+(1-c.tilt)*high,low:mix(.24,c.low)}:C)};
   // turned and zoomed as the fingers asked, drawn back as far as the kite needs, and never under water. Looked round far, it is about the rider
   const stand=(m,l,heading,far,el,q,{both=1,low:drop,calm=0,tilt=1}={})=>{const o={calm,tilt,heading:heading-l.yaw,far,el:clamp(el+l.pitch-(G.cam===4?0:G.up*.02),.03,1.5),aspect:wide(),rider:[m.X,m.y+1,m.Z],kite:kiteOf(m),zoom:l.zoom,low:drop,both:both*(1-clamp((Math.abs(l.yaw)-.6)/.7,0,1))},f=frameOf(o);if(calm){f.k+=(1-f.k)*calm;f.fov+=(68-f.fov)*calm}
     const draw=q(f.k>G.k?5:1.4);G.k+=(f.k-G.k)*draw;if(G.fresh)G.k=f.k;G.fov=G.fresh?f.fov:G.fov+(f.fov-G.fov)*draw;G.head=G.fresh?o.heading:G.head+Math.atan2(Math.sin(o.heading-G.head),Math.cos(o.heading-G.head))*q(calm?9-6*calm:9);
@@ -435,7 +448,7 @@ try{
   const drone=()=>$('stage').classList.toggle('drone',G.cam===4);
   const SHOTS=[[15,4.5],[24,11],[40,30],[20,66],[62,34],[95,24],[44,8],[22,2.6]],ease=t=>t*t*(3-2*t);   // metres away, metres up
   const shot=t=>{const n=SHOTS.length,k=(t/8)%n,i=k|0,f=ease(k-i),a=SHOTS[i],b=SHOTS[(i+1)%n];return a.map((v,j)=>v+(b[j]-v)*f)};
-  const above=(m,dt)=>{const q=k=>G.fresh?1:1-Math.exp(-dt*k);G.fly+=dt;const[d,h]=shot(G.fly);G.up+=(m.y-G.up)*q(2);const still=kites.wind[0]+Math.PI*.12;stand(m,lens(),(+S.follow?way(m,still,0,0):still)+G.fly*.105,Math.hypot(d,h),Math.atan2(h,d),q)};
+  const above=(m,dt)=>{const q=k=>G.fresh?1:1-Math.exp(-dt*k);G.fly+=dt;const[d,h]=shot(G.fly);G.up+=(m.y-G.up)*q(2);const still=kites.wind[0]+Math.PI*.12;G.soft=null;stand(m,lens(),still+G.fly*.105,Math.hypot(d,h),Math.atan2(h,d),q)};
   // behind the jet ski: it follows the way it runs, a little late, and sees wider the faster it goes. The six cameras are the same as with the kite
   const chase=(m,dt)=>{const l=lens(),q=k=>G.fresh?1:1-Math.exp(-dt*k),near=a=>Math.atan2(Math.sin(a),Math.cos(a)),tall=scr.upright;if(S.look==='back'&&!sky.size&&(real()||!fingers.size))l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;
     const to=+S.follow?m.h:kites.wind[0];G.back=G.fresh?to:G.back+near(to-G.back)*q(m.u<-.5?.6:2.6);const fast=clamp(m.speed/28,0,1);
@@ -448,7 +461,7 @@ try{
   const inside=(m,dt)=>{const l=lens(),q=k=>G.fresh?1:Math.min(1,dt*k),tall=scr.upright,air=m.mode==='air',near=a=>Math.atan2(Math.sin(a),Math.cos(a)),wind=kites.wind[0],up=Math.asin(clamp(m.D[1],-1,1)),
       ahead=m.kd?0:+S.follow?clamp(near(way(m,wind,0,0)-wind),-1.4,1.4):m.side*.80*Math.min(1,(m.speed||0)/5),kite=m.mode==='wipe'?m.side*.5:m.kd?near(Math.atan2(m.D[0],-m.D[2])-wind):Math.atan2(m.D[0]*Math.cos(wind)+m.D[2]*Math.sin(wind),.31),part=m.kd?.8:air?.92:.6;
     // half as wide as the picture sees: the kite does not leave it to the side
-    const half=Math.atan(Math.tan(eye.fov/114.6)*wide())*.62,mid=ahead+(kite-ahead)*part,foot=m.mode==='walk'&&!m.kd,aimAt=foot?m.walkH:wind+clamp(mid,kite-half*(+S.follow?1.35:1),kite+half*(+S.follow?1.35:1));G.gaze+=near(aimAt-G.gaze)*q(air?5:foot?1.2:2.4);   // on foot he looks where he walks
+    const half=Math.atan(Math.tan(eye.fov/114.6)*wide())*.62,mid=ahead+(kite-ahead)*part,foot=m.mode==='walk'&&!m.kd,aimAt=foot?m.walkH:wind+clamp(mid,kite-half*(+S.follow?1.35:1),kite+half*(+S.follow?1.35:1));G.gaze+=clamp(near(aimAt-G.gaze)*q(air?5:foot?1.2:2.4),-dt*2.2,dt*2.2);   // on foot he looks where he walks
     const back=air?0:Math.max(0,m.lb||0)*Math.min(1,(m.speed||0)/6),rest=(tall?.02:-.04)-(m.swim||0)*.22-back*.12,over=foot?-1:up-(tall?.72-.32*clamp((kite-mid)/.12,0,1):.50);G.nod+=(clamp(Math.max(rest,over),rest,.62)-G.nod)*q(4);G.roll+=((air?0:m.side*Math.min(1,(m.speed||0)/9)*.03+m.side*back*.03+clamp((m.od||0)*.08,-.10,.10))-G.roll)*q(4);
     const b=tall?.15:.12;eye.X=m.eye[0]-Math.sin(G.gaze)*b;eye.Y=Math.max(m.eye[1]+(tall?.08:.03),world.height(eye.X,eye.Z)+.25);eye.Z=m.eye[2]+Math.cos(G.gaze)*b;eye.yaw=G.gaze-l.yaw-(calm||!air?0:m.ry);eye.pitch=clamp(G.nod+l.pitch,-1.45,1.45)-(calm||!air?0:m.rx);eye.roll=G.roll;eye.near=.1;
     eye.fov=clamp(2*Math.atan(Math.tan((tall?52:39)/57.3)/l.zoom)*57.3,30,125);G.fresh=false};

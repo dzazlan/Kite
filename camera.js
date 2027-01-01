@@ -2,10 +2,23 @@
 // A phone held upright sees only half as far to the side as up and down, and the kite is more than 20 m away from the rider. So a camera first turns until both are in the picture, and when that is not enough it draws back and sees wider
 const {sin,cos,tan,atan,atan2,hypot,min,max,sign,PI}=Math,clamp=(x,a,b)=>min(b,max(a,x)),wrap=a=>atan2(sin(a),cos(a)),fade=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 /** far: metres from him. el: how high above him, as an angle. turn: how far round from the wind's way to where he rides */
-export const CAMS={side:{far:8.6,el:.07,turn:1.2,lag:.8},behind:{far:11.5,el:.17,turn:.6,lag:.45,steady:{far:13.5,el:.19,tilt:.75,low:.34}},above:{far:17,el:.60,turn:.6,lag:.4,steady:{far:22,el:.56,tilt:.5,low:.40}},close:{far:3.45,el:.13,turn:.62,lag:.45,both:0,low:.02}};
-/** CALM: behind and above stay straight behind his back while he rides and jumps. They turn when he turns and never for the kite, which may leave the picture to the side (the dial shows it). far, el: where they stand; tilt: how much of the way they look up to the kite; low: how far under the middle he is.
+export const CAMS={side:{far:8.6,el:.07,turn:1.2,lag:.8},behind:{far:11.5,el:.17,turn:.6,lag:.45,steady:{far:13.5,el:.19,tilt:.75,low:.34,air:.6}},above:{far:17,el:.60,turn:.6,lag:.4,steady:{far:22,el:.56,tilt:.5,low:.40,air:.3}},close:{far:3.45,el:.13,turn:.62,lag:.45,both:0,low:.02}};
+/** CALM: behind and above stay straight behind his back while he rides and jumps. They turn when he turns and never for the kite, which may leave the picture to the side (the dial shows it). far, el: where they stand; tilt: how much of the way they look up to the kite; low: how far under the middle he is; air: how much further back they go for a jump.
  * With the kite in the water, and while he sits, swims, lies or walks, they look for the kite as the others do: he needs it then. gives 0 or 1 */
-export const calmly=(m,C)=>C.steady&&!m.kd&&(m.mode==='ride'||m.mode==='air')?1:0;
+export const calmly=(m,C)=>C.steady&&!m.kd&&RIDES.has(m.mode)?1:0;
+const RIDES=new Set(['ride','load','air','carve','turn','off']);   // load: about to jump; turn, off: he changes direction and gets going again; carve: he rides round on his edge
+/** THE SWING. One calm movement takes the camera through everything he does on the water: riding, a change of direction (it begins with his turn), a jump, a crash, lying there with the kite down. It always goes round where the
+ * wind blows to, so it never comes to stand in front of him. s: {a,v}, kept by the caller: how far the camera is turned from the wind's way, and how quickly it turns. gives a. lag: as in CAMS. down: where it looks while the kite is down */
+export const SWING={pull:2.6,most:2.1,wide:2};   // pull: how eagerly it follows; most: rad/s at the quickest; wide: further up the wind than this it does not go along
+export function swing(s,m,wind,dt,{lag=0,fresh=false,down=0}={}){const side=m.side<0?-1:1,v=hypot(m.vx,m.vz),way=clamp(wrap(atan2(m.vx,-m.vz)-wind),-SWING.wide,SWING.wide),new_=fresh||!Number.isFinite(s.a),stay=new_?side*1.35:s.a+side*lag;
+    const to=m.kd?down:(m.mode==='turn'?side*.35:m.mode==='wipe'?stay:m.mode==='sit'?side:m.mode==='off'?side*1.35:v>3?way:m.mode==='air'||m.mode==='carve'?stay:side*1.35)-side*lag;
+  if(new_){s.a=to;s.v=0;return to}
+  for(let left=dt;left>1e-6;left-=1/60){const h=min(left,1/60),w=SWING.pull;s.v=clamp(s.v+(w*w*(to-s.a)-2*w*s.v)*h,-SWING.most,SWING.most);s.a+=s.v*h}return s.a}
+/** HIS OWN ANGLE. Who turned the camera with a finger, say to look at the island from the side, still looks at it when he rides back: the angle is mirrored, in step with the swing. Kept without that, the view would go right round.
+ * s: {k}, kept by the caller. gives 1 riding to the right, -1 to the left, and what lies between while he changes over: what the finger's angle is multiplied with */
+export function mirror(s,m,wind,dt,fresh=false){const side=m.side<0?-1:1;if(fresh||!Number.isFinite(s.k)){s.k=side;s.v=0;return side}if(m.kd||m.mode==='wipe'||m.mode==='walk')return s.k;
+  const to=m.mode==='turn'?side*.26:m.mode==='carve'?clamp(wrap(atan2(m.vx,-m.vz)-wind)/1.35,-1,1):side,w=SWING.pull,most=SWING.most/1.5;
+  for(let left=dt;left>1e-6;left-=1/60){const h=min(left,1/60);s.v=clamp(s.v+(w*w*(to-s.k)-2*w*s.v)*h,-most,most);s.k+=s.v*h}return s.k}
 /** the way the camera looks. still: where it stands while he does; moving, it goes round with the way he travels, lag short of it on the kite's side */
 export const follow=(m,still,side,lag)=>still+wrap(atan2(m.vx,-m.vz)-side*lag-still)*fade(1,3.5,hypot(m.vx,m.vz));
 /** where a point [x,y,z] is in the picture: across and up from -1 to 1, and how far in front */
