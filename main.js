@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='4.32';
+const VERSION='4.33';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {TIDE,moving} from './world/lagoon.js';
@@ -22,7 +22,7 @@ import {createKiteAudio} from './sound.js';import {createEars} from './audio/ear
 import {KiteBarInput} from './ui/bar.js';
 import {Grips} from './ui/grips.js';
 import {createRescue,lighter} from './rescue.js';import {told} from './world/gauge.js';
-import {CAMS,ABOVE,aboveFar,aboveSlide,calmly,swing,mirror,follow as way,frame as frameOf,aim,Lens} from './camera.js';
+import {CAMS,ABOVE,aboveFar,aboveSlide,aboveEye,calmly,swing,mirror,follow as way,frame as frameOf,aim,Lens} from './camera.js';
 import {createReplay,worth,shot as replayShot} from './replay.js';
 import {createScreen,turned,within} from './ui/screen.js';
 import {createAddHome} from './ui/addhome.js';
@@ -52,6 +52,7 @@ try{
   if('sound' in S){if(!+S.sound)S.volume=0;delete S.sound}if('travel' in S){S.sense=senseOf(+S.travel);delete S.travel}
   // the game starts wide and from behind, with a lighter bar. Who played before gets that once too, then keeps their own choice
   // a camera turned by accident used to stay turned for ever. Everyone gets the one that goes back, once; who then wants it to stay can say so in the settings
+  if(store.get('above',0)<1){const z=store.get('zoom',null);if(z){z[3]=1;store.set('zoom',z)}store.set('above',1)}   // another picture from above: begin with it as it is meant
   if(store.get('lookback',0)<1){S.look='back';store.set('settings',S);store.set('lookback',1)}
   if(store.get('start',0)<1){if(+S.see===80)S.see=50;const z=store.get('zoom',null);if(z){z[2]=1;store.set('zoom',z)}store.set('view',2);store.set('settings',S);store.set('start',1)}
   let box={getItem(){return null},setItem(){},removeItem(){}};try{box=sessionStorage}catch{}const rescue=createRescue({box}),fewer=lighter(rescue.times);   // after a fall: a smaller picture for this visit
@@ -425,9 +426,9 @@ try{
   // behind his back with the wind, turned a little to where he goes, so that the kite is in the picture
   const eyes=()=>{const was=kites.inside;kites.inside=G.cam===0&&!!(G.me||G.ski||G.tow)?.eye&&mode!=='menu'&&mode!=='fly'&&mode!=='replay';if(was!==kites.inside)$('stage').classList.toggle('eyes',kites.inside)};
   // the kite, seen from outside: where it is now
-  const kiteOf=m=>{const D=G.soft||m.D||[0,1,0],L=m.line||22;return[m.X+D[0]*L,m.y+1.2+D[1]*L,m.Z+D[2]*L]},wide=()=>view.clientWidth/Math.max(1,view.clientHeight);
+  const kiteOf=m=>{const D=G.soft||m.D||[0,1,0],L=m.line||22;return[m.X+D[0]*L,m.y+1.2+D[1]*L,m.Z+D[2]*L]},wide=()=>world.cam.aspect||view.clientWidth/Math.max(1,view.clientHeight);
   const kiteAt=m=>m.D?Math.sin(Math.atan2(m.D[0],-m.D[2])-eye.yaw):0;   // to which side of the picture the kite stands, for its sounds
-  const camera=dt=>{if(G.quad)return onboard(dt);if(G.ski)return chase(G.ski,dt);if(G.tow)return follow(dt);const m=G.me;if(!m)return;const l=lens();if(sky.size)G.rest=0;else G.rest=(G.rest||0)+dt;if(S.look==='back'&&G.cam!==3&&m.mode!=='walk'&&G.rest>3&&(real()||!fingers.size))l.settle(dt);   // three seconds to look about, then it goes back behind him
+  const camera=dt=>{if(G.quad)return onboard(dt);if(G.ski)return chase(G.ski,dt);if(G.tow)return follow(dt);const m=G.me;if(!m)return;const l=lens();if(sky.size)G.rest=0;else G.rest=(G.rest||0)+dt;if(S.look==='back'&&(m.mode!=='walk'||G.cam===3)&&G.rest>(G.cam===3?ABOVE.rest:3)&&(real()||!fingers.size))l.settle(dt);   // three seconds to look about, then it goes back behind him
     if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;if(kites.inside){inside(m,dt);
       // from a roll straight into the water his head would snap round in one picture: what is left of the jump fades out
       const J=G.snap=G.snap||{o:[0,0,0],was:null},now=[eye.yaw,eye.pitch,eye.roll||0],turn=a=>Math.atan2(Math.sin(a),Math.cos(a));if(G.freshEyes!==kites.inside){J.was=null;J.o=[0,0,0]}G.freshEyes=kites.inside;
@@ -442,11 +443,10 @@ try{
     {const D=m.D||[0,1,0],k=q(3);G.soft=G.fresh||!G.soft?[...D]:G.soft.map((v,i)=>v+(D[i]-v)*k)}   // the kite as the cameras follow it, a little late: they do not nod with every move of it
     G.hand=G.hand||{};const own=+S.follow?mirror(G.hand,m,W,dt,G.fresh):1;G.mirror=own<0?-1:1;
     stand(m,l,head+l.yaw*(1-own),mix(C.far,c?.far)*(1+(c?.air||0)*s*high)+G.up*(G.cam===5?0:.12),mix(C.el,c?.el),q,c?{calm:s,tilt:c.tilt+(1-c.tilt)*high,low:mix(.24,c.low)}:C)};
-  // ABOVE: always the same way, see camera.js. Only the slow turning of the wind itself and a finger turn it
+  // ABOVE: see camera.js. The same picture both ways, one the mirror of the other
   const fixed=(m,dt)=>{const q=k=>G.fresh?1:1-Math.exp(-dt*k),l=lens(),W=kites.wind[0],near=a=>Math.atan2(Math.sin(a),Math.cos(a)),D=m.D||[0,1,0],L=m.line||22;G.north=G.fresh||G.north===undefined?W:G.north+near(W-G.north)*q(.12);
-    G.soft=G.fresh||!G.soft?[...D]:G.soft.map((v,i)=>v+(D[i]-v)*q(3));G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);const h=G.north-l.yaw,to=aboveSlide(h,[D[0]*L,0,D[2]*L])/Math.max(1,l.zoom);G.slide=G.fresh||G.slide===undefined?to:G.slide+(to-G.slide)*q(ABOVE.slide);
-    G.airy=G.fresh?0:(G.airy||0)+clamp((m.mode==='air'?1:0)-(G.airy||0),-dt*.8,dt*1.5);const high=G.airy*G.airy*(3-2*G.airy);
-    stand({X:m.X+Math.cos(h)*G.slide,Z:m.Z+Math.sin(h)*G.slide,y:m.y,D:m.D,line:L},l,G.north,aboveFar(wide())*(1+ABOVE.air*high)+G.up*.12,ABOVE.el,q,{calm:1,tilt:ABOVE.tilt+(1-ABOVE.tilt)*high,low:ABOVE.low})};
+    const way=mirror(G.hand=G.hand||{},m,W,dt,G.fresh),h=G.north+way*ABOVE.lead-l.yaw,el=clamp(ABOVE.el+l.pitch,.06,1.45),far=aboveFar(wide())/l.zoom,to=aboveSlide(h,[D[0]*L,D[1]*L,D[2]*L],far,wide(),el);G.slide=G.fresh||G.slide===undefined?to:G.slide+(to-G.slide)*q(ABOVE.slide);
+    G.soft=null;G.k=1;G.head=h;const e=aboveEye({rider:[m.X,m.y+1,m.Z],heading:h,slide:G.slide,far,el}),low=Math.max(world.height(e.X,e.Z)+.5,world.at(e.X,e.Z).y+1.2);e.Y=G.fresh?Math.max(low,e.Y):Math.max(low-.3,eye.Y+(Math.max(low,e.Y)-eye.Y)*q(8));Object.assign(eye,e);G.fov=e.fov;G.fresh=false};
   // turned and zoomed as the fingers asked, drawn back as far as the kite needs, and never under water. Looked round far, it is about the rider
   const stand=(m,l,heading,far,el,q,{both=1,low:drop,calm=0,tilt=1}={})=>{const o={calm,tilt,heading:heading-l.yaw,far,el:clamp(el+l.pitch-(G.cam===4?0:G.up*.02),.03,1.5),aspect:wide(),rider:[m.X,m.y+1,m.Z],kite:kiteOf(m),zoom:l.zoom,low:drop,both:both*(1-clamp((Math.abs(l.yaw)-.6)/.7,0,1))},f=frameOf(o);if(calm){f.k+=(1-f.k)*calm;f.fov+=(68-f.fov)*calm}
     const draw=q(f.k>G.k?5:1.4);G.k+=(f.k-G.k)*draw;if(G.fresh)G.k=f.k;G.fov=G.fresh?f.fov:G.fov+(f.fov-G.fov)*draw;G.head=G.fresh?o.heading:G.head+Math.atan2(Math.sin(o.heading-G.head),Math.cos(o.heading-G.head))*q(9);

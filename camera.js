@@ -14,12 +14,20 @@ export function swing(s,m,wind,dt,{lag=0,fresh=false,down=0}={}){const side=m.si
     const to=m.kd?down:(m.mode==='turn'?side*.35:m.mode==='wipe'?stay:m.mode==='sit'?side:m.mode==='off'?side*1.35:v>3?way:m.mode==='air'||m.mode==='carve'?stay:side*1.35)-side*lag;
   if(new_){s.a=to;s.v=0;return to}
   for(let left=dt;left>1e-6;left-=1/60){const h=min(left,1/60),w=SWING.pull;s.v=clamp(s.v+(w*w*(to-s.a)-2*w*s.v)*h,-SWING.most,SWING.most);s.a+=s.v*h}return s.a}
-/** ABOVE. It never turns by itself: it looks the way the wind blows, to where the kite flies, whichever way he rides, so right on the bar is always right on the screen. Only a finger turns it, and then it stays so. To keep him and the kite
- * both in the picture it slides to the side instead, half of the way to the kite. far: how far back, by how narrow the picture is; el: how high; tilt, low: as in the steady cameras; room: metres to each side that have to be seen; slide, soft: how quickly */
-export const ABOVE={el:.60,tilt:.45,low:.34,room:15,least:29,most:38,part:.5,slide:2.8,air:.22};
-export const aboveFar=(aspect,fov=68)=>clamp(ABOVE.room/(tan(fov/114.592)*aspect)-7,ABOVE.least,ABOVE.most);
-/** how far to the right of him the middle of the picture should lie. heading: the way the camera looks; kite: from him to the kite, in metres */
-export const aboveSlide=(heading,kite)=>(kite[0]*cos(heading)+kite[2]*sin(heading))*ABOVE.part;
+/** ABOVE, as Jazlan drew it in his pictures of 1 January: the kite on one side and he on the other, both the same way from the middle, the coast above them, and the camera turned a little to where he is going. Riding the other way it is the same
+ * picture in a mirror. It looks down the wind, lead to his side; he always stands at the same height in the picture (foot), and the middle between him and the kite stays in the middle of it, so it never has to nod, turn after the kite or draw back.
+ * A finger looks about, and after `rest` seconds it goes back by itself; what was zoomed stays, and is the same both ways. wide: how far from the middle he and the kite are as a rule (1: the edge); edge: he never comes nearer to it than this, however much is zoomed;
+ * span: metres between him and the kite, across, as a rule; least: never nearer than this on a wide screen; slide: how quickly the middle follows */
+export const ABOVE={el:.41,foot:-.36,lead:.24,wide:.56,edge:.74,span:18.5,least:33,slide:3,fov:68,rest:2.5};
+/** how far away: as far as it takes that both fit in, by how narrow the picture is */
+export const aboveFar=aspect=>max(ABOVE.least,ABOVE.span*.46/(ABOVE.wide*tan(ABOVE.fov/114.592)*aspect));
+/** which way it looks up or down for an angle el above him, so that he stands at his height in the picture */
+export const abovePitch=el=>-el-atan(ABOVE.foot*tan(ABOVE.fov/114.592));
+/** how far to the right of him the middle of the picture lies. kite: from him to the kite, in metres; far: the camera from him */
+export function aboveSlide(heading,kite,far,aspect,el=ABOVE.el){const t=tan(ABOVE.fov/114.592)*aspect,p=abovePitch(el),near=far*cos(atan(ABOVE.foot*tan(ABOVE.fov/114.592))),deep=max(near*.5,near+(kite[0]*sin(heading)-kite[2]*cos(heading))*cos(p)+kite[1]*sin(p)),
+  across=kite[0]*cos(heading)+kite[2]*sin(heading),s=across*near/(near+deep),most=ABOVE.edge*t*near;return clamp(s,-most,most)}
+/** the eye for it. rider: [x,y,z] */
+export const aboveEye=({rider,heading,slide,far,el=ABOVE.el})=>{const h=cos(el)*far;return{X:rider[0]+cos(heading)*slide-sin(heading)*h,Y:rider[1]+sin(el)*far,Z:rider[2]+sin(heading)*slide+cos(heading)*h,yaw:heading,pitch:abovePitch(el),fov:ABOVE.fov}};
 /** HIS OWN ANGLE. Who turned the camera with a finger, say to look at the island from the side, still looks at it when he rides back: the angle is mirrored, in step with the swing. Kept without that, the view would go right round.
  * s: {k}, kept by the caller. gives 1 riding to the right, -1 to the left, and what lies between while he changes over: what the finger's angle is multiplied with */
 export function mirror(s,m,wind,dt,fresh=false){const side=m.side<0?-1:1;if(fresh||!Number.isFinite(s.k)){s.k=side;s.v=0;return side}if(m.kd||m.mode==='wipe'||m.mode==='walk')return s.k;

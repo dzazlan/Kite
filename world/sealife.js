@@ -82,7 +82,7 @@ export async function createSeaDrawing(ctx,land,{burst=()=>{}}={}){
       if(!dt)return;if(a.splash)burst([a.X,0,a.Z],Math.round(26*a.splash),.5*a.splash,[sin(a.h)*a.v,0,-cos(a.h)*a.v]);
       if(y>-.22&&!a.leap&&!['sting','flying','trevlet'].includes(a.kind))ctx.m.sea.wake?.({X:a.X,Z:a.Z,hdg:a.h,spd:max(.4,a.v),push:a.kind==='dolphin'?.5:.12,len:a.size*(K[2]||1)*(a.kind==='dolphin'?1.1:.6),wid:.35,id:s.id})})};
   /** the picture of what is under the water, for the sea to lay over its floor */
-  const under=(R,cam)=>{const any=low&&herd>0||slots.some(s=>s.sets[1].visible);U.uUnder.value.z=0;if(!any||land.view.Y>90)return;R.getDrawingBufferSize(size);const k=land.lite?.62:.8,w=Math.ceil(size.x*k),h=Math.ceil(size.y*k);if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
+  const under=(R,cam)=>{const any=low&&herd>0||slots.some(s=>s.sets[1].visible);U.uUnder.value.z=0;if(!any||land.view.Y>90)return;R.getDrawingBufferSize(size);const k=land.lite?.5:.8,w=Math.ceil(size.x*k),h=Math.ceil(size.y*k);if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
     const a=R.getClearAlpha();R.getClearColor(clear);R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(deep,cam);R.setRenderTarget(null);R.setClearColor(clear,a);U.uUnder.value.set(1/size.x,1/size.y,1)};
   land.before.push(under);
   return{life,locals,step,get herd(){return herd},get swarm(){return swarm}}}
