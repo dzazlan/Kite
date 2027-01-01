@@ -21,7 +21,7 @@ import {createSpotView,spotAsk} from './ui/droneview.js';
 import {createKiteAudio} from './sound.js';import {createEars} from './audio/ears.js';import {createChooser} from './audio/desk.js';import {createSoundPanel} from './audio/panel.js';import {LINE_LENGTH} from './world/player/lines.js';
 import {KiteBarInput} from './ui/bar.js';
 import {Grips} from './ui/grips.js';
-import {CAMS,follow as way,frame as frameOf,aim,Lens} from './camera.js';
+import {CAMS,calmly,follow as way,frame as frameOf,aim,Lens} from './camera.js';
 import {createReplay,worth,shot as replayShot} from './replay.js';
 import {createScreen,turned,within} from './ui/screen.js';
 import {createAddHome} from './ui/addhome.js';
@@ -421,10 +421,11 @@ try{
   const kiteAt=m=>m.D?Math.sin(Math.atan2(m.D[0],-m.D[2])-eye.yaw):0;   // to which side of the picture the kite stands, for its sounds
   const camera=dt=>{if(G.quad)return onboard(dt);if(G.ski)return chase(G.ski,dt);if(G.tow)return follow(dt);const m=G.me;if(!m)return;const l=lens();if(S.look==='back'&&m.mode!=='walk'&&!sky.size&&(real()||!fingers.size))l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;if(kites.inside)return inside(m,dt);eye.roll=eye.near=0;if(G.cam===4)return above(m,dt);
     const q=k=>G.fresh?1:Math.min(1,dt*k),C=CAMS[['behind','side','behind','above','behind','close'][G.cam]];G.side+=(m.side-G.side)*q(1.5);G.look=G.side*(1-(G.low=(G.low||0)+((m.kd?.8:0)-(G.low||0))*q(1.2)));G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);
-    stand(m,l,+S.follow?way(m,kites.wind[0]+G.look*C.turn,G.look,C.lag):kites.wind[0]+G.look*C.turn,C.far+G.up*(G.cam===5?0:.12),C.el,q,C)};
+    const c=C.steady,to=+S.follow?calmly(m,C):0,k=G.calm=G.fresh||G.calm===undefined?to:G.calm+clamp(to-G.calm,-dt*.7,dt*.7),s=k*k*(3-2*k),mix=(a,b)=>c?a+(b-a)*s:a;   // straight behind him, or looking for the kite: over in a second and a half
+    stand(m,l,+S.follow?way(m,kites.wind[0]+G.look*C.turn,G.look,C.lag*(1-s)):kites.wind[0]+G.look*C.turn,mix(C.far,c?.far)+G.up*(G.cam===5?0:.12),mix(C.el,c?.el),q,c?{calm:s,tilt:c.tilt,low:mix(.24,c.low)}:C)};
   // turned and zoomed as the fingers asked, drawn back as far as the kite needs, and never under water. Looked round far, it is about the rider
-  const stand=(m,l,heading,far,el,q,{both=1,low:drop}={})=>{const o={heading:heading-l.yaw,far,el:clamp(el+l.pitch-(G.cam===4?0:G.up*.02),.03,1.5),aspect:wide(),rider:[m.X,m.y+1,m.Z],kite:kiteOf(m),zoom:l.zoom,low:drop,both:both*(1-clamp((Math.abs(l.yaw)-.6)/.7,0,1))},f=frameOf(o);
-    const draw=q(f.k>G.k?5:1.4);G.k+=(f.k-G.k)*draw;if(G.fresh)G.k=f.k;G.fov=G.fresh?f.fov:G.fov+(f.fov-G.fov)*draw;G.head=G.fresh?o.heading:G.head+Math.atan2(Math.sin(o.heading-G.head),Math.cos(o.heading-G.head))*q(9);
+  const stand=(m,l,heading,far,el,q,{both=1,low:drop,calm=0,tilt=1}={})=>{const o={calm,tilt,heading:heading-l.yaw,far,el:clamp(el+l.pitch-(G.cam===4?0:G.up*.02),.03,1.5),aspect:wide(),rider:[m.X,m.y+1,m.Z],kite:kiteOf(m),zoom:l.zoom,low:drop,both:both*(1-clamp((Math.abs(l.yaw)-.6)/.7,0,1))},f=frameOf(o);if(calm){f.k+=(1-f.k)*calm;f.fov+=(68-f.fov)*calm}
+    const draw=q(f.k>G.k?5:1.4);G.k+=(f.k-G.k)*draw;if(G.fresh)G.k=f.k;G.fov=G.fresh?f.fov:G.fov+(f.fov-G.fov)*draw;G.head=G.fresh?o.heading:G.head+Math.atan2(Math.sin(o.heading-G.head),Math.cos(o.heading-G.head))*q(calm?9-6*calm:9);
     const r=far*G.k/l.zoom,h=Math.cos(o.el)*r;eye.X=m.X-Math.sin(G.head)*h;eye.Z=m.Z+Math.cos(G.head)*h;const low=Math.max(world.height(eye.X,eye.Z)+.5,world.at(eye.X,eye.Z).y+1.2),Y=Math.max(low,m.y+1+Math.sin(o.el)*r);eye.Y=G.fresh?Y:Math.max(low-.3,eye.Y+(Y-eye.Y)*q(6));
     eye.fov=G.fov;aim(eye,{...o,both:o.both*(1-clamp((l.zoom-1.15)/.65,0,1))});G.fresh=false};
   // THE DRONE. It circles him slowly, comes close, climbs until it looks straight down on the lagoon, and draws back until the islands are in the picture. One round takes a minute. A finger turns it

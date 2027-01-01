@@ -1,6 +1,6 @@
 // Where the cameras stand and look. node --test tests/camera.test.mjs
 import test from 'node:test';import assert from 'node:assert/strict';
-import {CAMS,frame,project,Lens, follow} from '../camera.js';
+import {CAMS,frame,project,Lens, follow, aim, calmly} from '../camera.js';
 const PHONE=.53,PAD=1.33,dir=(az,el,r)=>[Math.sin(az)*Math.cos(el)*r,Math.sin(el)*r,-Math.cos(az)*Math.cos(el)*r];
 // the wind blows to azimuth 0; the kite stands at `clock` from straight up (0) to the water's edge (±1.4), some way into the wind
 const kiteAt=(clock,deep,line)=>{const p=[Math.sin(clock),Math.cos(clock)],f=Math.hypot(...p,deep);return[p[0]/f*line,1+p[1]/f*line,-deep/f*line]};
@@ -19,4 +19,13 @@ test('a moving rider turns the camera with him, a standing one does not', () => 
   assert.equal(at(2, 0), .6);                         // standing: where the camera stood before
   for (const dir of [.9, 1.5, 2.4]) assert.ok(Math.abs(at(dir, 8) - (dir - .45)) < 1e-9, 'follows ' + dir);
   assert.ok(Math.abs(follow({ vx: -8, vz: 0 }, -.6, -1, .45) - (-Math.PI / 2 + .45)) < 1e-9, 'the other tack');
+});
+
+test('behind and above: straight behind him and not turned by the kite; with the kite down they look for it', () => {
+  for (const cam of ['behind', 'above']) { const C = CAMS[cam], S = C.steady;
+    assert.equal(calmly({ mode: 'ride' }, C), 1); assert.equal(calmly({ mode: 'air' }, C), 1);
+    for (const m of [{ mode: 'ride', kd: 1 }, { mode: 'sit' }, { mode: 'wipe' }, { mode: 'walk' }]) assert.equal(calmly(m, C), 0);
+    for (const c of [-1.3, -.6, 0, .6, 1.3]) { const e = aim({ X: 0, Y: 1 + S.far * Math.sin(S.el), Z: S.far * Math.cos(S.el), fov: 68 }, { aspect: PHONE, rider: [0, 1, 0], kite: kiteAt(c, .3, 22), calm: 1, tilt: S.tilt, low: S.low }), r = project(e, PHONE, [0, 1, 0]);
+      assert.ok(Math.abs(e.yaw) < 1e-9, 'turned by the kite'); assert.ok(r[1] < -.2 && r[1] > -.8, cam + ' ' + r[1]); } }
+  assert.ok(!calmly({ mode: 'ride' }, CAMS.side) && !calmly({ mode: 'ride' }, CAMS.close));
 });
