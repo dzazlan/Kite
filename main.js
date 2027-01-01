@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='4.30';
+const VERSION='4.31';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {TIDE,moving} from './world/lagoon.js';
@@ -438,15 +438,15 @@ try{
     const W=kites.wind[0],still=W+G.look*C.turn;let head=still;G.arc=G.arc||{a:NaN,v:0};
     if(+S.follow){if(m.mode!=='walk')head=W+swing(G.arc,m,W,dt,{lag:C.lag*(1-s),fresh:G.fresh,down:G.look*C.turn});
       else{const to=way(m,still,G.look,C.lag)-W,a=G.arc.a;G.arc.a=G.fresh||!Number.isFinite(a)?to:a+Math.atan2(Math.sin(to-a),Math.cos(to-a))*q(2);G.arc.v=0;head=W+G.arc.a}}   // on foot he may go any way round
-    G.airy=G.fresh?0:(G.airy||0)+clamp((m.mode==='air'||m.mode==='load'&&m.load>.25?1:0)-(G.airy||0),-dt*.8,dt*1.5);G.auto=G.fresh?+!l.moved:G.auto+(+!l.moved-G.auto)*q(3);const high=G.airy*G.airy*(3-2*G.airy)*G.auto;   // auto: 0 as soon as he has zoomed or turned the camera himself, then it stays at his distance, jump or not. jumping, the calm cameras go back and look up: he lands by the kite
+    G.airy=G.fresh?0:(G.airy||0)+clamp((m.mode==='air'||m.mode==='load'&&m.load>.25?1:0)-(G.airy||0),-dt*.8,dt*1.5);const high=G.airy*G.airy*(3-2*G.airy);   // jumping, the calm cameras go back and look up: he lands by the kite
     {const D=m.D||[0,1,0],k=q(3);G.soft=G.fresh||!G.soft?[...D]:G.soft.map((v,i)=>v+(D[i]-v)*k)}   // the kite as the cameras follow it, a little late: they do not nod with every move of it
     G.hand=G.hand||{};const own=+S.follow?mirror(G.hand,m,W,dt,G.fresh):1;G.mirror=own<0?-1:1;
-    stand(m,l,head+l.yaw*(1-own),mix(C.far,c?.far)*(1+(c?.air||0)*s*high)+G.up*(G.cam===5?0:.12)*G.auto,mix(C.el,c?.el),q,c?{calm:s,tilt:c.tilt+(1-c.tilt)*high,low:mix(.24,c.low)}:C)};
+    stand(m,l,head+l.yaw*(1-own),mix(C.far,c?.far)*(1+(c?.air||0)*s*high)+G.up*(G.cam===5?0:.12),mix(C.el,c?.el),q,c?{calm:s,tilt:c.tilt+(1-c.tilt)*high,low:mix(.24,c.low)}:C)};
   // ABOVE: always the same way, see camera.js. Only the slow turning of the wind itself and a finger turn it
   const fixed=(m,dt)=>{const q=k=>G.fresh?1:1-Math.exp(-dt*k),l=lens(),W=kites.wind[0],near=a=>Math.atan2(Math.sin(a),Math.cos(a)),D=m.D||[0,1,0],L=m.line||22;G.north=G.fresh||G.north===undefined?W:G.north+near(W-G.north)*q(.12);
     G.soft=G.fresh||!G.soft?[...D]:G.soft.map((v,i)=>v+(D[i]-v)*q(3));G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);const h=G.north-l.yaw,to=aboveSlide(h,[D[0]*L,0,D[2]*L])/Math.max(1,l.zoom);G.slide=G.fresh||G.slide===undefined?to:G.slide+(to-G.slide)*q(ABOVE.slide);
-    G.airy=G.fresh?0:(G.airy||0)+clamp((m.mode==='air'?1:0)-(G.airy||0),-dt*.8,dt*1.5);G.auto=G.fresh||G.auto===undefined?+!l.moved:G.auto+(+!l.moved-G.auto)*q(3);const high=G.airy*G.airy*(3-2*G.airy)*G.auto;
-    stand({X:m.X+Math.cos(h)*G.slide,Z:m.Z+Math.sin(h)*G.slide,y:m.y,D:m.D,line:L},l,G.north,aboveFar(wide())*(1+ABOVE.air*high)+G.up*.12*G.auto,ABOVE.el,q,{calm:1,tilt:ABOVE.tilt+(1-ABOVE.tilt)*high,low:ABOVE.low})};
+    G.airy=G.fresh?0:(G.airy||0)+clamp((m.mode==='air'?1:0)-(G.airy||0),-dt*.8,dt*1.5);const high=G.airy*G.airy*(3-2*G.airy);
+    stand({X:m.X+Math.cos(h)*G.slide,Z:m.Z+Math.sin(h)*G.slide,y:m.y,D:m.D,line:L},l,G.north,aboveFar(wide())*(1+ABOVE.air*high)+G.up*.12,ABOVE.el,q,{calm:1,tilt:ABOVE.tilt+(1-ABOVE.tilt)*high,low:ABOVE.low})};
   // turned and zoomed as the fingers asked, drawn back as far as the kite needs, and never under water. Looked round far, it is about the rider
   const stand=(m,l,heading,far,el,q,{both=1,low:drop,calm=0,tilt=1}={})=>{const o={calm,tilt,heading:heading-l.yaw,far,el:clamp(el+l.pitch-(G.cam===4?0:G.up*.02),.03,1.5),aspect:wide(),rider:[m.X,m.y+1,m.Z],kite:kiteOf(m),zoom:l.zoom,low:drop,both:both*(1-clamp((Math.abs(l.yaw)-.6)/.7,0,1))},f=frameOf(o);if(calm){f.k+=(1-f.k)*calm;f.fov+=(68-f.fov)*calm}
     const draw=q(f.k>G.k?5:1.4);G.k+=(f.k-G.k)*draw;if(G.fresh)G.k=f.k;G.fov=G.fresh?f.fov:G.fov+(f.fov-G.fov)*draw;G.head=G.fresh?o.heading:G.head+Math.atan2(Math.sin(o.heading-G.head),Math.cos(o.heading-G.head))*q(9);
