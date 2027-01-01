@@ -89,12 +89,30 @@ vec3 floorAt(vec2 p,float dist,float dep){
   // coral on the reef flat: thick by the edge, then patches, then single heads on sand; each patch with light and shadow of its own
   float e=K_.x,lum=dot(a,vec3(.3,.5,.2)),share=smoothstep(-150.,-60.,e)*mix(.88,.44,smoothstep(45.,125.,e))*mix(smoothstep(48.,4.,e),smoothstep(185.,112.,e),smoothstep(.45,.6,K_.y));   // the reef's rim, wide on the ocean side, narrow on the sheltered one
   share*=mix(1.,.45+1.1*smoothstep(.25,.75,texture(tClouds,p/930.).r),smoothstep(10.,90.,e))*mix(.62+.38*smoothstep(.36,.14,lum),1.,smoothstep(20.,60.,e));float grass=coral*mix(smoothstep(70.,130.,e),smoothstep(150.,215.,e),smoothstep(.45,.6,K_.y))*(1.-max(-S_.w,0.));share=sat(share+coral*.6*smoothstep(40.,130.,e)-grass)*smoothstep(.02,.12,dep)*(1.-smoothstep(.1,.5,mk_.x));
-  if(share>.004){vec2 c=turn(p,.35)/176.;vec3 k=texture(tCoral,c).rgb;float k2=texture(tCoral,turn(p,1.3)/61.+.4).r,f=mix(k.r,k2,.22),soft=mix(.018,.12,smoothstep(150.,1500.,dist)),in_=smoothstep(1.-share-soft,1.-share+soft,f);
+  if(share>.004&&(e<-85.||e>mix(30.,85.,smoothstep(.15,.75,S_.z))*1.15||S_.y>-16.)){vec2 c=turn(p,.35)/176.;vec3 k=texture(tCoral,c).rgb;float k2=texture(tCoral,turn(p,1.3)/61.+.4).r,f=mix(k.r,k2,.22),soft=mix(.018,.12,smoothstep(150.,1500.,dist)),in_=smoothstep(1.-share-soft,1.-share+soft,f);
     vec2 to=turn(normalize(uSun.xz+1e-4),.35)*.55/176.;float rel=(k.g-texture(tCoral,c+to).g)*exp(-dist/650.),foot=smoothstep(1.-share-.10,1.-share,f)*(1.-in_);
     vec3 sand=mix(a,vec3(lum)*vec3(1.05,1.02,.86)+.115,.72*sat(share*2.2)*smoothstep(-20.,60.,e)),cor=mix(vec3(.060,.056,.028),vec3(.200,.155,.082),k.g*.75+.35*(fine-.4))*(.78+.5*mid);cor=mix(cor,cor*vec3(.70,1.05,.98),smoothstep(.58,.75,k.b)*.75);cor=mix(cor,cor*vec3(1.35,1.12,.75),smoothstep(.35,.2,k.b)*.6);cor*=clamp(1.+rel*2.2,.35,1.8);cor=mix(cor,vec3(.050,.066,.040)*(.7+.7*fine),smoothstep(120.,230.,e)*.8);
     a=mix(sand*(1.-.35*foot),cor,in_*.94);coral*=1.-sat(share*2.)*.9;}
+  // the reef's own bands (reefs.js), as the satellite shows them round every island: the combed slope, the brown pavement with its knobs and pools, the field of low coral, and the sand that comes forward in tongues
+  if(e>-125.&&e<mix(120.,300.,smoothstep(.15,.75,S_.z))&&S_.y<-5.&&S_.w<.1){float op=smoothstep(.15,.75,S_.z),W=mix(30.,85.,op),away=exp(-dist/520.),near2=exp(-dist/130.);
+    vec2 q_=e>W*.7?p+reefOut(p)*e:p,c1=turn(p,.35)/112.,c2=turn(p,1.1)/41.,t1=turn(normalize(uSun.xz+1e-4),.35)*.9/112.,t2=turn(normalize(uSun.xz+1e-4),1.1)*.34/41.;
+    vec3 k1=texture(tCoral,c1).rgb,k2=texture(tCoral,c2).rgb;float h1=k1.g,h2=k2.g,lit=clamp(1.+(dist<1400.?(h1-texture(tCoral,c1+t1).g)*1.9*away:0.)+(dist<300.?(h2-texture(tCoral,c2+t2).g)*1.3*near2:0.),.38,1.75),hole=mix(1.,smoothstep(.05,.42,h1*.7+h2*.3),.55*away);
+    float lobe=e>W*.7?smoothstep(.42,.80,textureLod(tClouds,q_/740.,0.).g*.55+textureLod(tClouds,turn(q_,.9)/260.,0.).b*.45):0.,patch_=mix(texture(tCoral,turn(p,.35)/176.).r,texture(tCoral,turn(p,1.3)/61.+.4).r,.30),hue=1.-broad*.6-.4*mid;
+    vec3 cor=mix(vec3(.046,.040,.018),vec3(.215,.172,.082),h1*.45+h2*.35+.25*(fine-.3));cor=mix(cor,vec3(dot(cor,vec3(.3,.5,.2)))*vec3(1.16,1.0,.72),.45);cor=mix(cor,cor*vec3(.84,1.06,.94),smoothstep(.55,.75,hue)*.7);cor=mix(cor,cor*vec3(1.20,.99,.96),smoothstep(.38,.22,hue)*.7);cor*=lit*hole;
+    vec3 pale=mix(vec3(.165,.138,.088),vec3(.245,.212,.142),.5*mid+.5*fine),rock=mix(vec3(.072,.054,.031),vec3(.150,.116,.068),.5*h2+.5*fine);
+    // the slope: coral on the spurs, rubble and sand in the grooves, dimmer the deeper
+    float comb=textureLod(tLook,vec3((p+uOff[0])*uWin[0].w,0.),0.).a,sp=ring(p)<1.?smoothstep(.22,.55,comb+.45*(k1.r-.5)+.2*(h2-.5)):.72;
+    vec3 slope=mix(mix(vec3(lum)*vec3(1.05,1.,.84),vec3(.19,.172,.125),.75)*(.6+.5*mid),cor,sp*.9);
+    // the pavement: a pale worn strip at the edge, dark brown behind it, low knobs of coral on it
+    float dk2=smoothstep(W*.20,W*.40,e+W*.16*(mid-.5)),kb=smoothstep(.60,.74,patch_*.6+h1*.4)*.9;vec3 pave=mix(pale,rock,dk2)*mix(1.,lit,.55)*(.86+.28*broad);pave=mix(pave,cor*1.05,kb*mix(.55,1.,dk2)*away);
+    // the field behind: thick patches of coral with sand and rubble between
+    vec3 bed=mix(a,vec3(lum)*vec3(1.04,1.01,.86)+.02,.6)*.86;float fd=e/W,rows=e>W*.7?smoothstep(.56,.78,textureLod(tClouds,q_/170.,0.).b*.6+textureLod(tClouds,turn(q_,.5)/67.,0.).r*.4):0.,thick=mix(mix(.62,.50,op),.16,smoothstep(.95,1.7,fd))+rows*mix(.10,.38,op)*smoothstep(3.6,1.4,fd),pt=smoothstep(1.-thick-.05,1.-thick+.05,patch_),shadow=smoothstep(1.-thick-.16,1.-thick,patch_)*(1.-pt);
+    vec3 field=mix(bed*(1.-.38*shadow*away),cor*1.08,pt*.95);
+    float end_=W*(1.3+2.2*op*max(lobe,rows*.8))+26.*(patch_-.5),in2=smoothstep(-4.,4.,e+7.*(patch_-.5)),f1=smoothstep(W*.86,W*1.04,e+W*.22*(patch_-.5)),f2=1.-smoothstep(end_-10.,end_+10.,e);
+    float bright=smoothstep(.36,.50,lum)*smoothstep(W*.8,W*1.4,e),w3=mix(smoothstep(-125.,-80.,e)*.95,mix(.96,.94*f2*(1.-.8*bright),f1),in2)*smoothstep(-5.,-16.,S_.y);
+    a=mix(a,mix(slope,mix(pave,field,f1),in2),w3);coral*=1.-w3;grass*=1.-w3;}
   // seagrass on the lagoon's sand: soft dark streaks where the satellite saw them
-  if(grass>.01){float st_=texture(tClouds,turn(p,.12)*vec2(1.,5.)/210.).g,tuft=mix(.55,fine*.7+mid*.5,exp(-dist/420.));a=mix(a,vec3(.070,.088,.052)*(.65+.8*tuft),sat(grass*(.62+.75*st_))*mix(.80,smoothstep(.30,.52,tuft+grass*.25),.55*exp(-dist/300.)));coral*=1.-grass;}
+  if(grass>.01){float st_=texture(tClouds,turn(p,.12)*vec2(1.,5.)/210.).g,tuft=mix(.55,fine*.7+mid*.5,exp(-dist/420.));a=mix(a,vec3(.070,.088,.052)*(.65+.8*tuft),sat(grass*(.62+.75*st_))*mix(1.,.22+1.1*smoothstep(.30,.62,texture(tCoral,turn(p,1.3)/61.+.4).r*.6+texture(tCoral,turn(p,.35)/176.).r*.4+.35*grass),.85*exp(-dist/1800.))*mix(.80,smoothstep(.30,.52,tuft+grass*.25),.55*exp(-dist/300.)));coral*=1.-grass;}
   float lump=mix(mid,fine,.45*exp(-dist/160.));
   vec3 reef=a*(.42+1.45*lump);reef*=mix(vec3(1.),mix(vec3(1.08,1.0,.84),vec3(.86,.98,1.05),smoothstep(.3,.7,broad)),.6);
   return mix(a*(1.+(broad-.5)*.10),reef,smoothstep(.12,.75,coral)*exp(-dist/2600.));}

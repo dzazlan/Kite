@@ -9,9 +9,7 @@ const DROP=x=>curve(-x,[8,25,73,138,190],[0,5.5,13,26,60]);
 const DEEP=new Float32Array(256),TALL=new Uint8Array(256),SOIL=new Float32Array(256*3);
 for(let i=0;i<256;i++){const d=(i/255)**2*40;DEEP[i]=curve(d,[0,.5,.95,1.6,2.5,4,6.5,10,16,25,31],[.25,.5,.82,1.4,2.6,3.6,5.6,13,25,50,60]);TALL[i]=curve(i,[30,80,140,200,240],[0,.7,2,4,7])/8.5*255;
   for(let c=0;c<3;c++)SOIL[i*3+c]=curve(i,[16,80,144,208,245],[[190,165,149,124,84],[183,161,149,131,107],[164,142,130,113,82]][c])}
-// noise without seams, 0 to 1, from one small table
-const NT=256,noiseT=new Float32Array(NT*NT);{let s=7;for(let i=0;i<NT*NT;i++){s=Math.imul(s^s>>>15,2246822519)+i|0;s=Math.imul(s^s>>>13,3266489917);noiseT[i]=((s^s>>>16)>>>0)/4294967296}}
-export const noise=(x,z)=>{const i=floor(x),j=floor(z);let a=x-i,b=z-j;a=a*a*(3-2*a);b=b*b*(3-2*b);const p=(j&255)*NT,q=(j+1&255)*NT,m=i&255,n=i+1&255;return(noiseT[p+m]*(1-a)+noiseT[p+n]*a)*(1-b)+(noiseT[q+m]*(1-a)+noiseT[q+n]*a)*b};
+import {noise} from './noise.js';import {shapeReef} from './reefs.js';export {noise};
 const H16=new Uint16Array(1<<16);   // half floats by a table over the step of 1/256 from -128 to 128
 {const f=new Float32Array(1),u=new Int32Array(f.buffer);for(let i=0;i<65536;i++){f[0]=(i-32768)/256;const x=u[0],s=x>>16&0x8000,e=(x>>23&255)-112,m=x&0x7fffff;H16[i]=e<=0?(e<-10?s:s|(m|0x800000)>>14-e):s|e<<10|m>>13}}
 const half=v=>H16[clamp(round(v*256)+32768,0,65535)];
@@ -27,7 +25,12 @@ export async function openMap({file}){
   // ---------- the two finished islands
   const HB=JSON.parse(await(await file('home/islands.json')).text());let home=null,asked=false;const hx1=HB.X0+HB.nx*5,hz1=HB.Z0+HB.nz*5;
   const near=(x0,z0,x1,z1,m=0)=>x1>HB.X0-m&&x0<hx1+m&&z1>HB.Z0-m&&z0<hz1+m;
-  const callHome=async()=>{if(asked)return;asked=true;const[s,m,k,l]=await Promise.all(['shape.png','mask.png','kind.png','look.webp'].map(async n=>rgb(await file('home/'+n))));home={s,m,k,l}};
+  const callHome=async()=>{if(asked)return;asked=true;const[s,m,k,l]=await Promise.all(['shape.png','mask.png','kind.png','look.webp'].map(async n=>rgb(await file('home/'+n))));home={s,m,k,l,spur:reshape(s,m,k,l)}};
+  // the two finished islands get their reefs in the same way as all others, once, when their drawing comes in
+  const reshape=(s,m,k,l)=>{const W=HB.nx,H=HB.nz,spur=new Uint8Array(W*H),y0=new Float32Array(W*H);for(let i=0;i<W*H;i++)y0[i]=(s[i*3]*256+s[i*3+1])/65535*70-60;const D=7;
+    for(let j=D;j<H-D;j++)for(let i=D;i<W-D;i++){const o=j*W+i,e=(k[o*3+2]-100)*2,y=y0[o];if(e<-125||e>190||y>=-.05||y<-59.4||m[o*3+1]>40)continue;const q=D*W,gx=k[(o+D)*3+2]-k[(o-D)*3+2],gz=k[(o+q)*3+2]-k[(o-q)*3+2],g=hypot(gx,gz);if(g<6)continue;
+      const x=HB.X0+(i+.5)*5,z=HB.Z0+(j+.5)*5,[v,sp]=shapeReef(x,z,y,e,s[o*3+2]-128,step(-500,900,x+26700+(z+218910)*.13),-gx/g,-gz/g),w=round((v+60)/70*65535);s[o*3]=w>>8;s[o*3+1]=w&255;spur[o]=sp*255}
+    return spur};
   const leave=()=>{home=null;asked=false};
   // ---------- one dot of the guide. V: shore, depth, plants, reef edge, ring of the atoll, still water
   const V=new Float32Array(6),K=info.n;
@@ -38,6 +41,7 @@ export async function openMap({file}){
   const soft=(i,j,c)=>{const ti=floor(i/HK),tj=floor(j/HK);if(ti!==TI||tj!==TJ){TI=ti;TJ=tj;T0=tiles.get(ti+'_'+tj)?.d??null}if(!T0)return 0;const x=i-ti*HK,y=j-tj*HK;return T0[(3*K+y)*K+(c===5?HK:0)+x]};
   const bil=(f,fx,fz,c)=>{const i=floor(fx),j=floor(fz),a=fx-i,b=fz-j;return(f(i,j,c)*(1-a)+f(i+1,j,c)*a)*(1-b)+(f(i,j+1,c)*(1-a)+f(i+1,j+1,c)*a)*b};
   const fromTiles=(x,z)=>{const fx=x/10-.5,fz=z/10-.5;for(const c of mapped)V[c]=bil(one,fx,fz,c);const gx=x/20-.5,gz=z/20-.5;V[3]=bil(soft,gx,gz,3);V[5]=bil(soft,gx,gz,5);V[4]=overOne(4,x,z)};
+  const edgeOf=(x,z)=>bil(soft,x/20-.5,z/20-.5,3);
   // are the pictures for this square here? asks for them if not
   const ready=(l,ci,cj)=>{const S=CELL*LEVELS[l],x0=ci*S,z0=cj*S;let ok=true;
     if(l<2)for(let j=floor((z0-30)/info.tile);j<=floor((z0+S+30)/info.tile);j++)for(let i=floor((x0-30)/info.tile);i<=floor((x0+S+30)/info.tile);i++){const t=tile(i,j);if(t&&!t.d)ok=false}
@@ -45,8 +49,8 @@ export async function openMap({file}){
   // ---------- a square: what the graphics card gets, and numbers for questions. rough: only from the picture of the whole atoll
   const M=CELL+1;
   function make(l,ci,cj,rough){const mpp=LEVELS[l],i0=ci*CELL,j0=cj*CELL,useT=l<2&&!rough,Hs=new Float32Array(M*M),SD=new Int8Array(M*M),shape=new Uint16Array(CELL*CELL*4),look=new Uint8Array(CELL*CELL*4),kind=new Uint8Array(CELL*CELL*4),wave=new Uint8Array(M*M),veg=new Uint8Array(M*M),edge=new Uint8Array(M*M),wet=new Uint8Array(M*M),open=new Uint8Array(M*M),mine=new Uint8Array(M*M),dark=new Uint8Array(M*M);TI=TJ=NaN;let any=false,top=-60;
-    for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=(i0+i+.5)*mpp,z=(j0+j+.5)*mpp,o=j*M+i,q=(j*CELL+i)*4,inn=i<CELL&&j<CELL;let y=-60,sd,stl=0,sea,L0,L1,L2,pl=0,wv,ee,dk=0,bs=0,own=false;
-      if(home&&x>HB.X0&&z>HB.Z0&&x<hx1&&z<hz1){const h=floor((z-HB.Z0)/5)*HB.nx+floor((x-HB.X0)/5),k=h*3,hy=(home.s[k]*256+home.s[k+1])/65535*70-60;if(hy>-59.4){own=true;y=hy;sd=home.s[k+2]-128;const m=home.m,kk=home.k,ll=home.l;bs=m[k]/255;stl=m[k+1]/255;dk=m[k+2];pl=kk[k];wv=kk[k+1];ee=kk[k+2];L0=ll[k];L1=ll[k+1];L2=ll[k+2];sea=step(-500,900,x+26700+(z+218910)*.13)}}
+    for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=(i0+i+.5)*mpp,z=(j0+j+.5)*mpp,o=j*M+i,q=(j*CELL+i)*4,inn=i<CELL&&j<CELL;let y=-60,sd,stl=0,sea,L0,L1,L2,pl=0,wv,ee,dk=0,bs=0,own=false,sp=0;
+      if(home&&x>HB.X0&&z>HB.Z0&&x<hx1&&z<hz1){const h=floor((z-HB.Z0)/5)*HB.nx+floor((x-HB.X0)/5),k=h*3,hy=(home.s[k]*256+home.s[k+1])/65535*70-60;if(hy>-59.4){own=true;y=hy;sd=home.s[k+2]-128;const m=home.m,kk=home.k,ll=home.l;bs=m[k]/255;stl=m[k+1]/255;dk=m[k+2];pl=kk[k];wv=kk[k+1];ee=kk[k+2];L0=ll[k];L1=ll[k+1];L2=ll[k+2];sp=home.spur[h];sea=step(-500,900,x+26700+(z+218910)*.13)}}
       if(!own){useT?fromTiles(x,z):fromOver(x,z);ee=V[3];const e=(ee-100)*2,ins=(V[4]-128)*40;sd=(V[0]-128)*.8;
         // outside of the ring the ocean, inside it calm; waves break on the side of a reef that looks out
         sea=1-.92*mix(step(-2500,4200,ins),step(0,1500,ins),step(-190,-90,e));wv=255*step(900,300,ins);stl=V[5]/255;
@@ -56,8 +60,9 @@ export async function openMap({file}){
           const v=V[2];if(sd>0){y=1.52*(1-exp(-sd/13))+(n2-.5)*.5*step(12,40,sd);const w=clamp(v*(1+(n1-.5)*.3),0,255)|0;pl=TALL[w]*(.78+.44*n2);if(sd<7)pl*=sd/7;const g=.95+.10*n3;const wh=1+.15*step(34,12,sd)*step(110,30,w);L0=min(236,SOIL[w*3]*g*wh);L1=min(233,SOIL[w*3+1]*g*wh*1.012);L2=min(222,SOIL[w*3+2]*g*wh*1.045)}
           else{const D=max(DEEP[V[1]|0]*(.93+.14*n2),DROP(e)),bank=-sd*.045+max(0,-sd-18)*.12+max(0,-sd-55)*3;y=-min(D,bank);if(stl>.4)y=max(y,-1.1);dk=v*step(-6,-26,sd)*step(3.4,2.2,D);
             const t=step(1.2,3.2,D),g=(.955+.11*n3)*(1-.06*(n1-.5)),r=step(70,10,e),d=dk/255;L0=mix(mix(186,150,max(t,r)),70,d*.55)*g;L1=mix(mix(182,146,max(t,r)),84,d*.55)*g;L2=mix(mix(160,122,max(t,r)),58,d*.55)*g;const s=step(-40,-6,sd);L0=mix(L0,206,s);L1=mix(L1,202,s);L2=mix(L2,186,s);if(D>14){L0=134;L1=130;L2=103}}}}
+      if(!own&&useT&&y<-.05&&y>-59&&stl<.15&&ee>37&&ee<196){const D=30,gx=edgeOf(x+D,z)-edgeOf(x-D,z),gz=edgeOf(x,z+D)-edgeOf(x,z-D),g=hypot(gx,gz);if(g>5){const q=shapeReef(x,z,y,(ee-100)*2,sd,sea,-gx/g,-gz/g);y=q[0];sp=q[1]*255}}
       Hs[o]=y;SD[o]=clamp(sd,-128,127);wave[o]=wv;edge[o]=ee;wet[o]=stl*255;open[o]=sea*255;dark[o]=y<0?dk:0;veg[o]=own?0:V[2]*(sd>0?1:0);mine[o]=own?1:0;if(y>-59)any=true;if(y>top)top=y;
-      if(inn){shape[q]=half(y);shape[q+1]=half(clamp(sd,-127,127));shape[q+2]=half(sea);shape[q+3]=half(stl>.004?stl:-bs);look[q]=L0;look[q+1]=L1;look[q+2]=L2;look[q+3]=255;kind[q]=pl;kind[q+1]=wv;kind[q+2]=clamp(ee,0,255);kind[q+3]=dk}}
+      if(inn){shape[q]=half(y);shape[q+1]=half(clamp(sd,-127,127));shape[q+2]=half(sea);shape[q+3]=half(stl>.004?stl:-bs);look[q]=L0;look[q+1]=L1;look[q+2]=L2;look[q+3]=sp;kind[q]=pl;kind[q+1]=wv;kind[q+2]=clamp(ee,0,255);kind[q+3]=dk}}
     return{l,ci,cj,rough:!!rough,H:Hs,SD,shape,look,kind,wave,veg,edge,wet,open,mine,dark,any,top}}
   // the atoll from above, for the page: land, reef, sea
   const chart=()=>{const d=new Uint8ClampedArray(on*4);for(let i=0;i<on;i++){const l=over[i]>127,dp=over[on+i],e=(over[3*on+i]-100)*2,q=i*4,t=clamp(dp/110,0,1),c=l?(over[2*on+i]>110?[74,122,66]:[238,226,190]):e>-20?[mix(150,40,t),mix(226,150,t),mix(214,170,t)]:[12,62,92];d[q]=c[0];d[q+1]=c[1];d[q+2]=c[2];d[q+3]=255}
