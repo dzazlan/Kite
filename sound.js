@@ -64,7 +64,7 @@ export const SCALE={wind:12.3,blow:18,cross:1.0,load:1.25,turn:1.7};
 /** over everything. wind, kite and edge: how far to the side they go, 1 is all the way. lee: the rumble of the wind is louder in the ear that is turned away from it, as measured on cyclists; fade: in and out at a pause (s) */
 export const MIX={volume:1.0,wind:.30,lee:.28,edge:.38,kite:.55,fade:.45};
 /** the recorded splashes. volume: all of them; slap: the small ones of the board on the chop: how loud, how many a second at full speed where the waves are not known, and where they are: from how quickly the water must rise under it (m/s), how much more is a hard one, and the shortest pause between two (s); sweep: the whoosh of a kite that crosses fast, from this many radians a second */
-export const HIT={volume:.88,slap:{volume:.22,often:1.5,from:.55,hard:1.6,pause:.22},sweep:{volume:.20,from:1.15,pause:1.1}};
+export const HIT={volume:.88,slap:{volume:.20,often:.5,from:.75,hard:1.6,pause:1.3},sweep:{volume:.20,from:1.15,pause:1.1}};
 /** how loud a crash is */
 export const CRASH=.95;
 
@@ -111,7 +111,7 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
     // after a call, a lock or another app an iPhone may say that it plays and be silent: asleep and awake again wakes it for sure
     globalThis.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden)A.suspend?.();else Promise.resolve(A.suspend?.()).catch(()=>{}).then(()=>A.resume?.()).catch(()=>{})});globalThis.document?.addEventListener?.('pointerdown',wake,{passive:true})};
   /** reads recordings; without a list those of the start */
-  const fetchThem=list=>load(A,(f,b)=>{bufs[f]=b;if(f==='hits')hits=b;else for(const n in REAL)if(REAL[n].loop===f)M[n].real(b,REAL[n])},{...(list?{list}:{}),rate:Q.rate,lost:(f,e)=>{lost.push(f);console.warn('sound',f,e?.message||e)}});
+  const fetchThem=list=>load(A,(f,b)=>{bufs[f]=b;if(f==='hits')hits=b;else{if(f==='water')M.water_drops.q={...M.water_drops.q,volume:0};for(const n in REAL)if(REAL[n].loop===f)M[n].real(b,REAL[n])}},{...(list?{list}:{}),rate:Q.rate,lost:(f,e)=>{lost.push(f);console.warn('sound',f,e?.message||e)}});
   /** a recording that is not there yet is asked for, once */
   const need=f=>{if(bufs[f])return bufs[f];if(load&&api.ready&&!asked.has(f)){asked.add(f);if(['palms','night','under'].includes(f))api.ready.then(()=>fetchThem([f])).catch(()=>0)}return null};
   // ---- single swells. at: seconds from now; side: -1 left to 1 right. Every one rises over at least .03 s and falls slowly, so that none has a hard edge
@@ -147,8 +147,8 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
         const w=BOARD.whoosh;if(!air&&speed>2.5&&swing>w.from&&rest<0){rest=w.pause;const k=w.volume*BOARD.effect*clamp(swing*1.3,.35,1)*clamp(.35+pace)*close;if(hit('slap',k*.5,{side:side*.2,rate:.85}))wash('rush',650,2400,k*.3,w.up,w.down,{type:'bandpass',q:.45,side:side*.2});else wash('rush',650,2900,k,w.up,w.down,{type:'bandpass',q:.45,side:side*.2});wash('stream',3000,1300,k*.45,w.up*1.4,w.down*1.4,{at:.06})}
         // on the chop the board slaps, the more and the harder the faster he goes; a kite that sweeps across whooshes, low, for it is large
         // where the small waves are known he hears the very ones that the board runs into: water that rises under it quickly slaps, harder when it is quicker. Else it is left to chance
-        if(hits&&!air&&!jet&&!down&&!dry&&speed>2.5){if(Number.isFinite(bump)){const up=rough===null||dt<.001?0:(bump-rough)/dt;if(up>HIT.slap.from&&clock>roughAt){roughAt=clock+HIT.slap.pause*(.8+.8*Math.random());const k=clamp((up-HIT.slap.from)/HIT.slap.hard);hit('slap',HIT.slap.volume*(.25+.95*k)*clamp(.35+pace)*close,{side:edgeSide*.25+(Math.random()-.5)*.3,rate:1.06-.3*k,low:2200+2600*k})}}
-          else{chop-=dt*HIT.slap.often*pace*(.5+wind/SCALE.wind*.5);if(chop<0){chop=.3-Math.log(1-Math.random()*.95)*.7;hit('slap',HIT.slap.volume*(.3+.7*Math.random())*clamp(.3+pace)*close,{side:(Math.random()-.5)*.5,rate:.75+.35*Math.random(),low:3800})}}}
+        if(hits&&!air&&!jet&&!down&&!dry&&speed>2.5){if(Number.isFinite(bump)){const up=rough===null||dt<.001?0:(bump-rough)/dt;if(up>HIT.slap.from&&clock>roughAt){roughAt=clock+HIT.slap.pause*(.6+1.8*Math.random());const k=clamp((up-HIT.slap.from)/HIT.slap.hard);hit('slap',HIT.slap.volume*(.25+.95*k)*clamp(.35+pace)*close,{side:edgeSide*.25+(Math.random()-.5)*.3,rate:1.06-.3*k,low:900+900*k})}}
+          else{chop-=dt*HIT.slap.often*pace*(.5+wind/SCALE.wind*.5);if(chop<0){chop=.3-Math.log(1-Math.random()*.95)*.7;hit('slap',HIT.slap.volume*(.3+.7*Math.random())*clamp(.3+pace)*close,{side:(Math.random()-.5)*.5,rate:.75+.35*Math.random(),low:1500})}}}
         if(hits&&!jet&&cross>HIT.sweep.from&&clock>swept){swept=clock+HIT.sweep.pause;hit('swish',HIT.sweep.volume*clamp(cross/2,.4,1.2)*close,{side:kiteSide*MIX.kite,rate:.42,low:1500,bus:'kite'})}}
       rough=Number.isFinite(bump)&&!air?bump:null;mean=mean===null?wind:mean+(wind-mean)*(1-exp(-dt*.35));
       const turned=air!==was.air||paused!==was.paused;was.air=air;was.paused=paused;was.side=side||was.side;if(!turned&&clock-last<.05)return;last=clock;   // slow things need no more than twenty steps a second

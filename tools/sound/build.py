@@ -29,21 +29,21 @@ def calm(x,over=4,lo=280,times=2):
         x=np.stack(o,1)
     return x
 FOAM=None
-def foam(secs,lo=120,hi=None,ch=2,lumps=0,grain=.9):
-    """the rush of white water for as long as one likes: pieces from where the waves break, laid softly over each other. lumps: how unevenly it runs, as water under a board does (dB)"""
+def foam(secs,lo=120,hi=None,ch=2,lumps=0,grain=.9,thick=18):
+    """the rush of white water for as long as one likes: pieces from where the waves break, laid softly over each other. lumps: how unevenly it runs, slowly, like a swell (dB); quick lumps sound like scratching. thick: how many pieces lie over each other, more is smoother"""
     global FOAM
     if FOAM is None:
         x=band(read('b_waves.ogg',2),90);e=N.uniform_filter1d((x**2).mean(1),R//4);FOAM=(x,np.flatnonzero(N.minimum_filter1d(e,int(.5*R))>np.percentile(e,74)))
     x,at=FOAM;n=int(secs*R);g=int(grain*R);o=np.zeros((n+2*g,2));w=np.sin(np.linspace(0,np.pi,g))[:,None]
-    for i in range(0,n+g,g//4):
+    for i in range(0,n+g,g//thick):
         a=min(rnd.choice(at),len(x)-g);p=x[a:a+g];p=p/np.sqrt((p**2).mean());o[i:i+g]+=p[:,::rnd.choice([-1,1])]*w
     o=band(o[g:g+n],lo,hi)
     if lumps:
-        q=sum(k*(v:=S.sosfiltfilt(S.butter(2,f,'band',fs=100,output='sos'),rnd.normal(size=int(secs*100)+1)))/v.std() for f,k in(((.25,1),.6),((1,3.2),.65),((3.5,8),.45)));o*=10**(lumps*np.interp(np.arange(n)/R*100,np.arange(len(q)),q).clip(-2.2,2.2)/20)[:,None]
+        q=sum(k*(v:=S.sosfiltfilt(S.butter(2,f,'band',fs=100,output='sos'),rnd.normal(size=int(secs*100)+1)))/v.std() for f,k in(((.12,.5),.8),((.5,1.1),.4)));o*=10**(lumps*np.interp(np.arange(n)/R*100,np.arange(len(q)),q).clip(-2.2,2.2)/20)[:,None]
     return o if ch==2 else o.mean(1,keepdims=True)
 def slap(secs):
     """the flat board on a small wave: a short burst of the same foam, dull and hard at first, then a light shower"""
-    n=int(secs*R);t=np.arange(n)/R;a,b=rnd.uniform(.035,.06),secs*rnd.uniform(.2,.3);return(2.2*foam(secs,90,rnd.uniform(1100,1900),1)[:,0]*np.exp(-t/a)+.5*foam(secs,900,7000,1)[:,0]*np.exp(-t/b)*(1-np.exp(-t/.03)))*(1-np.exp(-t/.004))
+    n=int(secs*R);t=np.arange(n)/R;a,b=rnd.uniform(.035,.06),secs*rnd.uniform(.2,.3);return(2.2*foam(secs,80,rnd.uniform(500,850),1)[:,0]*np.exp(-t/a)+.12*foam(secs,500,2600,1)[:,0]*np.exp(-t/b)*(1-np.exp(-t/.05)))*(1-np.exp(-t/.012))
 def loop(x,at,secs,fade=1.0):
     a,n,f=int(at*R),int(secs*R),int(fade*R);o=x[a:a+n].copy();t=np.linspace(0,1,f)[:,None]
     # the piece just before the start fades in under the end, so that the end runs into the start
@@ -61,9 +61,9 @@ def calls(x,thr=.18,join=.12,least=.18):
     e=np.sqrt(N.uniform_filter1d(x**2,int(.02*R)));on=N.binary_closing(e>thr*e.max(),np.ones(int(join*R)));l,n=N.label(on);return[x[max(0,q[0].start-600):q[0].stop+1500] for q in N.find_objects(l) if q[0].stop-q[0].start>least*R]
 if __name__=='__main__':
     # ---- what never ends
-    save('water',soft(loop(foam(20,lumps=3.2),1,18)),'96k')      # under the board: nothing but breaking sea. A boat's recording creaks, and bubbles chirp
-    save('spray',soft(loop(foam(8.5,500,ch=1,lumps=2.5),1,7,.6)),'64k')
-    save('chop',soft(loop(foam(11.5,90,750,ch=1,lumps=6.5,grain=.5),1,9.5,.7)),'48k')
+    save('water',soft(loop(foam(20,lumps=1.6),1,18)),'96k')      # under the board: nothing but breaking sea. A boat's recording creaks, and bubbles chirp
+    save('spray',soft(loop(foam(8.5,500,ch=1,lumps=1),1,7,.6)),'64k')
+    save('chop',soft(loop(foam(11.5,90,750,ch=1,lumps=3.5,grain=.5,thick=8),1,9.5,.7)),'48k')
     w=read('o_wind.ogg');b=band(w,40,5000);a=liveliest(b,41);save('wind',soft(even(loop(b,a,41,2),4,.35)),'64k')          # wind over open ground with low bushes, its own gusts in it
     q=band(w,900);a=liveliest(q,15);save('palms',soft(even(loop(q,a,15,1.5),3,.25)),'64k')                                   # its leaves alone
     b=band(read('o_waves.ogg'),35);a=liveliest(b,31);print('reef from',a);save('reef',soft(loop(b,a,31,2.5),top=.95),'64k')

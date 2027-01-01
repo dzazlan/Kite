@@ -14,9 +14,8 @@ export const HITS={fall1:[0.200,1.000],fall2:[1.400,1.069],fall3:[2.669,1.243],l
 export const REAL={
   wind_rumble:{loop:'wind',  volume:.52,low:[35,45],   high:[200,560],  breath:.10,rate:[.84,1.12]},
   wind_rush:  {loop:'wind',  volume:.62,low:[190,280], high:[800,3000], breath:.14,rate:[1.12,1.55]},
-  water_run:  {loop:'water', volume:.66,low:[150,260], high:[1700,9500],breath:.10,rate:[.84,1.16]},
-  spray:      {loop:'spray', volume:.58,low:[700,1000],high:[4200,11000],breath:.22,rate:[.95,1.25]},
-  water_drops:{loop:'spray', volume:.12,low:[1500,2200],high:[4500,11000],breath:.35,rate:[1.1,1.4]},
+  water_run:  {loop:'water', volume:.66,low:[150,260], high:[1500,6200],breath:.05,rate:[.84,1.16]},
+  spray:      {loop:'spray', volume:.58,low:[600,850],high:[3200,7200],breath:.08,rate:[.95,1.25]},
   water_chop: {loop:'chop',  volume:.46,low:[80,110],  high:[700,2400], breath:.35,rate:[.75,1.10]},
   slosh:      {loop:'lap',   volume:.78,low:[180,230], high:[2400,5200],breath:.30,rate:[.74,.98]},
 };
