@@ -50,19 +50,41 @@ def loop(x,at,secs,fade=1.0):
     o[-f:]=o[-f:]*np.sqrt(1-t)+x[a-f:a]*np.sqrt(t);return o
 def save(name,x,rate):
     p=int(PAD*R);write(name+'.mp3',np.concatenate([x[-p:],x,x[:p]]),rate);print(name,round(len(x)/R,4),'s')
+def liveliest(x,secs,lo=.5,step=1.0):
+    """where in a long recording the loudness moves most within secs, without one moment that sticks out"""
+    e=10*np.log10(N.uniform_filter1d((x**2).mean(1),int(.4*R))[::R//10]+1e-9);n=int(secs*10);best=(-1e9,0)
+    for i in range(int(25),len(e)-n-15,int(step*10)):
+        w=e[i:i+n];v=np.percentile(w,90)-np.percentile(w,10)-2.0*max(0,w.max()-np.percentile(w,90)-3)-.5*abs(w[0]-w[-1]);best=max(best,(v,i/10))
+    return best[1]
+def calls(x,thr=.18,join=.12,least=.18):
+    """the single calls in a recording, one by one"""
+    e=np.sqrt(N.uniform_filter1d(x**2,int(.02*R)));on=N.binary_closing(e>thr*e.max(),np.ones(int(join*R)));l,n=N.label(on);return[x[max(0,q[0].start-600):q[0].stop+1500] for q in N.find_objects(l) if q[0].stop-q[0].start>least*R]
 if __name__=='__main__':
-    # the water under the board: nothing but breaking sea. A boat's recording creaks, and bubbles chirp
-    save('water',soft(loop(foam(20,lumps=3.2),1,18)),'96k')
-    save('wind',soft(loop(calm(even(band(read('b_wind.ogg'),35,5000),3,.15)),1.2,13.2)),'64k')
-    save('waves',soft(loop(band(read('b_waves.ogg'),40),8,30,2)),'64k')
+    # ---- what never ends
+    save('water',soft(loop(foam(20,lumps=3.2),1,18)),'96k')      # under the board: nothing but breaking sea. A boat's recording creaks, and bubbles chirp
     save('spray',soft(loop(foam(8.5,500,ch=1,lumps=2.5),1,7,.6)),'64k')
-    save('chop',soft(loop(foam(11.5,90,750,ch=1,lumps=6.5,grain=.5),1,9.5,.7)),'64k')
-    # the short ones, one after the other in one file, with silence between
+    save('chop',soft(loop(foam(11.5,90,750,ch=1,lumps=6.5,grain=.5),1,9.5,.7)),'48k')
+    w=read('o_wind.ogg');b=band(w,40,5000);a=liveliest(b,41);save('wind',soft(even(loop(b,a,41,2),4,.35)),'64k')          # wind over open ground with low bushes, its own gusts in it
+    q=band(w,900);a=liveliest(q,15);save('palms',soft(even(loop(q,a,15,1.5),3,.25)),'64k')                                   # its leaves alone
+    b=band(read('o_waves.ogg'),35);a=liveliest(b,31);print('reef from',a);save('reef',soft(loop(b,a,31,2.5),top=.95),'64k')
+    b=band(read('m_fiji_beach.ogg'),90);save('shore',soft(loop(b,3,24,2)),'56k')
+    b=np.concatenate([calm(band(read(f'm_lake_waves_2_{k}.ogg'),220),7) for k in('calm',)]);save('lap',soft(loop(b,1,8,.8),.10),'56k')
+    b=band(read('r_1.wav'),70);hi=band(b,1400);lo=band(b,90,900);save('under',soft(loop(np.tanh(hi/np.percentile(abs(hi),99.93))*.5+.35*even(lo,1,.8)/np.sqrt((lo**2).mean())*np.sqrt((hi**2).mean())/np.percentile(abs(hi),99.93),4,20,1.5),.07,.95),'64k')   # a coral reef through a hydrophone: shrimps that snap, and the sea far off
+    save('night',soft(loop(even(band(read('o_crickets.ogg'),1500,6500),1,.5)[int(40*R):int(60*R)],2,11,1),.09),'56k')
+    # ---- the short ones, one after the other in one file, with silence between
+    craw=sorted(calls(calm(band(read('m_craw.ogg'),650,7000),60)[:,0]),key=len)[-4:];print('calls',[round(len(c)/R,2) for c in craw])
     hits=[('fall1','s_04.ogg',1.0),('fall2','w_water_in.ogg',1.1),('fall3','s_07.ogg',1.3),('land1','s_01.ogg',1.2),('land2','s_05.ogg',1.1),('land3','s_08.ogg',.7),('land4','s_11.ogg',1.1),
-          ('slap1',None,.55),('slap2',None,.7),('slap3',None,.6),('slap4',None,.5),('out1','w_water_out.ogg',.7),('out2','s_12.ogg',.8),('swish1','sw_1.wav',.4),('swish2','sw_3.wav',.55),('swish3','sw_6.wav',.6)]
+          ('slap1',slap,.55),('slap2',slap,.7),('slap3',slap,.6),('slap4',slap,.5),('slap5',slap,.65),('out1','w_water_out.ogg',.7),('out2','s_12.ogg',.8),('swish1','sw_1.wav',.4),('swish2','sw_3.wav',.55),('swish3','sw_6.wav',.6)]
+    hits+=[(f'step{i+1}',f'fs_{i}.ogg',.35) for i in range(5)]+[(f'wade{i}',f'fw_0{i}.ogg',.4) for i in(1,2,3)]+[(f'flap{i+1}',f,.45) for i,f in enumerate(('c_m01.wav','c_m02.wav','c_m03.wav','c_m04.wav','c_k2.ogg'))]+[(f'craw{i+1}',c,1) for i,c in enumerate(craw)]+[('bubble1','m_scuba1interestingbubbles.ogg',2.2),('bubble2','m_scuba1tubulentbubbles.ogg',2.2)]
     gap=np.zeros(int(.2*R));l=[gap];at=.2;print('HITS={',end='')
     for k,f,secs in hits:
-        x=calm(band(read(f),45),6)[:,0] if f else slap(secs);w=np.where(abs(x)>.02*abs(x).max())[0];x=x[max(0,w[0]-200):][:int(secs*R)].copy();m=min(len(x)//3,int(.12*R));x[-m:]*=np.linspace(1,0,m)**2;x[:150]*=np.linspace(0,1,150)
+        if k.startswith('step'):x=band(read(f),120,3400)[:,0]
+        elif k.startswith('flap'):x=calm(band(read(f),110,3200))[:,0]
+        elif k.startswith('bubble'):x=band(read(f),130,4000)[:,0][int(1.5*R):]
+        elif isinstance(f,str):x=calm(band(read(f),45),6)[:,0]
+        elif callable(f):x=f(secs)
+        else:x=f.copy()
+        w=np.where(abs(x)>.02*abs(x).max())[0];x=x[max(0,w[0]-200):][:int(secs*R)].copy();m=min(len(x)//3,int(.12*R));x[-m:]*=np.linspace(1,0,m)**2;x[:150]*=np.linspace(0,1,150)
         x*=.14/np.sqrt((x[:int(.35*R)]**2).mean());x=np.tanh(x/.8)*.8
         print(f"{k}:[{at:.3f},{len(x)/R:.3f}],",end='');l+=[x,gap];at+=(len(x)+len(gap))/R
     print('}');write('hits.mp3',np.concatenate(l)[:,None],'80k')

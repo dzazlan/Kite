@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='4.21';
+const VERSION='4.22';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {TIDE,moving} from './world/lagoon.js';
@@ -18,7 +18,7 @@ import {createSki} from './ski.js';import {createWakeboard,basin,TOW} from './wa
 import {createDrone,eyeOf,MODES as FLIGHT,STICKS} from './drone.js';import {thumbOn} from './ui/thumb.js';
 import {findIslands,createFinds} from './islands.js';
 import {createSpotView,spotAsk} from './ui/droneview.js';
-import {createKiteAudio,seaside} from './sound.js';import {LINE_LENGTH} from './world/player/lines.js';
+import {createKiteAudio} from './sound.js';import {createEars} from './audio/ears.js';import {createChooser} from './audio/desk.js';import {createSoundPanel} from './audio/panel.js';import {LINE_LENGTH} from './world/player/lines.js';
 import {KiteBarInput} from './ui/bar.js';
 import {Grips} from './ui/grips.js';
 import {CAMS,follow as way,frame as frameOf,aim,Lens} from './camera.js';
@@ -56,6 +56,7 @@ try{
   const sound=createKiteAudio(),kites=world.kites,rules=createRules(kites.tools),maps=createMaps(world);kites.rules=rules;
   const G={me:null,ski:null,tow:null,quad:null,pts:0,high:0,best:store.get('best',0),top:store.get('high',0),fast:0,time:0,side:1,up:0,fresh:true,pop:0,toast:0,hud:0,cam:store.get('view',2),lens:0,roll:0,gaze:0,nod:0,day:null,lee:1,leeAt:0,k:1,fov:68,head:0,mean:7,gust:0,note:'',noteFor:0,course:null,lesson:null,dirty:false,start:null,edge:false,stick:{x:0,y:0},fly:0,film:0};
   const lenses=(store.get('zoom',null)||[]).concat(Array(12).fill(1)).slice(0,12).map(z=>new Lens(z)),filmLens=new Lens(1),lens=()=>G.quad?filmLens:lenses[G.cam+(G.ski||G.tow?6:0)],craft=()=>G.me||G.ski||G.tow||G.quad;   // zoom and look, for every camera its own
+  const chooser=createChooser({phone:scr.kind!=='computer'}),desk=createSoundPanel({box:$('soundDesk'),sound,read:()=>S.mix,write:m=>{S.mix=m;store.set('settings',S)},best:()=>chooser.now});desk.use();
   const grips=new Grips({rest:.5}),real=()=>S.controls==='bar';
   const bar=new KiteBarInput({initialSheet:.6,onAction:a=>act(a),onChange:s=>drawBar(s)}).attach($('barControl'));bar.setEnabled(false);
   const board=deck($('stick')),hand=handBar($('barControl')),
@@ -120,7 +121,7 @@ try{
   const sea=(sel,key,value,text)=>[...document.querySelectorAll(sel)].map(e=>createSlider(e,{value,text,live:v=>{S[key]=v;day={...day,sea:seaNow()};tell()},done:v=>{set(key,v);world.setWind(day)}}));
   const periods=sea('[data-period]','period',12,v=>v+' s'),swellDirs=sea('[data-swell-from]','swellFrom',100,v=>'from '+pointOf(v*Math.PI/180));
   for(const d of document.querySelectorAll('[data-set]'))for(const b of d.children)if(b.dataset.value)b.onclick=()=>set(d.dataset.set,b.dataset.value);
-  createSlider($('volume'),{value:S.volume,text:v=>v?v+'%':'Off',live:v=>used.volume(v),done:v=>{set('volume',v);sound.start();sound.feet(1,9)}});createSlider($('see'),{value:S.see,text:v=>v+'%',live:v=>used.see(v),done:v=>set('see',v)});createSlider($('sense'),{value:S.sense,done:v=>set('sense',v)});
+  createSlider($('volume'),{value:S.volume,text:v=>v?v+'%':'Off',live:v=>used.volume(v),done:v=>{set('volume',v);sound.start();sound.taste('water')}});createSlider($('see'),{value:S.see,text:v=>v+'%',live:v=>used.see(v),done:v=>set('see',v)});createSlider($('sense'),{value:S.sense,done:v=>set('sense',v)});
   if(!SPOTS.some(p=>p.id===S.spot)||S.spot==='own'&&!S.own)S.spot='auto';for(const k in S)show(k);world.setSun(+S.hour);for(const s of hours)s.put(+S.hour);pick();used.screen(S.screen);used.quality(S.quality);$('stage').classList.toggle('drone',G.cam===4);for(const k of['easy','controls','sense','see','puffs','hud','corner','board','water'])used[k](S[k]);used.volume(S.volume);
   kites.lee=(X,Z)=>{if(world.time-G.leeAt>.25||world.time<G.leeAt){G.leeAt=world.time;G.lee=shelter(world.at,X,Z,G.day.from)}return G.lee};
   // ---------- on to the board, and off. The first lesson has its own wind: good and steady
@@ -225,7 +226,7 @@ try{
       else if(e.k==='land'){sound.land(e.sink*.8,e.height);if(e.sink>2.5||e.height>.5)kites.splash(m,Math.max(1,e.sink*.4));if(!e.pts)continue;G.pts+=e.pts;G.high=Math.max(G.high,e.height);const best=e.pts>store.get('wakebest',0)&&e.pts>=60;if(best)store.set('wakebest',e.pts);if(e.height>store.get('waketop',0))store.set('waketop',e.height);
         if(e.tricks.length||e.height>.6)pop('+'+e.pts+(best?'  New best!':''),[e.rough?'Rough landing, half points':e.soft?'Soft landing':'',e.tricks.join(' + '),e.height.toFixed(1)+' m high'].filter(Boolean).join(' · '),2.6)}}
     if(m.mode==='ride'&&G.time>G.hint){if(m.t>5)once('towcut','To jump: ride out wide, hold BEND and turn back\nLean harder and harder. Let BEND go on top of the wake',6);if(m.t>3&&G.high>.7)once('towair','In the air: stick to the middle, then sideways spins,\ndown or up flips. Hold BEND: grab the board',6)}
-    $('bendBtn').classList.toggle('now',!!m.cue);sound.engine(m.ski.gas*.55,true,m.ski.speed*.8,false);G.noteFor-=dt;if((G.hud-=dt)<=0){G.hud=.08;hudTow()}};
+    $('bendBtn').classList.toggle('now',!!m.cue);sound.engine(m.ski.gas*.7,true,m.ski.speed,false,{away:Math.hypot(m.ski.X-eye.X,m.ski.Z-eye.Z),a:Math.atan2(m.ski.X-eye.X,-(m.ski.Z-eye.Z))-eye.yaw});G.noteFor-=dt;if((G.hud-=dt)<=0){G.hud=.08;hudTow()}};
   function hudTow(){const m=G.tow,[to,spd]=kites.wind,put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};put('speed',String(Math.round(m.speed*3.6)));$('speedFill').style.width=clamp(m.speed/16*100,0,100)+'%';put('wind',String(Math.round((spd||0)/KNOT)));$('windArrow').style.transform=`rotate(${((to||0)-eye.yaw)*57.3}deg)`;put('modeLabel','POINTS');put('points',String(G.pts));
     const[t,l]=G.noteFor>0?[G.note,G.level]:m.mode==='ready'?['Ready: hold BEND','good']:m.mode==='start'?['Stay in a ball','warning']:m.mode==='swim'||m.mode==='fall'?['In the water','']:m.mode==='air'?['In the air','good']:!m.taut?['Slack rope','warning']:m.load>.75?['Fully loaded','good']:m.load>.3?['Loading the edge','']:[`Driver holds ${m.kmh} km/h`,''];put_status(t,l)}
   // seen from behind him along the rope
@@ -252,7 +253,7 @@ try{
     const l=[sum(thumbs.l.x,k('KeyD','KeyA'),q[0]),sum(thumbs.l.y,k('KeyW','KeyS'),-q[1])],r=[sum(thumbs.r.x,k('ArrowRight','ArrowLeft'),q[2]),sum(thumbs.r.y,k('ArrowUp','ArrowDown'),-q[3])];
     Object.assign(d.in,(STICKS[S.sticks]||STICKS[2])(l,r),{gimbal:k('KeyE','KeyQ')+(p?.buttons[5]?.pressed?1:0)-(p?.buttons[4]?.pressed?1:0)});if(press(0))brake();if(press(1))rth();if(press(3)){const m=Object.keys(FLIGHT[d.kind]);flightMode(m[(m.indexOf(d.mode)+1)%m.length])}
     d.step(dt);G.time+=dt;G.fast=Math.max(G.fast,d.speed);G.way+=d.speed*dt;G.high=Math.max(G.high,d.high);
-    for(const e of d.ev.splice(0)){if(e.k==='crash'){pop(e.what==='water'?'Splash!':'Crash!',{tree:'A tree was in the way',house:'A wall was in the way',boat:'You hit a boat',water:'Drones cannot swim',ground:'Too low'}[e.what],1.5);sound.splash(e.what==='water'?2.5:.8);thumbs.l.middle()}
+    for(const e of d.ev.splice(0)){if(e.k==='crash'){pop(e.what==='water'?'Splash!':'Crash!',{tree:'A tree was in the way',house:'A wall was in the way',boat:'You hit a boat',water:'Drones cannot swim',ground:'Too low'}[e.what],1.5);sound.splash(e.what==='water'?2.5:.8);if(e.what==='water')ears.dunk(1.4);thumbs.l.middle()}
       else if(e.k==='again'&&e.held)toast('It holds still. Press FLY when you are ready',3);else if(e.k==='home')note('Home','good',2);else if(e.k==='rth')toast('Flying home. Move a stick to stop it',2.6);else if(e.k==='landed')toast('Landed. Left stick up to take off',3);else if(e.k==='high')toast('500 m is the highest it may fly',2.4);else if(e.k==='water')toast('It does not land on water',1.8);else if(e.k==='close')note('Something is in the way','warning',1.4);else if(e.k==='edge')toast('Out here is only the ocean. Turn back',3);else if(e.k==='up'&&e.held)toast('Press FLY to take it by hand',4);showQuad()}
     sound.props(d.work,d.state!=='down',d.speed);G.noteFor-=dt;if((G.hud-=dt)<=0){G.hud=.08;hudQuad()}};
   function hudQuad(){const d=G.quad,put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t},Q=FLIGHT[d.kind][d.mode];put('speed',String(Math.round(d.speed*3.6)));$('speedFill').style.width=clamp(d.speed/Q.side*100,0,100)+'%';put('wind',String(Math.round(G.day.knots)));$('windArrow').style.transform=`rotate(${(G.day.from+Math.PI-eye.yaw)*57.3}deg)`;
@@ -388,12 +389,12 @@ try{
     {const p=G.stick,push=Math.hypot(p.x,p.y);if(m.mode!=='air')G.armed=false;else if(push<.35)G.armed=true;const k=real()&&G.armed&&!(boardLock.locked&&!boardLock.held)?1:0;m.in.trim=real()?G.trim:0;m.in.roll=-p.y*k;m.in.spin=p.x*k;}
     if(real())board(m.lost||m.mode==='walk'?null:m.deck,kites.wind[0]);
     if(!kites.inside){const lies=m.kd||m.released,r=real();hand.step(dt,{sheet:r?grips.sheet:b.sheet,steer:m.released?0:x,aside:r?grips.aside:0,held:r?grips.count:b.steer?1:0,kite:lies?0:Math.sin(m.ka||0),pull:lies?0:m.E||0,rough:clamp((m.speed||0)/10)},r?{top:46,trim:G.trim,slack:lies?1:0}:{top:52,travel:30,slack:lies?1:0})}
-    for(const e of m.ev.splice(0)){
+    for(const e of m.ev.splice(0)){if(e.k==='upper'||e.k==='launch'||e.k==='relaunch')sound.gear('up',{side:kiteAt(m)});else if(e.k==='kitedown'&&e.why!=='flown')sound.gear('flap',{side:kiteAt(m),k:.7});
       if(e.k==='nojump'){toast(e.why==='side'?`Fly the kite to the ${e.side>0?'right':'left'}: the water is on that side`:NOJUMP[e.why]||NOJUMP.far,3);continue}
-      if(e.k==='kitehit')sound.splash(1.6);else if(e.k==='snatch')sound.splash(.9);else if(e.k==='plop'){sound.splash(e.sink*.9);if(e.height>.8){pop(e.height>2.5?'Lofted!':'Tea-bagged!',e.height.toFixed(1)+' m out of the water',1.8);once('lofted','The bar in and the kite swung overhead pull you out of the water\nLet the bar out and you drop back in',4)}}else if(e.k==='lift')sound.splash(.7);else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
+      if(e.k==='kitehit')sound.gear('hit',{side:kiteAt(m),k:clamp(ears.info.close??1,.3,1)});else if(e.k==='snatch')sound.splash(.9);else if(e.k==='plop'){sound.splash(e.sink*.9);if(e.height>.8){pop(e.height>2.5?'Lofted!':'Tea-bagged!',e.height.toFixed(1)+' m out of the water',1.8);once('lofted','The bar in and the kite swung overhead pull you out of the water\nLet the bar out and you drop back in',4)}}else if(e.k==='lift')sound.splash(.7);else if(e.k==='edge')note('Turning back');else if(e.k==='upper'&&!+S.tips)toast(`Now the ${e.side>0?'right':'left'} end: steer it up`,2.4);else if(SAY[e.k])toast(...SAY[e.k]);
       else if(e.k==='off'){offerOff();if(!seen.jump){seen.jump=1;store.set('seen',seen)}if(e.perfect)note('Perfect take-off','good',1);else if(e.pop>1.1)note('Sharp pop','good',1);else if(e.pop<.75)note('Soft pop: flick faster','warning',1.4)}
       else if(e.k==='kitedown'){if(e.why==='calm')toast('Too little wind here: the kite came down',2.6);else if(e.why==='stall')toast('Held in too long: the kite stalled and fell back\nLet the bar out sooner',3);else if(e.why==='slack')toast('The lines went slack and the kite fell out of the sky\nDo not ride at it: edge away',3);else if(e.why==='flown')toast('The kite sank into the water\nHold it up with a little pull on the upper end',3)}
-      else if(e.k==='lost')toast('Your board floats away. Fly the kite to its side: it drags you there',4);else if(e.k==='board')toast('You have the board. Fly the kite to one side to start',2.6);else if(e.k==='boardback')toast('Your board is back. Fly the kite to one side to start',2.4)
+      else if(e.k==='lost'){sound.gear('board');toast('Your board floats away. Fly the kite to its side: it drags you there',4)}else if(e.k==='board')toast('You have the board. Fly the kite to one side to start',2.6);else if(e.k==='boardback')toast('Your board is back. Fly the kite to one side to start',2.4)
       else if(e.k==='rescue'){ride({course:!!G.course,lesson:!!G.lesson,keep:true,said:'A boat brought you back to the wind'});return}
       else if(e.k==='trick')pop(e.name+'!','',1);else if(e.k==='slid'){G.pts+=e.pts;pop(e.name+'!','+'+e.pts+' · '+e.secs.toFixed(1)+' s',2)}else if(e.k==='wipe'){landed(e);pop(e.sink>7?'Slam!':'Splash!',(e.why==='hard'&&real()?'Too hard. Fly the kite forward just before you land':WHY[e.why])||'',2.4);sound.splash(e.sink)}
       else if(e.k==='land'){landed(e);G.pts+=e.pts;G.high=Math.max(G.high,e.height);if(e.height>G.top){G.top=e.height;store.set('high',e.height)}sound.land(e.sink,e.height);const best=e.pts>G.best&&e.pts>=40;if(best){G.best=e.pts;store.set('best',e.pts)}
@@ -409,6 +410,7 @@ try{
   const eyes=()=>{const was=kites.inside;kites.inside=G.cam===0&&!!(G.me||G.ski||G.tow)?.eye&&mode!=='menu'&&mode!=='fly'&&mode!=='replay';if(was!==kites.inside)$('stage').classList.toggle('eyes',kites.inside)};
   // the kite, seen from outside: where it is now
   const kiteOf=m=>{const D=m.D||[0,1,0],L=m.line||22;return[m.X+D[0]*L,m.y+1.2+D[1]*L,m.Z+D[2]*L]},wide=()=>view.clientWidth/Math.max(1,view.clientHeight);
+  const kiteAt=m=>m.D?Math.sin(Math.atan2(m.D[0],-m.D[2])-eye.yaw):0;   // to which side of the picture the kite stands, for its sounds
   const camera=dt=>{if(G.quad)return onboard(dt);if(G.ski)return chase(G.ski,dt);if(G.tow)return follow(dt);const m=G.me;if(!m)return;const l=lens();if(S.look==='back'&&m.mode!=='walk'&&!sky.size&&(real()||!fingers.size))l.settle(dt);if((G.lens-=dt)<=0&&!$('lens').hidden)$('lens').hidden=true;if(kites.inside)return inside(m,dt);eye.roll=eye.near=0;if(G.cam===4)return above(m,dt);
     const q=k=>G.fresh?1:Math.min(1,dt*k),C=CAMS[['behind','side','behind','above','behind','close'][G.cam]];G.side+=(m.side-G.side)*q(1.5);G.look=G.side*(1-(G.low=(G.low||0)+((m.kd?.8:0)-(G.low||0))*q(1.2)));G.up+=((m.mode==='air'?m.y:0)-G.up)*q(2.5);
     stand(m,l,+S.follow?way(m,kites.wind[0]+G.look*C.turn,G.look,C.lag):kites.wind[0]+G.look*C.turn,C.far+G.up*(G.cam===5?0:.12),C.el,q,C)};
@@ -480,12 +482,10 @@ try{
   let scout=null,last=performance.now(),n=0,even=1/60,owed=0;
   // one spot from the wind tracker: the kite's own Drone camera, round one of the others
   const scoutShot=dt=>{const m=scout.target();G.cam=4;if(scout.fresh())G.fresh=true;const q=k=>G.fresh?1:1-Math.exp(-dt*k);G.fly+=dt;G.up+=(m.y-G.up)*q(2);stand(m,lens(),kites.wind[0]+Math.PI*.12,120,.8,q)};   // the Drone angle, high over the chosen spot
-  // what the sound needs to know of him: how fast, how hard on the edge, how much pull, which foot leads
-  /** the reef and the beach as he hears them, or the drone, or the ski */
-  const seaHere=(X,Z,high=0)=>seaside(world.at(X,Z),{swell:day.sea?.m??1.2,wind:kites.wind[1]||0,high});
-  const hear=(paused,dt=0)=>{const w_=G.quad||G.me||G.ski||G.tow,sea_=w_&&!paused?seaHere(w_.X,w_.Z,G.quad?w_.Y:0):{};if(G.quad)return sound.updateAudio(dt,0,0,0,{...sea_,wind:Math.min(16,G.day.ms*.6+G.quad.speed*.5),paused,down:true,jet:true});const m=G.me||G.ski||G.tow,wind=kites.wind[1]||0;if(!m)return sound.updateAudio(dt,0,0,0,{...sea_,wind,paused:true});if(G.tow)return sound.updateAudio(dt,m.speed,0,0,{...sea_,wind,edge:m.mode==='ride'?.45+.5*Math.abs(m.lean):.4,turn:Math.abs(m.cross)*.03,height:m.mode==='air'?1:0,paused,down:m.mode==='ready'||m.mode==='swim'||m.mode==='fall',jet:true});if(G.ski)return sound.updateAudio(dt,m.speed,0,0,{...sea_,wind,edge:.55+Math.min(.45,Math.abs(m.roll||0)*.8),height:m.air>.05?1:0,paused,jet:true});
-    const air=m.mode==='air',down=m.mode==='walk'||m.mode==='sit'||m.mode==='wipe'||m.mode==='off',lies=!!(m.kd||m.released);sound.updateAudio(dt,m.speed||0,m.in?.pow??.6,m.ka||0,{...sea_,wind,load:lies?0:m.E||0,height:air?m.y:0,edge:down?0:clamp(m.edg||0,0,1),turn:down||air?0:m.od||0,slide:down||air?0:m.skid||0,side:down?0:Math.sign(m.u)||m.side,down:lies,lift:m.kd?m.kdp||0:0,paused,
-      windSide:Math.sin(kites.wind[0]+Math.PI-eye.yaw),kiteSide:m.D?Math.sin(Math.atan2(m.D[0],-m.D[2])-eye.yaw)*Math.hypot(m.D[0],m.D[2]):0})};
+  // what the sound needs to know of him, and from where it is heard: audio/ears.js
+  const ears=createEars({world,sound,wind:()=>kites.wind,near:world.near});let rated=0;
+  const hear=(paused,dt=0)=>{const look=mode==='fly'||mode==='scout';ears.step(dt,{G,eye,inside:kites.inside,people:others(),paused:paused&&!look,look,swell:day.sea?.m??1.2,birds:world.birds?.birds.list});
+    if((rated+=dt)>1){const was=chooser.now;chooser.step(rated,world.half?60:world.speed().rate);rated=0;if(was!==chooser.now)desk.use()}};
   const frame=now=>{requestAnimationFrame(frame);if(world.half&&now-last<29)return;const real=(now-last)/1000;last=now;if(real<.5&&mode!=='wait')world.pace(real);
     // pictures come a little early or late; the game goes on in even steps and makes up for it slowly
     let dt;if(real>.12){dt=.05;owed=0}else{even+=(real-even)*.1;owed+=real-even;dt=clamp(even+owed*.15,0,.05);owed=clamp(owed-(dt-even),-.05,.05)}
@@ -495,7 +495,7 @@ try{
     const go=mode==='pause'||mode==='wait'?0:dt;eyes();world.setTide(tideNow());together(dt);world.step(go);if(mode==='menu')watch(dt);else{dark(0);if(mode==='ride'){camera(dt);lens().shift(eye)}else if(mode==='replay')replayEye()}
     world.buoys.step(world.time,G.course?.next??0);world.look(DEV?DEV.eye(eye):eye);world.render(go);DEV?.after();scout?.draw(go);markAll();if(mode==='ride')reach();if(mode==='ride'&&!(n++%(world.half?1:2)))G.quad?maps.mini(mini,{...where(),up:eye.yaw,people:others()},[G.quad.home],0,[G.day.from+Math.PI,G.day.ms]):G.ski?maps.mini(mini,{...where(),up:eye.yaw,people:others()},G.next?[G.next]:[],0,kites.wind):G.tow?maps.mini(mini,{...where(),up:eye.yaw,people:others()},[],0,kites.wind):maps.mini(mini,where(),G.course?.buoys??(live?crowd.filter(p=>p.kind!=='menu'):undefined),G.course?G.course.next:live?-1:undefined,kites.wind,kiteNow(G.me),G.trail,G.day?.from??null);
     hear(mode!=='ride',dt);if((G.ski||G.tow)&&mode!=='ride')sound.engine(0,false);if(G.quad&&mode!=='ride')sound.props(0,false)};
-  globalThis.KITE={get live(){return live},goOnline,offline,get mode(){return mode},explore,takeOff,flightMode,thumbs,finds,world,eye,G,go,bar,grips,ride,panel,frame,menu,charts,settings:S};DEV=dev?.start(globalThis.KITE);
+  globalThis.KITE={get live(){return live},goOnline,offline,get mode(){return mode},explore,takeOff,flightMode,thumbs,finds,world,eye,G,go,bar,grips,ride,panel,frame,menu,charts,settings:S};DEV=dev?.start(globalThis.KITE);globalThis.KITE.sound=sound;globalThis.KITE.ears=ears;if(new URLSearchParams(location.search).has('sounds'))import('./audio/meter.js').then(m=>m.createMeter({sound,ears,rate:()=>world.speed()}));
   createAddHome({card:$('addCard'),panel:$('addPanel'),row:$('addRow'),open:from=>panel('addPanel',from?[from]:[]),store});
   go('menu');requestAnimationFrame(frame);
   // the first pictures and the riders come behind the loading screen

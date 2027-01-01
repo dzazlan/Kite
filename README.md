@@ -31,7 +31,7 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `ui/addhome.js`: the suggestion to add the game to the home screen; `app.webmanifest` and `ui/icon` are its name and icon there.
 - `camera.js`: where the cameras stand, so that rider and kite are both in the picture, and zoom and looking about.
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind.
-- `course.js`: the buoy course. `map.js`: the round map, with a see-through red shade where an island takes the wind away (the same `shelter()` of `wind.js` that the kite feels), and the map of the atoll. `sound.js`: all sound, mixed live with Web Audio. It starts at once with noises it makes itself; the real recordings of `recordings.js` (`world/data/sound/`, about 1 MB, cut by `tools/sound/build.py`) take over layer by layer as they come in, and where they do not come the made noise goes on. `REAL` there is the mixing desk of the recordings, `HIT` in `sound.js` the splashes.
+- `course.js`: the buoy course. `map.js`: the round map, with a see-through red shade where an island takes the wind away (the same `shelter()` of `wind.js` that the kite feels), and the map of the atoll. `sound.js`: all sound, mixed live with Web Audio. It starts at once with noises it makes itself; the recordings of `recordings.js` (`world/data/sound/`, cut by `tools/sound/build.py`) take over as they come in. `audio/`: `desk.js` the groups, mixes and quality levels, `places.js` what is heard from where, `sources.js` things that stand or drive somewhere, `ears.js` between game and sound, `panel.js` the settings, `meter.js` a test view with `?sounds` in the address. All explained in `docs/sound.md`.
   - `createKiteAudio()` gives `start()` (from a tap) and `updateAudio(delta, speed, power, kiteAngle, more)`, called once a picture.
   - Nine layers play all the time (three of air, four of water, canopy, lines). Each is one of four endless noises through two filters, breathing on slow waves. `LAYERS` is the mixing desk.
   - How it answers to riding is in four small tables at the top: `JUMP` (from which height he counts as in the air), `LAND` (the splash), `BOARD` (how much the board's angle changes the spray, and the whoosh) and `SPEED`.
@@ -188,7 +188,7 @@ The needlefish, trevallies, pennant coralfish and dwarf monocle bream come from 
 
 ### Sounds
 
-The sea, the water under the board, the spray and the board's slaps are all made from [“oceanwavescrushing”](https://freesound.org/people/Luftrum/sounds/48412/) by Luftrum, [CC BY](https://creativecommons.org/licenses/by/4.0/), changed for this game: cut, filtered, laid over itself and made to run round. Free for everyone (CC0): the wind by felix.blume (freesound 217506), both as they come with [Blanket](https://github.com/rafaelmardojai/blanket); splashes by rubberduck (OpenGameArt) and from Warfork (Team Forbidden); whooshes by Ben Burnes (Abstraction). The kite's cloth, the jet ski's motor and the drone are made by the game itself. No recording of a boat: one hears its ropes creak.
+Every recording, who made it and its licence: [AUDIO_CREDITS.md](AUDIO_CREDITS.md). How the sound works and why: [docs/sound.md](docs/sound.md).
 
 The jet ski is based on [“2012 Sea-Doo GTI SE 130”](https://sketchfab.com/3d-models/d7b3e903d7dc43a694720bd347f4fadf) by boatusfoundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed for this game: lighter, without its lettering.
 
