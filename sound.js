@@ -4,7 +4,7 @@
 //   .start()                                            from a tap (browsers want that), then everything plays, silently
 //   .updateAudio(delta, speed, power, kiteAngle, more)  once a picture; everything follows softly
 //
-// While he rides, nine layers play all the time (LAYERS). Each is a noise that never ends, through two filters, breathing on slow waves; only loudness, brightness and breath move.
+// While he rides, eleven layers play all the time (LAYERS). Each is a noise that never ends, through two filters, breathing on slow waves; only loudness, brightness and breath move.
 // So nothing starts, stops or clicks. Take-off, landing, crash and every change of the board's angle are soft swells of the same noises.
 // On the water the water leads and the wind stays behind it. In the air the water is gone and the wind opens up: that is how a jump is heard.
 // The noises are made once at the start. Two are air, dark and soft. Two are water, for water does not hiss, it is bubbles: each rings for a moment like a tiny bell, small ones high, large ones low.
@@ -39,7 +39,6 @@ export const LAYERS={
   reef:       {noise:'deep',  volume:.95,drive:{surf:1},                                 low:[45,55],   high:[260,1150],  breath:{depth:.45,rate:[.09,.10]},air:1,where:'around',ease:.9},
   reef_wash:  {noise:'rush',  volume:.55,drive:{surf:1},over:.30,                         low:[240,300], high:[900,3000],  breath:{depth:.60,rate:[.09,.10]},air:1,where:'around',ease:.9},
   beach:      {noise:'rush',  volume:.30,drive:{shore:1},                                low:[420,520], high:[1500,3400], breath:{depth:.85,rate:[.20,.27]},air:.6,where:'around',ease:.8},
-  lines:      {noise:'rush',  volume:.075,drive:{load:.95,power:.10},over:.55,           low:[2100,2500],high:[3400,4600],breath:{depth:.45,rate:[.4,.8]},air:1.3,where:'kite',ease:.70},
 };
 /**
  * HOW IT ANSWERS to what he does. These are the values to turn first.

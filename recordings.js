@@ -4,7 +4,7 @@
 /** each loop: how long one round is (s). In the file it begins PAD seconds in and has some more behind it, so that it runs round without a gap even where a browser starts an mp3 a little late */
 export const PAD=.25,LOOPS={hull:18,stream:11,wind:13.2,waves:30,spray:6.2,chop:8.8,canopy:8};
 /** hits.mp3: where each short sound begins and how long it is (s) */
-export const HITS={fall1:[.2,1],fall2:[1.4,1.069],fall3:[2.669,1.243],land1:[4.112,1.2],land2:[5.512,1.1],land3:[6.812,.667],land4:[7.679,1.1],slap1:[8.979,.6],slap2:[9.779,.7],slap3:[10.679,.55],out1:[11.429,.674],out2:[12.303,.748],swish1:[13.251,.356],swish2:[13.807,.55],swish3:[14.557,.556]};
+export const HITS={fall1:[.2,1],fall2:[1.4,1.069],fall3:[2.669,1.243],land1:[4.112,1.2],land2:[5.512,1.1],land3:[6.812,.665],land4:[7.677,1.1],slap1:[8.977,.6],slap2:[9.777,.7],slap3:[10.677,.55],out1:[11.427,.675],out2:[12.302,.748],swish1:[13.25,.356],swish2:[13.806,.55],swish3:[14.556,.556]};
 /**
  * What of LAYERS (sound.js) is different when a recording plays: volume, low, high and breath as there, and
  *   loop   which recording
@@ -16,9 +16,9 @@ export const REAL={
   wind_rush:  {loop:'wind',  volume:.62,low:[170,260], high:[900,3600], breath:.15,rate:[1.25,1.9]},
   water_run:  {loop:'hull',  volume:.66,low:[150,260],high:[1700,9500],breath:.10,rate:[.82,1.22]},
   spray:      {loop:'spray', volume:.60,low:[700,1000],high:[4200,11000],breath:.22,rate:[.95,1.35]},
-  water_drops:{loop:'stream',volume:.36,low:[350,500], high:[2600,8000],breath:.15,rate:[.90,1.20]},
+  water_drops:{loop:'stream',volume:.24,low:[350,500], high:[2600,8000],breath:.15,rate:[.90,1.20]},
   water_chop: {loop:'chop',  volume:.46,low:[80,110],  high:[700,2400], breath:.35,rate:[.75,1.10]},
-  canopy:     {loop:'canopy',volume:.24,low:[130,170], high:[700,2600], breath:.45,rate:[.75,1.25]},
+  canopy:     {loop:'canopy',volume:.13,low:[130,170], high:[700,2600], breath:.45,rate:[.75,1.25]},
   reef:       {loop:'waves', volume:.95,low:[40,45],  high:[500,1900], breath:.15,rate:[.62,.68]},
   reef_wash:  {loop:'waves', volume:.42,low:[240,300], high:[1600,6000],breath:.20,rate:[.78,.84]},
   beach:      {loop:'waves', volume:.36,low:[200,240], high:[2600,8000],breath:.15,rate:[1.02,1.08]},
