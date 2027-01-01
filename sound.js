@@ -48,6 +48,7 @@ export const LAYERS={
 /**
  * HOW IT ANSWERS to what he does. These are the values to turn first.
  *   SPEED.from, .full   m/s: below the first there is no riding sound, at the second it is full (13.3 is 48 km/h). bend: above 1 the slow end is quieter and the difference larger
+ *   JUMP: leaving the water has no sound of its own, the water along the board just fades out
  *   JUMP.from           metres above the water from which he counts as in the air. Smaller: every hop is heard. out, back: how fast the water goes and comes back (s)
  *   LAND.volume         a landing: the water along the board is louder for a moment. small, high: how much of it a soft and a hard landing get. swell: how much louder (1 is twice); fade: how fast it is over (3: a third of a second)
  *   BOARD.effect        how much the board's angle changes the spray: 0 not at all, 1 as set, 2 twice
@@ -55,7 +56,7 @@ export const LAYERS={
  *   BOARD.whoosh        the short whoosh when the angle changes: from (how large a change, 0 to 1), volume, up, down and the pause before the next (s)
  */
 export const SPEED={from:.6,full:13.3,bend:1.25};
-export const JUMP={from:.10,out:.05,back:.13,volume:.8};
+export const JUMP={from:.10,out:.13,back:.13};
 export const LAND={volume:1.0,small:.45,high:1,swell:1.6,fade:3};
 export const BOARD={effect:1,rest:.55,whoosh:{from:.20,volume:.75,up:.11,down:.45,pause:.8}};
 /** what counts as 1 for the rest: wind in m/s (24 kn), the kite's way across the wind in radians a second, its pull, and how fast the board turns (radians a second) */
@@ -145,7 +146,7 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
       const air=height>JUMP.from,pace=pow(clamp((speed-SPEED.from)/(SPEED.full-SPEED.from),0,1.25),SPEED.bend),v=was.angle===undefined||down||jet||dt<.001?0:min(3,abs(kiteAngle-was.angle)/dt);cross+=(v-cross)*(1-exp(-dt*7));was.angle=kiteAngle;stir=max(0,stir-dt*1.3);surge=max(0,surge-dt*LAND.fade);rest-=dt;
       // the board: how deep the rail is, how fast it turns, and how far its angle is from what it was a moment ago
       const round=max(clamp(abs(turn)/SCALE.turn),clamp(slide)),deep=edge-BOARD.rest;if(calm===null||air||paused)calm=edge;const swing=max(abs(edge-calm),round*.6);calm+=(edge-calm)*(1-exp(-dt*3));
-      if(!paused&&!was.paused){if(air&&!was.air)api.lift(speed);if(!jet&&side&&was.side&&side!==was.side&&!air)api.feet(side,speed);
+      if(!paused&&!was.paused){if(!jet&&side&&was.side&&side!==was.side&&!air)api.feet(side,speed);
         const w=BOARD.whoosh;if(!air&&speed>2.5&&swing>w.from&&rest<0){rest=w.pause;const k=w.volume*BOARD.effect*clamp(swing*1.3,.35,1)*clamp(.35+pace)*close;if(hit('slap',k*.5,{side:side*.2,rate:.85}))wash('rush',650,2400,k*.3,w.up,w.down,{type:'bandpass',q:.45,side:side*.2});else wash('rush',650,2900,k,w.up,w.down,{type:'bandpass',q:.45,side:side*.2});wash('stream',3000,1300,k*.45,w.up*1.4,w.down*1.4,{at:.06})}
         // on the chop the board slaps, the more and the harder the faster he goes; a kite that sweeps across whooshes, low, for it is large
         // where the small waves are known he hears the very ones that the board runs into: water that rises under it quickly slaps, harder when it is quicker. Else it is left to chance
@@ -159,9 +160,7 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
         go=clamp(speed/2.5),flat=1-.35*clamp(-deep/BOARD.rest)*min(1,BOARD.effect);   // a flat board runs quieter
       for(const n in LAYERS){const m=M[n],q=m.q,o=q.over||0,wet=q.where==='board'||q.where==='edge';let d=0;for(const k in q.drive)d+=q.drive[k]*x[k];d=clamp((d-o)/(1-o),0,1.3)*(q.moving?go:1);const s=min(1,d),e=wet&&air?JUMP.out:wet&&clock<back?JUMP.back:q.ease;
         const here=q.placed&&spots.length?0:(wet&&dry?0:1)*(q.bus==='env'?1:q.bus==='wind'?mix(.35,1,close):close);
-        to(m.g,q.volume*d*here*(air?q.air:(q.wet??1)*(wet?flat*(1+LAND.swell*surge):1)),surge>.05&&wet?.03:e);if(!(wet&&air)){to(m.lo,mix(q.low[0],q.low[1],s),e);to(m.hi,mix(q.high[0],q.high[1],s),e)}for(const[f,k]of m.waves)to(f,mix(q.breath.rate[0],q.breath.rate[1],s)*k,e*2);if(m.rate){if(A.currentTime>m.until)m.again();to(m.rate,m.pace=mix(q.rate[0],q.rate[1],s),max(e,.3))}if(m.pan)to(m.pan,clamp(q.where==='kite'?kiteSide*MIX.kite:q.where==='edge'?edgeSide*MIX.edge:q.where==='lee'?-windSide*MIX.lee:windSide*MIX.wind,-1,1),.35)}},
-    /** the board leaves the water: a rush that opens upwards, and drops that fall behind */
-    lift(speed=6){if(!A)return;const k=JUMP.volume*clamp(speed/10,.35,1);if(hit('out',.75*k)){hit('slap',.22*k,{at:.02,low:2600});return}wash('rush',420,1900,.50*k,.14,.50);wash('stream',2500,1300,.38*k,.12,1.0,{at:.12,rate:1.1})},
+        to(m.g,q.volume*d*here*(air?q.air:(q.wet??1)*(wet?flat*(1+LAND.swell*surge):1)),surge>.05&&wet&&!air?.03:e);if(!(wet&&air)){to(m.lo,mix(q.low[0],q.low[1],s),e);to(m.hi,mix(q.high[0],q.high[1],s),e)}for(const[f,k]of m.waves)to(f,mix(q.breath.rate[0],q.breath.rate[1],s)*k,e*2);if(m.rate){if(A.currentTime>m.until)m.again();to(m.rate,m.pace=mix(q.rate[0],q.rate[1],s),max(e,.3))}if(m.pan)to(m.pan,clamp(q.where==='kite'?kiteSide*MIX.kite:q.where==='edge'?edgeSide*MIX.edge:q.where==='lee'?-windSide*MIX.lee:windSide*MIX.wind,-1,1),.35)}},
     /** back on the water: no sound of its own, only the water along the board that is louder for a moment. sink: how hard, m/s; height of the jump in metres */
     land(sink=2,height=1){if(!A)return;const k=mix(LAND.small,LAND.high,clamp((sink-1)*.1+height*.05));stir=max(stir,.5+.5*k);surge=LAND.volume*k;last=-9},
     /** he, or something, falls into the water. k about 0.5 to 8 */
