@@ -1,4 +1,5 @@
 import {SHORE,createShore,uniforms as shoreUniforms} from './shore.js';
+import {createPace} from './pace.js';import {gauge} from './gauge.js';
 import {SITE,PROFILES,onSite,sample,onFlat,arriving} from './reef.js';
 // Shaviyani Atoll as a 3D world of our own, with Funadhoo and Farukolhu drawn in full. Places are the game's own metres (X east, Z south).
 // It knows nothing of kites: ../world.js puts the riders into it.
@@ -41,8 +42,11 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   // ---------- sky: one triangle behind everything
   const heaven=new THREE.Scene();{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const m=new THREE.Mesh(g,mat(SKY,{depthTest:false,depthWrite:false}));m.frustumCulled=false;m.renderOrder=-1;scene.add(m);const k=m.clone();k.frustumCulled=false;heaven.add(k);const l=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat(GLARE,{transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneMinusDstColorFactor,blendDst:THREE.OneFactor}));l.frustumCulled=false;l.renderOrder=20;scene.add(l)}
   // ---------- sea: a fan in front of the camera, finer near by. x is the distance, y -1..1 across; the shader opens it as wide as the view needs
-  {const A=lite?200:300,rad=[0];for(let r=.5;r<95000;r*=1+(r>18&&r<(lite?70:130)?lite?.022:.013:lite?.032:.022)+Math.min(.055,r/9000))rad.push(r);const P=new Float32Array(rad.length*(A+1)*3),I=[];rad.forEach((r,j)=>{for(let i=0;i<=A;i++){const k=(j*(A+1)+i)*3;P[k]=r;P[k+1]=i/A*2-1;if(j&&i<A){const o=(j-1)*(A+1)+i,q=j*(A+1)+i;I.push(o,o+1,q,o+1,q+1,q)}}});
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setIndex(I);const m=new THREE.Mesh(g,mat(SEA,{transparent:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));m.frustumCulled=false;m.renderOrder=2;scene.add(m)}
+  // two of them: a phone held upright sees only a narrow piece, and there half the columns already lie as close together as all of them do in a wide picture
+  const fans=(()=>{const rad=[0];for(let r=.5;r<95000;r*=1+(r>18&&r<(lite?70:130)?lite?.022:.013:lite?.032:.022)+Math.min(.055,r/9000))rad.push(r);
+    return[1,.5].map(part=>{const A=(lite?200:300)*part,P=new Float32Array(rad.length*(A+1)*3),I=[];rad.forEach((r,j)=>{for(let i=0;i<=A;i++){const k=(j*(A+1)+i)*3;P[k]=r;P[k+1]=i/A*2-1;if(j&&i<A){const o=(j-1)*(A+1)+i,q=j*(A+1)+i;I.push(o,o+1,q,o+1,q+1,q)}}});
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setIndex(I);return g})})();
+  const water=new THREE.Mesh(fans[0],mat(SEA,{transparent:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));water.frustumCulled=false;water.renderOrder=2;water.name='sea';scene.add(water);
   // ---------- what stands on the map, square by square
   on('plants',0);const land=mat(LAND),spray=mat(SPRAY,{transparent:true,depthWrite:false}),drop=new THREE.PlaneGeometry(2,2),trees=await createTrees({lite,R,U,scene,tex:await tex(leavesB,{srgb:true})}),rocks=createRocks({lite,U,scene}),wake=createWake({R,U}),movers=new Set();
   const G=R.getContext(),mod=(a,b)=>((a%b)+b)%b,cells=LEVELS.map(()=>new Map()),key=(i,j)=>i+'_'+j,PART=[CELL,32,32];let dirty=0,tris=0;
@@ -138,19 +142,15 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   // the whole atoll as a small picture, for the map one flies by
   const chart=()=>map.chart(),sheet=(i,j)=>map.sheet(i,j);
   // ---------- size of the picture follows how fast the device is
-  let scale=1;const size=()=>{const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,d=Math.min(devicePixelRatio||1,2,Math.sqrt(maxPixels*share/(w*h)))*scale;R.setPixelRatio(d);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};size();
-  // 60 pictures a second is the aim. Too slow: a coarser picture, step by step. If that does not help or is not enough, every second one is left out: 30 a second at even steps look calm, 40 at uneven ones
-  // stutter. Then the picture may be sharper again. half: draw only every second time
-  let slow=0,sum=0,num=0,before=0,tries=0,good=0,most=1,half=false,rate=60;const sized=k=>{scale=k;size()};const pace=dt=>{if(dt>.2)return;sum+=dt;if(++num<60)return;const ms=sum/num*1000;sum=num=0;rate=1000/ms;if(ms>42&&waves&&!SHORE.light){if(++slow>2)SHORE.light=true}else slow=0;
-    if(half){if(ms>38&&scale>.5)sized(Math.max(.5,scale*.88));return}
-    if(ms>18.4){good=0;if(before&&ms>before*.95&&++tries>=2||scale<=.62){half=true;sized(Math.min(1,scale*1.3));return}before=ms;most=scale=Math.max(.62,scale*.86);size()}
-    else{before=tries=0;if(++good>12&&scale<most&&ms<16.9){good=0;sized(Math.min(most,scale*1.05))}}};
+  // how sharp and how often: pace.js. cap: dots for each point of the screen, at most
+  let cap=2,coarse=1;const clock=createPace({set:()=>size()}),size=()=>{const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,d=Math.min(devicePixelRatio||1,cap,Math.sqrt(maxPixels*share/(w*h)))*clock.scale*coarse;R.setPixelRatio(d);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};size();
+  let slow=0;const pace=dt=>{const ms=clock.step(dt);if(ms>42&&waves&&!SHORE.light){if(++slow>2)SHORE.light=true}else if(ms)slow=0};
   const advance=dt=>wake.step(dt,[...movers].map(m=>({...m,x:m.X-CX,z:m.Z-CZ})),cam.position);
   const inv=new THREE.Matrix4(),rot=new THREE.Matrix4();
   const render=dt=>{follow();U.uTime.value=(U.uTime.value+dt)%7200;U.uDrift.value.addScaledVector(U.uWdir.value,U.uWind.value*dt);cam.position.set(view.X-CX,view.Y,view.Z-CZ);cam.rotation.set(view.pitch,-view.yaw,view.roll||0);const near=view.near||clamp(view.Y*.12,.12,20);if(cam.fov!==view.fov||cam.near!==near){cam.fov=view.fov;cam.near=near;cam.updateProjectionMatrix()}
     U.uCam.value.copy(cam.position);inv.copy(cam.projectionMatrixInverse);rot.makeRotationFromEuler(cam.rotation);U.uInv.value.multiplyMatrices(rot,inv);
     // how wide the sea has to open: all round when one looks down
-    const half=view.fov/114.6,wide=Math.atan(Math.tan(half)*cam.aspect),low=-view.pitch+half;U.uYaw.value=view.yaw;U.uFan.value.x=low>1.30||view.pitch>1?Math.PI:Math.min(Math.PI,wide/Math.max(.25,Math.cos(Math.min(1.35,Math.max(0,low))))+.14);
+    const half=view.fov/114.6,wide=Math.atan(Math.tan(half)*cam.aspect),low=-view.pitch+half;U.uYaw.value=view.yaw;U.uFan.value.x=low>1.30||view.pitch>1?Math.PI:Math.min(Math.PI,wide/Math.max(.25,Math.cos(Math.min(1.35,Math.max(0,low))))+.14);water.geometry=fans[+(U.uFan.value.x<.70)];
     {const low=view.Y<700;for(const c of cells[0].values())if(c.spray)c.spray.visible=low}trees.update(cam.position);rocks.update(cam.position);town?.update(cam.position);if(dt>0)advance(dt);{const o=U.uCloud.value,a=U.uWdir.value,q=U.uWind.value*1.25*dt;o.x=(o.x+a.x*q)%16000;o.y=(o.y+a.y*q)%16000}cam.updateMatrixWorld();sky.render();if(fresh){fresh=false;mirror.all(heaven,cam.position)}else mirror.step(heaven,cam.position);shore?.frame(dt,cam);for(const f of first)f(R,cam);R.clear();R.render(scene,cam)};
   const shore=waves?createShore({R,U,at,C:{X:CX,Z:CZ},lite,scene,cover:woods}):null;   // the waves in lagoon and on the beach; null for the classic water
   const first=[];   // what has to be painted before the picture itself: (renderer, camera)
@@ -158,4 +158,4 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   setClouds(.3);setWind({from:Math.PI/3,ms:7});
   return{shore,before:first,look,at,height,chop,setGust,middle:{X:CX,Z:CZ},setReef,surf,get reef(){return reef},
     /** how many dots the picture may have, against the usual 1 */
-    sharpness(k){share=k;most=scale=1;half=false;before=tries=good=sum=num=0;size()},get half(){return half},speed:()=>({rate,scale,half,dots:[canvas.width,canvas.height]}),get boats(){return boats},cam,advance,scene,movers,trees,cover:woods,solids,origin:{X:CX,Z:CZ},setWind,setSun,setSeason,get hour(){return hourNow},setBasin:m=>{U.uBasin.value=m},setSwell,setTide:m=>{U.uTide.value=m},get tide(){return U.uTide.value},setClouds,render,size,pace,view,U,renderer:R,arrive,chart,sheet,bounds:{X0:O.X0,Z0:O.Z0,X1:O.X0+O.nx*O.mpp,Z1:O.Z0+O.nz*O.mpp},lite,stats:()=>({lite,tris,scale,calls:R.info.render.calls,trees:trees.count,rocks:rocks.count,todo:todo.length,win:U.uWin.value.map(w=>Math.round(w.z)),...map.stats(),geo:R.info.memory.geometries})}}
+    sharpness({share:k,cap:c,floor}){share=k;cap=c;slow=0;SHORE.light=false;clock.start({floor});size()},/** measures this device, see gauge.js. Nothing else may draw meanwhile */gauge:say=>{clock.start();return gauge({R,scene,first,shore:waves?SHORE:null,render:()=>render(0),sized:k=>{coarse=k;size()},say})},/** riding again after a pause */resume(){clock.start({keep:true})},get half(){return clock.half},speed:()=>({rate:clock.rate,scale:clock.scale,half:clock.half,dots:[canvas.width,canvas.height]}),get boats(){return boats},cam,advance,scene,movers,trees,cover:woods,solids,origin:{X:CX,Z:CZ},setWind,setSun,setSeason,get hour(){return hourNow},setBasin:m=>{U.uBasin.value=m},setSwell,setTide:m=>{U.uTide.value=m},get tide(){return U.uTide.value},setClouds,render,size,pace,view,U,renderer:R,arrive,chart,sheet,bounds:{X0:O.X0,Z0:O.Z0,X1:O.X0+O.nx*O.mpp,Z1:O.Z0+O.nz*O.mpp},lite,stats:()=>({lite,tris,scale:clock.scale,calls:R.info.render.calls,trees:trees.count,rocks:rocks.count,todo:todo.length,win:U.uWin.value.map(w=>Math.round(w.z)),...map.stats(),geo:R.info.memory.geometries})}}
