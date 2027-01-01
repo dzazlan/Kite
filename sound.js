@@ -39,7 +39,7 @@ export const LAYERS={
   // a board that does not glide yet pushes the water aside, and one that lies still has small waves slapping under it
   slosh:      {bus:'water',noise:'gurgle',volume:.20,drive:{slow:.75,drag:.55},                      low:[180,230], high:[900,2200], breath:{depth:.65,rate:[.35,.9]}, air:0,where:'board',ease:.40},
   // a kite under full pull is quiet. It flutters when the bar is let out, when it turns hard or hangs loose
-  canopy:     {bus:'kite', noise:'deep',  volume:.37,drive:{slack:.42,cross:.50,gust:.16,wind:.04,lift:.75},low:[90,130],high:[380,1500],breath:{depth:.85,rate:[6.5,13]},air:1.1,where:'kite',ease:.22},
+  canopy:     {bus:'kite', noise:'deep',  volume:.37,drive:{slack:.42,cross:.50,gust:.16,wind:.04,lift:.75},low:[80,110],high:[300,800],breath:{depth:.55,rate:[5,9]},air:1.1,where:'kite',ease:.22},
   // the sea itself, wherever he is: the ocean breaking on the reef, a deep roll in the pace of the swell, and the small waves that run up the beach. Only until the recordings are in: then around() places them where they really are
   reef:       {bus:'env',  noise:'deep',  volume:.95,drive:{surf:1},                                 low:[45,55],   high:[260,1150],  breath:{depth:.45,rate:[.09,.10]},air:1,where:'around',ease:.9,placed:'reef'},
   reef_wash:  {bus:'env',  noise:'rush',  volume:.55,drive:{surf:1},over:.30,                         low:[240,300], high:[900,3000],  breath:{depth:.60,rate:[.09,.10]},air:1,where:'around',ease:.9,placed:'reef'},
