@@ -18,7 +18,8 @@ export function createMaps(world){
   // over it lies the shade of the calm water, made from the land that the map has just read, some lines a picture, and again when the wind has turned
   const lee=picture(N,N),leePen=lee.getContext('2d'),li=new ImageData(N,N),sd=new Float32Array(N*N),veg=new Float32Array(N*N),land={sd:-99,veg:0};let line=N,from=null,shade=null;
   const read=(x,z)=>{const i=Math.floor(x),j=Math.floor(z);if(i<0||j<0||i>N-2||j>N-2){land.sd=-99;return land}const a=x-i,b=z-j,o=j*N+i;land.sd=mix(mix(sd[o],sd[o+1],a),mix(sd[o+N],sd[o+N+1],a),b);land.veg=veg[Math.round(z)*N+Math.round(x)];return land},step=(X,Z)=>read(X/DOT,Z/DOT);
-  const calm=()=>{for(let n=8;n--&&line<N;line++)for(let i=0;i<N;i++){const o=line*N+i,q=o*4;li.data[q]=SHADOW[0];li.data[q+1]=SHADOW[1];li.data[q+2]=SHADOW[2];li.data[q+3]=sd[o]>0?0:shadeOf(shelter(step,i*DOT,line*DOT,from))*255}if(line>=N){leePen.putImageData(li,0,0);shade=shown}};
+  const woods=(x,z)=>world.cover?.(shown.X+(x/DOT-N/2+.5)*DOT,shown.Z+(z/DOT-N/2+.5)*DOT)||null;
+  const calm=()=>{for(let n=8;n--&&line<N;line++)for(let i=0;i<N;i++){const o=line*N+i,q=o*4;li.data[q]=SHADOW[0];li.data[q+1]=SHADOW[1];li.data[q+2]=SHADOW[2];li.data[q+3]=sd[o]>0?0:shadeOf(shelter(step,i*DOT,line*DOT,from,woods))*255}if(line>=N){leePen.putImageData(li,0,0);shade=shown}};
   const survey=(X,Z,wind=null)=>{if(wind!==from){from=wind;shade=null;if(shown&&!next)line=0}if(line<N&&!next&&from!==null)calm();if(!next&&(!shown||Math.hypot(X-shown.X,Z-shown.Z)>220)){next={X,Z};row=0}if(!next)return;
     const far=!shown||Math.hypot(X-shown.X,Z-shown.Z)>900;for(let n=far?N:3;n--&&row<N;row++)for(let i=0;i<N;i++){const q=(row*N+i)*4,at=world.at(next.X+(i-N/2+.5)*DOT,next.Z+(row-N/2+.5)*DOT),p=colour(at);sd[q/4]=at.sd;veg[q/4]=at.veg;im.data[q]=p[0];im.data[q+1]=p[1];im.data[q+2]=p[2];im.data[q+3]=255}
     if(row>=N){pen.putImageData(im,0,0);shown=next;next=null;line=0}};

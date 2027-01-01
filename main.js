@@ -123,7 +123,7 @@ try{
   for(const d of document.querySelectorAll('[data-set]'))for(const b of d.children)if(b.dataset.value)b.onclick=()=>set(d.dataset.set,b.dataset.value);
   createSlider($('volume'),{value:S.volume,text:v=>v?v+'%':'Off',live:v=>used.volume(v),done:v=>{set('volume',v);sound.start();sound.taste('water')}});createSlider($('see'),{value:S.see,text:v=>v+'%',live:v=>used.see(v),done:v=>set('see',v)});createSlider($('sense'),{value:S.sense,done:v=>set('sense',v)});
   if(!SPOTS.some(p=>p.id===S.spot)||S.spot==='own'&&!S.own)S.spot='auto';for(const k in S)show(k);world.setSun(+S.hour);for(const s of hours)s.put(+S.hour);pick();used.screen(S.screen);used.quality(S.quality);$('stage').classList.toggle('drone',G.cam===4);for(const k of['easy','controls','sense','see','puffs','hud','corner','board','water'])used[k](S[k]);used.volume(S.volume);
-  kites.lee=(X,Z)=>{if(world.time-G.leeAt>.25||world.time<G.leeAt){G.leeAt=world.time;G.lee=shelter(world.at,X,Z,G.day.from)}return G.lee};
+  kites.lee=(X,Z)=>{if(world.time-G.leeAt>.25||world.time<G.leeAt){G.leeAt=world.time;G.lee=shelter(world.at,X,Z,G.day.from,world.cover)}return G.lee};
   // ---------- on to the board, and off. The first lesson has its own wind: good and steady
   const today=()=>day,school=()=>{const d={...windDay(+S.month,'good')};d.gust=.03;d.sea=seaOf(+S.month,d);return d};
   const ride=async({course=false,lesson=false,keep=false,said='',spot=null}={})=>{sound.start();panel(null);offerOff();hop_=null;kites.tape?.clear();G.dirty=false;LOADING.open('Blowing up the kite');mode='wait';bar.setEnabled(false);kites.leave();unski();G.me=null;if(live&&!lesson)lend(windNow());

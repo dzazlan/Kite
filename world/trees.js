@@ -1,6 +1,6 @@
 // Plants one by one. Close by each is a real shape of trunk, branches and twigs; farther off it is a picture of that same shape, taken when the page starts.
 // Where each one stands and of which kind it is, comes from the map (cells.js, data/home/trees.png) and is not touched here. This file only says how a kind looks.
-import * as THREE from './lib/three.module.min.js';
+import {createCanopy} from './canopy.js';import * as THREE from './lib/three.module.min.js';
 import {TREE,FAR,SHOT,SHADE} from './shaders.js';
 const {sin,cos,PI,sqrt,min,max,floor,hypot,abs}=Math,TAU=PI*2;
 /**
@@ -103,14 +103,14 @@ export async function createTrees({lite,R,U,scene,tex}){
     R.setRenderTarget(null);R.setClearColor(old,oa);R.autoClear=auto;m.dispose();lay.dispose();all.geometry.dispose();sheet.dispose()}
   U.tShotA.value=A.texture;U.tShotB.value=B.texture;U.uBall.value=balls.map(b=>new THREE.Vector2(...b));
   const card=new THREE.PlaneGeometry(2,2),far=new THREE.ShaderMaterial({uniforms:U,vertexShader:FAR.vert,fragmentShader:FAR.frag,alphaToCoverage:true}),shade=new THREE.ShaderMaterial({uniforms:U,vertexShader:SHADE.vert,fragmentShader:SHADE.frag,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilZPass:THREE.ReplaceStencilOp,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
-  let squares=[],total=0;const S=160;
+  let squares=[],total=0;const S=160,canopy=createCanopy();
   // a square of the map brings its plants (X: place and size, Q: turn, tint, kind), sorted here into squares of 160 m that are drawn or left out together
   const add=({X:X0,Q:Q0})=>{const n=X0.length/4,keys=new Int32Array(n),order=new Uint32Array(n),X=new Float32Array(n*4),Q=new Float32Array(n*4),cells=new Map();for(let i=0;i<n;i++){keys[i]=floor(X0[i*4+2]/S)*4096+floor(X0[i*4]/S);order[i]=i}order.sort((a,b)=>keys[a]-keys[b]);
     for(let i=0;i<n;i++){const o=order[i]*4;for(let k=0;k<4;k++){X[i*4+k]=X0[o+k];Q[i*4+k]=Q0[o+k]}{const p=PLANTS[Q[i*4+2]],h=chance(Q[i*4],X[i*4]),g=chance(X[i*4+2],Q[i*4+1]);Q[i*4+3]=p.shapes[floor(h*p.shapes.length)];X[i*4+3]*=p.size*(1+p.vary*(g*2-1))}const c=keys[order[i]];let q=cells.get(c);if(!q)cells.set(c,q={a:i,b:i});q.b=i+1}
     const own=[];for(const c of cells.values()){const g=new THREE.InstancedBufferGeometry();g.index=card.index;g.setAttribute('position',card.attributes.position);g.setAttribute('iP',new THREE.InstancedBufferAttribute(X.subarray(c.a*4,c.b*4),4));g.setAttribute('iQ',new THREE.InstancedBufferAttribute(Q.subarray(c.a*4,c.b*4),4));g.instanceCount=c.b-c.a;
       let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=c.a;i<c.b;i++){x0=min(x0,X[i*4]);x1=max(x1,X[i*4]);z0=min(z0,X[i*4+2]);z1=max(z1,X[i*4+2])}const mid=V((x0+x1)/2,5,(z0+z1)/2);g.boundingSphere=new THREE.Sphere(mid,hypot(x1-x0,z1-z0)/2+16);
       const m=new THREE.Mesh(g,far),h=new THREE.Mesh(g,shade);m.renderOrder=1.4;h.renderOrder=1.2;scene.add(m,h);own.push({m,h,mid,g,a:c.a,b:c.b,X,Q})}
-    squares.push(...own);total+=n;last.x=1e9;return()=>{const gone=new Set(own);squares=squares.filter(s=>!gone.has(s));for(const s of own){scene.remove(s.m,s.h);s.g.index=null;s.g.deleteAttribute('position');s.g.dispose()}total-=n;last.x=1e9}};
+    const fell=canopy.add(X,Q);squares.push(...own);total+=n;last.x=1e9;return()=>{fell();const gone=new Set(own);squares=squares.filter(s=>!gone.has(s));for(const s of own){scene.remove(s.m,s.h);s.g.index=null;s.g.deleteAttribute('position');s.g.dispose()}total-=n;last.x=1e9}};
   // ---------- the near ones
   const near=new THREE.ShaderMaterial({uniforms:U,vertexShader:TREE.vert,fragmentShader:TREE.frag,side:THREE.DoubleSide,alphaToCoverage:true}),sets=shapes.map((s,k)=>{const g=new THREE.InstancedBufferGeometry();g.index=s.index;for(const a in s.attributes)g.setAttribute(a,s.attributes[a]);const p=new THREE.InstancedBufferAttribute(new Float32Array(CAP[k]*4),4),q=new THREE.InstancedBufferAttribute(new Float32Array(CAP[k]*4),4);p.setUsage(THREE.DynamicDrawUsage);q.setUsage(THREE.DynamicDrawUsage);g.setAttribute('iP',p);g.setAttribute('iQ',q);g.instanceCount=0;const m=new THREE.Mesh(g,near);m.frustumCulled=false;m.renderOrder=1.3;scene.add(m);return{g,p,q,m}});
   const last=V(1e9,0,0);const NEAR=LOD.near[lite?0:1];let reach=NEAR;
@@ -124,4 +124,4 @@ export async function createTrees({lite,R,U,scene,tex}){
     sets.forEach((s,k)=>{s.g.instanceCount=cnt[k];s.m.visible=cnt[k]>0;s.p.needsUpdate=s.q.needsUpdate=true});U.uNear.value.set(cam.x,cam.y,cam.z,reach);reach=min(NEAR,reach*1.15)};
   /** the plants within r metres of a place: x, y, z, size, turn, body (for solids.js) */
   const plants=(x,z,r)=>{const out=[];for(const s of squares){if(abs(s.mid.x-x)>S+r||abs(s.mid.z-z)>S+r)continue;for(let i=s.a;i<s.b;i++){const dx=s.X[i*4]-x,dz=s.X[i*4+2]-z;if(dx*dx+dz*dz<r*r)out.push({x:s.X[i*4],y:s.X[i*4+1],z:s.X[i*4+2],size:s.X[i*4+3],turn:s.Q[i*4],body:s.Q[i*4+3]})}}return out};
-  return{update,add,plants,get count(){return total},stats:()=>({near:sets.map(s=>s.g.instanceCount),reach:Math.round(U.uNear.value.w)}),shots:A}}
+  return{update,add,plants,/** how tall and how dense they stand at a place, or null */canopy:canopy.at,get count(){return total},stats:()=>({near:sets.map(s=>s.g.instanceCount),reach:Math.round(U.uNear.value.w)}),shots:A}}

@@ -1,4 +1,5 @@
 // The wind over the atoll: which way it blows in each month, how strong a riding day is, and the calm behind islands.
+import {loss,guess,GRID} from './world/canopy.js';
 export const KNOT=.514444;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // Hanimaadhoo, the nearest weather station (6.75 N, just north of the atoll): the direction the wind came from most often, and its mean speed in mph.
@@ -38,13 +39,10 @@ export function windDay(m,strength='good',rnd=Math.random){const q=month(m),at=p
   // gust: the steady north-east trade against squally westerlies, as the sky's own seasons have it
   return{from:wrap(at(p)+(rnd()-.5)*24*Math.PI/180),knots,ms:knots*KNOT,gust:m<2||m===11?.24:m>3&&m<10?.36:.3,season:m<2||m===11?'North-east monsoon':m<4||m===10?'Between the monsoons':'South-west monsoon'}}
 /** What is left of the wind behind land: 1 in the open, less within some 300 m downwind of trees. Bare sand is flat and takes none, and the thicker and wider the trees the more they take.
- *  at(X,Z) gives sd (above 0: land) and veg (0 bare, about .3 a few trees, 1 and more a wood). */
-export function shelter(at,X,Z,from){const dx=Math.sin(from),dz=-Math.cos(from);let cut=0;
-  for(const d of[12,30,55,85,120,165,220,290]){let thick=0,tall=0;
-    // across the wind as well: one tree straight upwind is not a wood
-    for(const side of[-18,0,18]){const g=at(X+dx*d-dz*side,Z+dz*d+dx*side);if(!(g.sd>2))continue;const t=Math.min(1,Math.max(0,(g.veg-.08)/.92));thick+=t/3;tall=Math.max(tall,t)}
-    if(thick)cut=Math.max(cut,.62*thick*Math.exp(-d/((5+7*tall)*13)))}
-  return 1-cut*.8}   // the kite flies above the trees and keeps some of its wind
+ *  at(X,Z) gives sd (above 0: land) and veg (0 bare, about .3 a few trees, 1 and more a wood). cover(X,Z): how tall and dense the trees really stand there (world.cover), if that is known. See world/canopy.js */
+export function shelter(at,X,Z,from,cover){const dx=Math.sin(from)*GRID,dz=-Math.cos(from)*GRID;
+  // the kite flies some 12 m up and more: low bushes and mangroves hardly reach it, palms do
+  return 1-.72*loss((k,s)=>{if(k<1)return null;const x=X+dx*k-dz*s*1.5,z=Z+dz*k+dx*s*1.5,g=at(x,z);return g.sd>-8?cover?.(x,z)||(g.sd>2?guess(g.veg):null):null},{low:12})}
 /** Where to start for a wind: open water upwind and to both sides, and an island 120 to 250 m downwind. All round Funadhoo. */
 export const LAGOONS={E:{X:-26330,Z:-218000},W:{X:-26550,Z:-219650},N:{X:-26650,Z:-218850}};
 export const lagoonFor=from=>{const d=k=>Math.abs(wrap(from-{E:Math.PI/2,W:-Math.PI/2,N:0}[k]));return LAGOONS[Object.keys(LAGOONS).reduce((a,k)=>d(k)<d(a)?k:a)]};

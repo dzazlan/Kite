@@ -17,6 +17,8 @@ Every recording was cut, filtered and levelled for this game by `tools/sound/bui
 | `flap` in `hits.mp3` | 202 more sound effects (cloth); RPG Audio (cloth) | OpenGameArt; Kenney | CC0 | OpenGameArt, kenney.nl | free-sfx-library |
 | `swish` in `hits.mp3` | Organic Wooshes | Ben Burnes (Abstraction) | CC0 | [abstractionmusic.com](https://abstractionmusic.com) | free-sfx-library |
 
+`terns.mp3` is not a recording: the calls were made for this game by `tools/sound/terns.py`, after written descriptions of the black-naped tern's voice.
+
 Made by the game itself, without any recording: the motors of the jet ski and of other people's, the drone, the kite's fluttering cloth, the rush of a jump, the chimes, and all the noises that play until the recordings are in.
 
 Looked at and left out: small splashes (rubberduck, Warfork) and lake ripples (Benboncan), for they sound like small things in water; a boat recording (Falcet 439365, CC0) whose ropes creak; a seagull, swimming and dolphins of MinetestAmbience (not for commercial use); sand and grass steps of Minetest Game (share-alike); the files of Moodist (it does not say which licence each has).

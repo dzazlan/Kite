@@ -9,7 +9,7 @@
 // On the water the water leads and the wind stays behind it. In the air the water is gone and the wind opens up: that is how a jump is heard.
 // The noises are made once at the start. Two are air, dark and soft. Two are water, for water does not hiss, it is bubbles: each rings for a moment like a tiny bell, small ones high, large ones low.
 
-import {PAD,LOOPS,HITS,REAL,loadRecordings} from './recordings.js';import {ALL,QUALITY,START,gains} from './audio/desk.js';import {createSpot,createMotor,slide as fade} from './audio/sources.js';import {carry,heading,doppler,revs} from './audio/places.js';
+import {PAD,LOOPS,HITS,TERNS,REAL,loadRecordings} from './recordings.js';import {chorus} from './audio/terns.js';import {ALL,QUALITY,START,gains} from './audio/desk.js';import {createSpot,createMotor,slide as fade} from './audio/sources.js';import {carry,heading,doppler,revs} from './audio/places.js';
 
 /**
  * THE MIXING DESK, one line for each layer.
@@ -65,6 +65,8 @@ export const SCALE={wind:12.3,blow:18,cross:1.0,load:1.25,turn:1.7};
 export const MIX={volume:1.0,wind:.30,lee:.28,edge:.38,kite:.55,fade:.45};
 /** the recorded splashes. volume: all of them; slap: the small ones of the board on the chop: how loud, how many a second at full speed where the waves are not known, and where they are: from how quickly the water must rise under it (m/s), how much more is a hard one, and the shortest pause between two (s); sweep: the whoosh of a kite that crosses fast, from this many radians a second */
 export const HIT={volume:.88,slap:{volume:.20,often:.5,from:.75,hard:1.6,pause:1.3},sweep:{volume:.20,from:1.15,pause:1.1}};
+/** how loud a tern is close by */
+export const TERN=.85;
 /** how loud a crash is */
 export const CRASH=.95;
 
@@ -113,7 +115,7 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
   /** reads recordings; without a list those of the start */
   const fetchThem=list=>load(A,(f,b)=>{bufs[f]=b;if(f==='hits')hits=b;else{if(f==='water')M.water_drops.q={...M.water_drops.q,volume:0};for(const n in REAL)if(REAL[n].loop===f)M[n].real(b,REAL[n])}},{...(list?{list}:{}),rate:Q.rate,lost:(f,e)=>{lost.push(f);console.warn('sound',f,e?.message||e)}});
   /** a recording that is not there yet is asked for, once */
-  const need=f=>{if(bufs[f])return bufs[f];if(load&&api.ready&&!asked.has(f)){asked.add(f);if(['palms','night','under'].includes(f))api.ready.then(()=>fetchThem([f])).catch(()=>0)}return null};
+  const need=f=>{if(bufs[f])return bufs[f];if(load&&api.ready&&!asked.has(f)){asked.add(f);if(['palms','night','under','terns'].includes(f))api.ready.then(()=>fetchThem([f])).catch(()=>0)}return null};
   // ---- single swells. at: seconds from now; side: -1 left to 1 right. Every one rises over at least .03 s and falls slowly, so that none has a hard edge
   const place=(node,side,to_='water')=>{const into=typeof to_==='string'?bus[to_]:to_;if(side&&A.createStereoPanner){const p=A.createStereoPanner();p.pan.value=clamp(side,-1,1);node.connect(p).connect(into)}else node.connect(into)};
   const swell=(g,t,v,up,down)=>{up=max(.03,up);g.setValueAtTime(0,t);g.linearRampToValueAtTime(v,t+up);g.setTargetAtTime(0,t+up,down/3.5)};
@@ -123,8 +125,8 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
   const thud=(f0,f1,v,secs,{at=0,side=0}={})=>{const t=A.currentTime+at,o=A.createOscillator(),g=A.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+secs*.7);swell(g.gain,t,v,.03,secs);o.connect(g);place(g,side);o.start(t);o.stop(t+secs*2.2)};
 
   /** one of the recorded splashes whose name begins so, never the same twice running. false while there are none: then the made one is played */
-  const hit=(kind,v,{at=0,side=0,rate=1,low=0,bus:b_='water',many=.16}={})=>{if(!hits)return false;const all=Object.keys(HITS).filter(k=>k.replace(/\d+$/,'')===kind&&k!==before[kind]),k=before[kind]=all[Math.floor(Math.random()*all.length)],[from,secs]=HITS[k],t=A.currentTime+at,s=A.createBufferSource(),g=A.createGain(),q=rate*(1-many/2+many*Math.random());
-    s.buffer=hits;s.playbackRate.value=q;g.gain.value=v*HIT.volume;if(low){const e=A.createBiquadFilter();e.type='lowpass';e.frequency.value=low;e.Q.value=.4;s.connect(e).connect(g)}else s.connect(g);place(g,side,b_);s.start(t,from-.02,secs+.06);return true};
+  const hit=(kind,v,{at=0,side=0,rate=1,low=0,bus:b_='water',many=.16,from:list=HITS,file=hits}={})=>{if(!file)return false;const all=Object.keys(list).filter(k=>k.replace(/\d+$/,'')===kind&&k!==before[kind]),k=before[kind]=all[Math.floor(Math.random()*all.length)],[from,secs]=list[k],t=A.currentTime+at,s=A.createBufferSource(),g=A.createGain(),q=rate*(1-many/2+many*Math.random());
+    s.buffer=file;s.playbackRate.value=q;g.gain.value=v*HIT.volume;if(low){const e=A.createBiquadFilter();e.type='lowpass';e.frequency.value=low;e.Q.value=.4;s.connect(e).connect(g)}else s.connect(g);place(g,side,b_);s.start(t,from-.02,secs+.06);return true};
 
   const x_=b=>pow(clamp(b/SCALE.blow,0,1.2),1.5);
 
@@ -204,7 +206,9 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
       const near=paused?[]:motors.map(m=>({...m,away:off(m)})).filter(m=>m.away<420).sort((p,q)=>p.away-q.away).slice(0,Q.others);for(const[id,o]of others)if(!near.some(m=>m.id===id)){o.motor.end();others.delete(id)}
       for(const m of near){let o=others.get(m.id);if(!o)others.set(m.id,o={motor:createMotor(A,B,{into:bus.motor,ears:api.ears}),rpm:1250,away:m.away,come:0});o.come+=((o.away-m.away)/d-o.come)*.35;o.away=m.away;const gas=clamp((m.speed||0)/18);o.rpm=revs(o.rpm,{gas,speed:m.speed||0},d);const c=carry(m.away,13,down(m));o.motor.set({rpm:o.rpm,gas,speed:m.speed||0,v:.26*c.v,hi:c.hi,a:bear(m),pitch:doppler(o.come)})}
       // a crow now and then, where one really sits. By day; they are seldom heard over a strong wind
-      if(!paused&&(callAt-=d)<0){callAt=7+22*Math.random();const l=night>.4?[]:birds.filter(b=>b.kind==='crow'&&b.away<130);if(l.length&&hits){const b=l[Math.floor(Math.random()*l.length)],c=carry(Math.hypot(b.away,at.Y||0),16,down(b)),n=1+Math.floor(Math.random()*3),rate=.94+.14*Math.random();let t=0;for(let i=0;i<n;i++){hit('craw',.62*c.v,{at:t,side:Math.sin(bear(b))*.8,rate,low:c.hi,bus:'life',many:.04});t+=.55+.35*Math.random()}}}},
+      if(!paused&&(callAt-=d)<0){callAt=7+22*Math.random();const l=night>.4?[]:birds.filter(b=>b.kind==='crow'&&off(b)<130);if(l.length&&hits){const b=l[Math.floor(Math.random()*l.length)],c=carry(off(b),16,down(b)),n=1+Math.floor(Math.random()*3),rate=.94+.14*Math.random();let t=0;for(let i=0;i<n;i++){hit('craw',.62*c.v,{at:t,side:Math.sin(bear(b))*.8,rate,low:c.hi,bus:'life',many:.04});t+=.55+.35*Math.random()}}}
+      // the terns: each call comes from a bird that is really there, so the sandbank is louder the nearer he rides, and loudest when they all go up
+      if(!paused)for(const{b,d:m,kind}of chorus(birds,off,d,night)){const file=need('terns');if(!file)break;const c=carry(m,16,down(b));hit(kind,TERN*c.v,{at:Math.random()*d,side:Math.sin(bear(b))*.8,rate:.97+.06*(b.tone??.5),low:c.hi,bus:'life',many:.03,from:TERNS,file})}},
     /** lets the player hear what a slider turns, also while the game waits */
     taste(k){if(!A)return;if(k==='ui')return api.chime();const one={water:['land',.8],kite:['flap',.9],life:['craw',.5]}[k],loop={env:'reef',wind:'wind'}[k];if(one){const g=A.createGain();g.gain.value=gains(mixed)[k];g.connect(out);hit(one[0],one[1],{bus:g,...(k==='kite'?{low:2200}:{})})}
       else if(loop&&bufs[loop]){const s=A.createBufferSource(),g=A.createGain(),t=A.currentTime;s.buffer=bufs[loop];swell(g.gain,t,.9*gains(mixed)[k],.25,1.1);s.connect(g).connect(out);s.start(t,1+Math.random()*6);s.stop(t+2.6)}
