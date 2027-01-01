@@ -3,19 +3,21 @@
 export const TIDE={low:-.27,mid:0,high:.27,lowest:-.43,highest:.37};
 /** the tide as it moves: two highs a day, one higher than the other. turn: radians, one round is half a day */
 export const moving=turn=>.27*Math.sin(turn)+.09*Math.sin(turn/2+.9);
-// Waves. At the edge breaking takes some 86% of the energy, so 37% of the height is left (Ferrario and others 2014). Over the flat no more than 0.4 of the depth can stand (Hardy and Young 1996).
-// So the tide decides: on Maldivian flats 0.05 m at low water against 0.25 to 0.35 m at high water (Kench and others 2009). Between flat and lagoon 80 to 90% of the energy goes (Kench, Brander, Parnell and McLean 2006).
-const EDGE=.37,LIMIT=.4,CREST=.65;                          // CREST: water over the outer flat at mean tide, as in reef.js
+// Waves. Worked out with REEF3D (its SFLOW model, reef3d.com) over the very reef of this game (reefs.js): 24 runs straight in (swell 0.8 to 3 m, 9.5 and 13 s, low to high water) and 3 at a slant of 30, 50 and 67.5 degrees.
+// The rules below are lines laid through those runs; for most places they are within some 15% of them. 20 m behind the edge about half of the height is left, 60 m in a third: as measured (Ferrario and others 2014: 37%).
+// A swell that comes at a slant brings less over: cos(angle)^0.8. More gets in with the tide and with longer waves; of a big swell a smaller share. The waves over the flat hold on to the water (LIMIT of its depth), and the breakers pile some water up there (setup)
+const KEEP=.514,SLANT=.8,LIMIT=.55,PILE=.22;
 const {min,max,exp,sqrt}=Math,mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
-/** swell: height outside, m. T: seconds. meet: 1 when it comes straight at this side, -1 from behind. open: 1 ocean side, 0 inside the atoll. wind: m/s, on: 1 when it blows straight in from the reef.
- *  gives the heights just behind the edge, and over how many metres coral and sand wear them down */
+/** how much a slant leaves: cos is the cosine of the angle between the swell and the way straight in, 1 head on, 0 along the reef. A little always bends in */
+export const slant=cos=>max(0,.06+.94*cos)**SLANT;
+/** swell: height outside, m. T: seconds. meet: how squarely it runs at the reef (slant). open: 1 ocean side, 0 inside the atoll. wind: m/s, on: 1 when it blows straight in from the reef.
+ *  gives the heights 20 m behind the edge, over how many metres coral (to 130 m) and sand wear them down, and the water that the breakers pile up */
 export function reefOf({swell,T=12,tide=0,meet=1,open=1,wind=7,on=1}){
-  const H=swell*mix(.30,1,sst(-.45,.60,meet))*mix(.25,1,open),h=max(.08,CREST+tide+.2*H),lim=LIMIT*h;       // .2 H: the water that the breakers pile up on the reef, measured at about a quarter of the wave height outside
-  const sea=min(1.6,.0125*wind*wind)*mix(.45,1,open)*sst(-.35,.8,on);
-  const coral=mix(75,620,sst(-.45,.36,tide))*sqrt(T/12);
-  return{swell:min(EDGE*H,lim),wind:min(.30*sea,.55*lim),coral,sand:coral*3}}
+  const H=max(.05,swell)*mix(.25,1,open),s=slant(meet),t=T/12,h=(H/1.5);
+  const sea=min(1.6,.0125*wind*wind)*mix(.45,1,open)*sst(-.35,.8,on),coral=135*h**.17*t**-.19*exp(.365*tide);
+  return{swell:H*s*min(.9,KEEP*h**-.18*t**.81*exp(.545*tide)),wind:.30*sea,coral,sand:600*exp(-.29*tide),pile:PILE*H*s}}
 /** height of swell and wind waves e metres in from the edge, over so much water */
-export function heightAt(e,r,depth){const f=exp(-min(max(e-20,0),110)/r.coral-max(e-130,0)/r.sand),a=r.swell*f,b=r.wind*f,l=Math.hypot(a,b),k=min(1,LIMIT*max(0,depth)/max(l,1e-3));return[a*k,b*k]}
+export function heightAt(e,r,depth){const f=exp(-min(max(e-20,0),110)/r.coral-max(e-130,0)/r.sand),a=r.swell*f,b=r.wind*f,l=Math.hypot(a,b),k=min(1,LIMIT*(max(0,depth)+(depth>0?r.pile??0:0))/max(l,1e-3));return[a*k,b*k]}
 /** the length of a wave: k for T seconds over d metres */
 export function wavenumber(T,d){const w=2*Math.PI/T;let k=w/sqrt(9.81*d);for(let i=0;i<12;i++)k=mix(k,w*w/(9.81*Math.tanh(k*d)),.5);return k}
 /** long swell over shallow water does not stay a sine: its crests get narrow and its troughs long and flat (cnoidal waves). How much is told by Ursell's number, H L^2 / d^3.
@@ -32,8 +34,10 @@ export function waves(T,depth,dir,wdir,wind){const turn=Math.atan2(Math.sin(wdir
 /** Where the waves in a lagoon run to, as an angle atan2(z, x). They come from the ocean, so the swell decides: it is followed back to the reef it came in over. There it slows down in the shallow water and
  *  turns towards the reef's inner side, but never all the way (Snell: sin after = sin before x speed after / speed before); it keeps that way over the lagoon, and only the last hundred metres before a beach
  *  that lies ahead turn it on to the sand. A beach beside or behind does not draw it. at(X,Z): {sd, e}, metres; swell: [x, z] where it runs to */
-export function bearing(at,X,Z,[sx,sz]){const near=a=>Math.atan2(Math.sin(a),Math.cos(a)),ease=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},l=Math.hypot(sx,sz)||1;sx/=l;sz/=l;let a=Math.atan2(sz,sx);const here=at(X,Z);
+export const bearing=(at,X,Z,s)=>arrival(at,X,Z,s).angle;
+/** the same, and how squarely the swell ran at that reef: cos, 1 head on, 0 when it came along it or from behind. Where no reef is found on the way, it has come a long way through the lagoon: little is left */
+export function arrival(at,X,Z,[sx,sz]){let cos=at(X,Z).e>15?.2:1;const near=a=>Math.atan2(Math.sin(a),Math.cos(a)),ease=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},l=Math.hypot(sx,sz)||1;sx/=l;sz/=l;let a=Math.atan2(sz,sx);const here=at(X,Z);
   if(here.e>15)for(let d=25;d<=3200;d+=25){const x=X-sx*d,z=Z-sz*d;if(at(x,z).e>=15)continue;let u=0,w=0;for(const q of[40,90]){u+=at(x+q,z).e-at(x-q,z).e;w+=at(x,z+q).e-at(x,z-q).e}
-    if(Math.hypot(u,w)>1){const n=Math.atan2(w,u),t=near(a-n);if(Math.abs(t)<1.5)a=n+Math.asin(Math.sin(t)*.55)}break}
+    if(Math.hypot(u,w)>1){const n=Math.atan2(w,u),t=near(a-n);cos=max(0,Math.cos(t));if(Math.abs(t)<1.5)a=n+Math.asin(Math.sin(t)*.55)}break}
   let x=0,z=0;for(const d of[12,40,90]){const g=(p,q)=>Math.max(-125,at(p,q).sd);x+=(g(X+d,Z)-g(X-d,Z))/d;z+=(g(X,Z+d)-g(X,Z-d))/d}
-  if(Math.hypot(x,z)>.02){const t=near(Math.atan2(z,x)-a),k=Math.abs(t);a+=t*ease(-120,-20,here.sd)*.85*(1-ease(1.2,1.75,k))}return near(a)}
+  if(Math.hypot(x,z)>.02){const t=near(Math.atan2(z,x)-a),k=Math.abs(t);a+=t*ease(-120,-20,here.sd)*.85*(1-ease(1.2,1.75,k))}return{angle:near(a),cos}}

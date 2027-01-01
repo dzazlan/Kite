@@ -176,8 +176,8 @@ vec3 reefSea(float d){float meet=dot(-uSwellD,uReefAt.zw),H0=uSwellH*smoothstep(
   return vec3(min(mix(H0,Hs,smoothstep(14.,1.3*Hs+.2,d)),.8*d+.1),on*smoothstep(1.45*Hs+.001,1.05*Hs,d),on*smoothstep(3.4*Hs+1.,1.3*Hs,d)*(1.-.55*sat(-clean())));}
 // wind from the land holds the wave up and hollows it (+1), wind from the sea crumbles it (-1)
 // what gets past the edge and runs on over the flat (reef.js: through, onFlat). meet: how squarely this side faces the swell
-float through_(float H0,float gap,float cl){return mix(min(.45*H0,.4*max(0.,.65+uTide+.1*H0)),.65*H0,gap)*(1.-.35*cl);}
-float onFlat(float e,float meet,float gap,float cl){return through_(uSwellH*smoothstep(-.45,.6,meet),gap,cl)*exp(-max(0.,e-60.)/mix(60.+220.*sat(uTide+.5),350.,gap))*smoothstep(300.,210.,e)*smoothstep(50.,120.,e);}
+float through_(float H0,float gap,float cl){return mix(min((.40+.25*uTide)*H0,.5*max(0.,.62+uTide+.15*H0)),.65*H0,gap)*(1.-.35*cl);}
+float onFlat(float e,float meet,float gap,float cl){return through_(uSwellH*pow(max(0.,.06+.94*meet),.8),gap,cl)*exp(-max(0.,e-60.)/mix(150.+130.*sat(uTide+.5),350.,gap))*smoothstep(300.,210.,e)*smoothstep(50.,120.,e);}
 float bore(float u){return (u<.5?exp(-u*6.5):smoothstep(.885,1.,u))-.2;}
 float reefTall(float u,float H,float steep){float f=mix(.5+.5*cos(6.28318*u),u<.5?exp(-u*6.5):smoothstep(1.-.57/uPeriod,1.,u),steep);return H*(f-mix(.5,.22,steep));}
 // All waves in seconds and metres. In deep water a wave of period T is 1.56 T^2 long and runs 1.56 T metres a second; over the reef it runs sqrt(9.81 depth).

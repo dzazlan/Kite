@@ -1,11 +1,11 @@
 // The shader parts of shore.js that the sea and the sand use too. After three-waterworks (MIT, lib/three-waterworks-LICENSE.txt)
-export const INC=/*glsl*/`uniform vec4 uIw[7];uniform float uIg[7];uniform vec4 uIn,uShR;uniform vec3 uPk;   // the waves that come in: direction*k, speed, phase; height; and the point they are counted from. uShR: see lagoon.js, reefOf()
+export const INC=/*glsl*/`uniform vec4 uIw[7];uniform float uIg[7];uniform vec4 uIn,uShR;uniform vec3 uPk;   // the waves that come in: direction*k, speed, phase; height; and the point they are counted from. uShR: see lagoon.js, reefOf(); uIn.w: its pile
 float incAt(float d){return smoothstep(.08,.35,d);}
 // heights of swell and wind waves e metres behind the reef's edge, over d metres of water: heightAt() in lagoon.js
 uniform sampler2D tOpen;uniform vec4 uOpBox;   // what land keeps off (lee.js): share of the swell and of the wind waves
 vec4 shLee(vec2 p){if(uOpBox.z<=0.)return vec4(1.,1.,1.,0.);vec2 q=(p-uOpBox.xy)*uOpBox.z,a=abs(q-.5);return mix(vec4(1.,1.,1.,0.),vec4(textureLod(tOpen,q,0.).rgb,1.),smoothstep(.5,.46,max(a.x,a.y)));}   // the last: 1 where the map reaches
 vec2 shOpen(vec2 p){return shLee(p).xy;}
-vec2 shA(vec2 p,float e,float d){vec2 a=uShR.xy*shOpen(p)*exp(-clamp(e-20.,0.,110.)*uShR.z-max(e-130.,0.)*uShR.w);return a*min(1.,.4*max(d,0.)/max(length(a),.001))*incAt(d);}
+vec2 shA(vec2 p,float e,float d){vec2 a=uShR.xy*shOpen(p)*exp(-clamp(e-20.,0.,110.)*uShR.z-max(e-130.,0.)*uShR.w);return a*min(1.,.55*(max(d,0.)+step(0.,d)*uIn.w)/max(length(a),.001))*incAt(d);}
 vec3 incSea(vec2 p,float cell,vec2 A){p-=uIn.xy;vec3 r=vec3(0.);for(int i=0;i<7;i++){vec4 w=uIw[i];float a=dot(p,w.xy)-uIn.z*w.z+w.w,s=sin(a),g=uIg[i]*(i<4?A.x:A.y)*smoothstep(3.2,1.3,cell*length(w.xy));if(i<4){float q=exp(uPk.x*(s-1.))*uPk.z;r+=g*vec3(q-uPk.y*uPk.z,w.xy*cos(a)*uPk.x*q);}else r+=g*vec3(s+.16*(2.*s*s-1.),w.xy*cos(a)*(1.+.64*s));}return r;}
 `;
 const V=INC+/*glsl*/`uniform sampler2D tSh;uniform vec4 uShBox;uniform float uShOn;
