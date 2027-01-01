@@ -1,6 +1,6 @@
 // Where the cameras stand and look. node --test tests/camera.test.mjs
 import test from 'node:test';import assert from 'node:assert/strict';
-import {CAMS,frame,project,Lens, follow, aim, calmly, swing, mirror, SWING, ABOVE, aboveFar, aboveSlide} from '../camera.js';
+import {CAMS,frame,project,Lens, follow, aim, calmly, swing, mirror, SWING, ABOVE, aboveFar, aboveSlide, aboveEye} from '../camera.js';
 const PHONE=.53,PAD=1.33,dir=(az,el,r)=>[Math.sin(az)*Math.cos(el)*r,Math.sin(el)*r,-Math.cos(az)*Math.cos(el)*r];
 // the wind blows to azimuth 0; the kite stands at `clock` from straight up (0) to the water's edge (±1.4), some way into the wind
 const kiteAt=(clock,deep,line)=>{const p=[Math.sin(clock),Math.cos(clock)],f=Math.hypot(...p,deep);return[p[0]/f*line,1+p[1]/f*line,-deep/f*line]};
@@ -49,7 +49,9 @@ test('looked at from the side by hand: after the change of direction the view is
   for (let t = 0; t < 9; t += 1 / 60) { const [mode, deg, v, side] = at(t), m = { mode, side, vx: Math.sin(deg * D) * v, vz: -Math.cos(deg * D) * v }, a = swing(s, m, 0, 1 / 60) - yaw * mirror(h, m, 0, 1 / 60); first ??= a; far = Math.max(far, Math.abs(a - first)); if (was !== null) quick = Math.max(quick, Math.abs(a - was) * 60); was = a; }
   assert.ok(far < 25 * D, 'the view went round by ' + far / D); assert.ok(quick < .6, 'quick ' + quick); });
 
-test('above: one fixed way to look, and he and the kite both in the picture wherever it flies', () => { for (const aspect of [PHONE, .47, PAD]) for (const wind of [0, 2.1]) for (let c = -1.2; c <= 1.21; c += .1) for (const deep of [.15, .5]) {
-  const k = kiteAt(c, deep, 22), o = [k[0], k[1] - 1, k[2]], kite = [o[0] * Math.cos(wind) - o[2] * Math.sin(wind), o[1], o[0] * Math.sin(wind) + o[2] * Math.cos(wind)], s = aboveSlide(wind, kite), far = aboveFar(aspect), mid = [Math.cos(wind) * s, 1, Math.sin(wind) * s];
-  const e = aim({ X: mid[0] - Math.sin(wind) * Math.cos(ABOVE.el) * far, Y: 1 + Math.sin(ABOVE.el) * far, Z: mid[2] + Math.cos(wind) * Math.cos(ABOVE.el) * far, fov: 68 }, { aspect, rider: mid, kite: [kite[0], 1 + kite[1], kite[2]], calm: 1, tilt: ABOVE.tilt, low: ABOVE.low }), r = project(e, aspect, [0, 1, 0]), q = project(e, aspect, [kite[0], 1 + kite[1], kite[2]]), at = `aspect ${aspect} clock ${c.toFixed(1)} deep ${deep} rider ${r.map(v => v.toFixed(2))} kite ${q.map(v => v.toFixed(2))}`;
-  assert.ok(Math.abs(Math.atan2(Math.sin(e.yaw - wind), Math.cos(e.yaw - wind))) < 1e-9, 'it turned'); assert.ok(Math.abs(r[0]) < .9 && Math.abs(r[1]) < .9, at); assert.ok(Math.abs(q[0]) < .95 && Math.abs(q[1]) < .95, at); } });
+test('above: he and the kite in the picture wherever it flies, the same way from the middle, and mirrored the other way', () => { for (const aspect of [.45, .47, PHONE, PAD, 2.1]) for (const zoom of [.7, 1, 1.15]) for (let c = 0; c <= 1.31; c += .1) for (const deep of [.15, .5]) { const both = [1, -1].map(side => {
+    const k = kiteAt(c * side, deep, 22), off = [k[0], k[1] - 1, k[2]], h = side * ABOVE.lead, far = aboveFar(aspect) / zoom, e = aboveEye({ rider: [0, 1, 0], heading: h, slide: aboveSlide(h, off, far, aspect), far }); return [project(e, aspect, [0, 1, 0]), project(e, aspect, [off[0], 1 + off[1], off[2]])]; });
+  const [[r, q], [r2, q2]] = both, at = `aspect ${aspect} zoom ${zoom} clock ${c.toFixed(1)} deep ${deep} rider ${r.map(v => v.toFixed(2))} kite ${q.map(v => v.toFixed(2))}`;
+  assert.ok(Math.abs(r[0] + r2[0]) < 1e-9 && Math.abs(q[0] + q2[0]) < 1e-9 && Math.abs(r[1] - r2[1]) < 1e-9, 'not a mirror, ' + at); assert.ok(Math.abs(r[1] - ABOVE.foot) < .01, at); assert.ok(Math.abs(r[0]) <= ABOVE.edge + .01, 'he is cut off, ' + at);
+  assert.ok(Math.abs(q[0]) < .9 && q[1] < .9 && q[1] > -.9, 'the kite is out, ' + at); if (zoom === 1) assert.ok(Math.abs(r[0] + q[0]) < .03, 'not even, ' + at); } });
+test('above, zoomed right in: he always stays in the picture, the same both ways', () => { for (const zoom of [1.5, 2, 2.6]) for (const side of [1, -1]) for (let c = 0; c < 1.4; c += .1) { const k = kiteAt(c * side, .3, 22), h = side * ABOVE.lead, far = aboveFar(.47) / zoom, r = project(aboveEye({ rider: [0, 1, 0], heading: h, slide: aboveSlide(h, k, far, .47), far }), .47, [0, 1, 0]); assert.ok(Math.abs(r[0]) <= ABOVE.edge + .01 && Math.abs(r[1] - ABOVE.foot) < .01); } });
