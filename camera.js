@@ -15,10 +15,12 @@ export function swing(s,m,wind,dt,{lag=0,fresh=false,down=0}={}){const side=m.si
   if(new_){s.a=to;s.v=0;return to}
   for(let left=dt;left>1e-6;left-=1/60){const h=min(left,1/60),w=SWING.pull;s.v=clamp(s.v+(w*w*(to-s.a)-2*w*s.v)*h,-SWING.most,SWING.most);s.a+=s.v*h}return s.a}
 /** ABOVE, as Jazlan drew it in his pictures of 1 January: the kite on one side and he on the other, both the same way from the middle, the coast above them, and the camera turned a little to where he is going. Riding the other way it is the same
- * picture in a mirror. It looks down the wind, lead to his side; he always stands at the same height in the picture (foot), and the middle between him and the kite stays in the middle of it, so it never has to nod, turn after the kite or draw back.
+ * picture in a mirror. Since his pictures of that evening it looks forward with him: halfway between down the wind and the way he goes (ahead), whichever way that is, so it stands between above and behind. He always stands at the same height in the picture (foot), and the middle between him and the kite stays in the middle of it, so it never has to nod, turn after the kite or draw back.
  * A finger looks about, and after `rest` seconds it goes back by itself; what was zoomed stays, and is the same both ways. wide: how far from the middle he and the kite are as a rule (1: the edge); edge: he never comes nearer to it than this, however much is zoomed;
  * span: metres between him and the kite, across, as a rule; least: never nearer than this on a wide screen; slide: how quickly the middle follows */
-export const ABOVE={el:.41,foot:-.36,lead:.24,wide:.56,edge:.74,span:18.5,least:33,slide:3,fov:68,rest:2.5};
+export const ABOVE={el:.41,foot:-.36,lead:.24,ahead:.5,wide:.56,edge:.74,span:18.5,least:33,slide:3,fov:68,rest:2.5};
+/** how far it is turned from the wind's way: the share `ahead` of the way he goes, in one calm swing (see SWING). On foot and with the kite down it looks down the wind, where the kite is. s: {a,v}, kept by the caller */
+export const aboveTurn=(s,m,wind,dt,fresh=false)=>swing(s,m.mode==='walk'?{...m,kd:1}:m,wind,dt,{fresh})*ABOVE.ahead;
 /** how far away: as far as it takes that both fit in, by how narrow the picture is */
 export const aboveFar=aspect=>max(ABOVE.least,ABOVE.span*.46/(ABOVE.wide*tan(ABOVE.fov/114.592)*aspect));
 /** which way it looks up or down for an angle el above him, so that he stands at his height in the picture */
