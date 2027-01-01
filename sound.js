@@ -122,12 +122,13 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
   const swell=(g,t,v,up,down)=>{up=max(.03,up);g.setValueAtTime(0,t);g.linearRampToValueAtTime(v,t+up);g.setTargetAtTime(0,t+up,down/3.5)};
   /** a piece of one of the noises that comes and goes while its filter moves from f0 to f1 */
   const wash=(k,f0,f1,v,up,down,{at=0,side=0,type='lowpass',q=.4,rate=1,bus:b_='water'}={})=>{const t=A.currentTime+at,s=A.createBufferSource(),e=A.createBiquadFilter(),g=A.createGain();s.buffer=B[k];s.loop=true;s.playbackRate.value=rate;e.type=type;e.Q.value=q;e.frequency.setValueAtTime(f0,t);e.frequency.exponentialRampToValueAtTime(f1,t+up+down*.8);swell(g.gain,t,v,up,down);s.connect(e).connect(g);place(g,side,b_);s.start(t,Math.random()*SECS);s.stop(t+up+down*2.2)};
-  /** a soft blow: a low note that falls */
-  const thud=(f0,f1,v,secs,{at=0,side=0}={})=>{const t=A.currentTime+at,o=A.createOscillator(),g=A.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+secs*.7);swell(g.gain,t,v,.03,secs);o.connect(g);place(g,side);o.start(t);o.stop(t+secs*2.2)};
 
   /** one of the recorded splashes whose name begins so, never the same twice running. false while there are none: then the made one is played */
   const hit=(kind,v,{at=0,side=0,rate=1,low=0,bus:b_='water',many=.16,from:list=HITS,file=hits}={})=>{if(!file)return false;const all=Object.keys(list).filter(k=>k.replace(/\d+$/,'')===kind&&k!==before[kind]),k=before[kind]=all[Math.floor(Math.random()*all.length)],[from,secs]=list[k],t=A.currentTime+at,s=A.createBufferSource(),g=A.createGain(),q=rate*(1-many/2+many*Math.random());
     s.buffer=file;s.playbackRate.value=q;g.gain.value=v*HIT.volume;if(low){const e=A.createBiquadFilter();e.type='lowpass';e.frequency.value=low;e.Q.value=.4;s.connect(e).connect(g)}else s.connect(g);place(g,side,b_);s.start(t,from-.02,secs+.06);return true};
+
+  /** the recorded water along the board, once: up at once and gone again. Nothing under 150 Hz, so that it never thumps. false while it is not there yet */
+  const gush=(v,up,down,{rate=1,low=5000}={})=>{const b=bufs.water;if(!b)return false;const t=A.currentTime,s=A.createBufferSource(),a=A.createBiquadFilter(),e=A.createBiquadFilter(),g=A.createGain();s.buffer=b;s.playbackRate.value=rate;a.type='highpass';a.frequency.value=150;e.type='lowpass';e.frequency.setValueAtTime(low,t);e.frequency.exponentialRampToValueAtTime(low*.45,t+up+down);a.Q.value=e.Q.value=.4;swell(g.gain,t,v,up,down);s.connect(a).connect(e).connect(g);place(g,0);s.start(t,PAD+Math.random()*(LOOPS.water-3),(up+down*2.2)*rate);s.stop(t+up+down*2.2);return true};
 
   const x_=b=>pow(clamp(b/SCALE.blow,0,1.2),1.5);
 
@@ -163,10 +164,9 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
         to(m.g,q.volume*d*here*(air?q.air:(q.wet??1)*(wet?flat*(1+LAND.swell*surge):1)),surge>.05&&wet&&!air?.03:e);if(!(wet&&air)){to(m.lo,mix(q.low[0],q.low[1],s),e);to(m.hi,mix(q.high[0],q.high[1],s),e)}for(const[f,k]of m.waves)to(f,mix(q.breath.rate[0],q.breath.rate[1],s)*k,e*2);if(m.rate){if(A.currentTime>m.until)m.again();to(m.rate,m.pace=mix(q.rate[0],q.rate[1],s),max(e,.3))}if(m.pan)to(m.pan,clamp(q.where==='kite'?kiteSide*MIX.kite:q.where==='edge'?edgeSide*MIX.edge:q.where==='lee'?-windSide*MIX.lee:windSide*MIX.wind,-1,1),.35)}},
     /** back on the water: no sound of its own, only the water along the board that is louder for a moment. sink: how hard, m/s; height of the jump in metres */
     land(sink=2,height=1){if(!A)return;const k=mix(LAND.small,LAND.high,clamp((sink-1)*.1+height*.05));stir=max(stir,.5+.5*k);surge=LAND.volume*k;last=-9},
-    /** he, or something, falls into the water. k about 0.5 to 8 */
-    splash(k=1){if(!A)return;const q=clamp(.25+k*.10,.3,1.1)*CRASH;stir=max(stir,.7);
-      // a light one is the board or a leg, a heavy one the whole rider: the board slaps first, then he goes in
-      if(k<2?hit('land',.85*q,{rate:1.05}):hit('fall',1.1*q,{at:k>3.5?.05:0,rate:1.06-.14*clamp((k-2)/5)})){if(k>3.5)hit('land',.55*q,{rate:.92});thud(78,36,.45*q*clamp(k/3,.4,1),.38);return}thud(88,38,.52*q,.42);wash('rush',2000,250,.72*q,.04,1.1);wash('gurgle',700,380,.62*q,.10,1.7,{at:.10,rate:.8});wash('stream',2800,1000,.36*q,.08,1.6,{at:.12})},
+    /** he, or something, falls into the water. k about 0.5 to 8. No knock and no boom: the same water that runs along the board, loud for a moment, longer and a little lower the harder he falls */
+    splash(k=1){if(!A)return;const q=clamp(.25+k*.10,.3,1.1)*CRASH,h=clamp((k-1)/5);stir=max(stir,.7);
+      if(!gush(q*1.5,.03,.35+.45*h,{rate:1.12-.14*h,low:5200-1400*h}))wash('rush',2600,700,.72*q,.04,.5+.5*h);wash('stream',2800,1400,.22*q,.08,.7+.6*h,{at:.06})},
     /** the other foot leads: the water along the board swells and falls back */
     feet(side=1,speed=6){if(!A)return;const k=clamp(speed/8,.4,1);stir=max(stir,.7*k);if(hit('slap',.34*k,{side:-side*.35,rate:.8,low:3200}))return;wash('rush',480,1300,.16*k,.18,.5,{side:-side*.35,type:'bandpass',q:.5})},
     /** gas 0 to 1, speed in m/s; in the air the jet has nothing to push and the motor races. away: how far off it is (m), as with the one that pulls him; side: where, seen from the camera (radians) */
