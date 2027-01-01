@@ -268,20 +268,21 @@ void main(){
     // a crest that stands high for the water it is in crumbles: white along the top
     float up_=mix(inc_.x,h0.x,shW);vec2 to=normalize(uIw[1].xy),sl_=mix(inc_.yz,h0.yz,shW);shD=-dot(sl_,to);shU=up_;float ragged=texture(tClouds,p/19.).g*.6+texture(tClouds,p/5.3).b*.4;
     shE=smoothstep(.08,.19,up_/max(-S.x,.45)+(ragged-.5)*.16)*smoothstep(.25,.6,-S.x)*smoothstep(.08,.15,up_)*(.12+.88*smoothstep(-.02,.045,shD));}
-  if(lag>.02){vec2 d=normalize(uSwellD*.55+uWdir*.75+vec2(.001)),b=vec2(rawShape(p+vec2(7.,0.)).y-rawShape(p-vec2(7.,0.)).y,rawShape(p+vec2(0.,7.)).y-rawShape(p-vec2(0.,7.)).y);b/=max(length(b),.6);
+  if(lag>.02){vec2 d=normalize(uSwellD*.55+uWdir*.75+vec2(.001));
     // broken up on purpose: each train wanders, comes in groups, and no crest is longer than some 30 m
     float m=textureLod(tClouds,p/520.,3.5).r*15.+textureLod(tClouds,p/150.,3.).g*5.5+textureLod(tClouds,p/37.,2.).b*2.6,by=smoothstep(-75.,-18.,S.y),pw=.35+.35*sat(uWind/8.)+sat(through_(uSwellH,0.,dot(uWdir,vec2(.96,.28))*sat(uWind/8.))/.55)*.8*(.45+.85*sets(p))*clamp(uPeriod/11.,.7,1.3);
     #define SOFT(dir,ph,L,a) {float q=ph,x=exp(2.2*(sin(q)-1.)),f=(a)/(1.+pow(px/((L)*.30),2.));s+=(dir)*cos(q)*x*2.2*f*lag*pw;crest+=(x-.29)*f*lag*pw;}
     vec2 al=turn(p,-atan(d.y,d.x)),al2=turn(p,-atan(d.y,d.x)-.62);float e1=smoothstep(.40,.72,texture(tClouds,al*vec2(1.9,.62)/88.-vec2(uTime*.012,0.)).g),e2=smoothstep(.40,.72,texture(tClouds,al2*vec2(1.8,.7)/57.-vec2(uTime*.015,0.)).b),e3=smoothstep(.36,.70,texture(tClouds,p/33.+uTime*.004).g);vec2 d3=turn(d,.62);
     SOFT(d,dot(d,p)*.760+m-uTime*2.05,8.3,.066*(1.-.75*by)*(.10+1.25*e1))SOFT(d3,dot(d3,p)*1.31-m*.8-uTime*2.95,4.8,.052*(.10+1.2*e2)*(1.-.6*by))
     // close to a beach they are short, lie along it and run in one after the other
-    SOFT(b,S.y*1.75+m*.9-uTime*3.1,3.6,.072*by*(.12+1.2*e3))SOFT(b,S.y*1.02-m*.6-uTime*2.3,6.2,.045*by*(.1+1.1*e1))}
+    if(by>.01){vec2 b=vec2(rawShape(p+vec2(7.,0.)).y-rawShape(p-vec2(7.,0.)).y,rawShape(p+vec2(0.,7.)).y-rawShape(p-vec2(0.,7.)).y);b/=max(length(b),.6);
+    SOFT(b,S.y*1.75+m*.9-uTime*3.1,3.6,.072*by*(.12+1.2*e3))SOFT(b,S.y*1.02-m*.6-uTime*2.3,6.2,.045*by*(.1+1.1*e1))}}
   float face_=0.,lw=(1.-o)*(1.-calm_)*smoothstep(.12,.55,-S.x)*smoothstep(2.4,.6,px),lcap=0.;if(lw>.02){vec2 sl=vec2(0.);float lh=0.;lagoon(p,px,sl,lh,lcap);s+=sl*lw;lcap*=lw;face_=clamp(dot(sl,uWdir)*3.,-.6,.8)*lw;}
   // rings round a rider who sits in the water, and under a kite that comes down to it
   float rf=0.;for(int i=0;i<2;i++){float st=uRip[i].z;if(st<.02)continue;vec2 d=p-uRip[i].xy;float r=length(d),R=i==0?5.5:9.;if(r>R||r<.01)continue;float fade=(1.-r/R)*(1.-r/R)*st,ph=r*(i==0?5.2:3.6)-uTime*(i==0?7.5:9.);
     s+=d/r*cos(ph)*fade*(i==0?.20:.30)/(1.+px);rf=max(rf,st*smoothstep(i==0?1.5:4.5,i==0?.35:.6,r)*(i==0?.55:.95));}
   float along=0.,hard=0.,u=.6,H=0.,sh=0.,far=smoothstep(3.,14.,px),crumb=0.;bool reefy=e>-195.&&e<520.;
-  if(reefy){vec2 n=reefOut(p);breaker(p,e,n,along,hard,u,H,sh);H*=smoothstep(130.,60.,e)*(1.-shW);crumb=smoothstep(.15,.9,dot(uWdir,-n))*sat(uWind/9.);if(H>.01)s+=-n*H*mix(3.14159*sin(6.28318*u),rollSlope(u),sh)*slow(e)/TB*(1.-far)*.85*(1.-rq.z);
+  if(reefy&&e<300.){vec2 n=reefOut(p);breaker(p,e,n,along,hard,u,H,sh);H*=smoothstep(130.,60.,e)*(1.-shW);crumb=smoothstep(.15,.9,dot(uWdir,-n))*sat(uWind/9.);if(H>.01)s+=-n*H*mix(3.14159*sin(6.28318*u),rollSlope(u),sh)*slow(e)/TB*(1.-far)*.85*(1.-rq.z);
     if(crumb>.01){vec2 q=texture(tWaves,p/9.+uDrift*.02).rg*2.-1.;s+=q*crumb*H*.16*smoothstep(-60.,0.,e);}}
   float surf=shE*(.28+.72*smoothstep(.35,.85,texture(tClouds,p/11.+uDrift*.001).b*.6+texture(tClouds,p/3.7).g*.55)),lip_=0.,col_run=0.;
   if(e>50.&&e<300.&&S.y<-4.){vec2 n=mix(reefOut(p),uReefAt.zw,rq.z);float gap=uReefS.y>0.?0.:rq.z,cl=dot(uWdir,n)*sat(uWind/8.),F_=onFlat(mix(e,rq.x,rq.z),dot(-uSwellD,n),gap,cl)*smoothstep(-4.,-30.,S.y)*gLee*(1.-shW);
@@ -328,10 +329,10 @@ void main(){
   // the satellite's patchiness, taken further: darker blue-green hollows between pale bars of sand
   float patch_=textureLod(tClouds,p/140.,2.).g*.65+textureLod(tClouds,p/46.,1.5).r*.35;body*=mix(vec3(1.),mix(vec3(.76,.90,.98),vec3(1.07,1.02,.98),smoothstep(.34,.66,patch_)),lag_*smoothstep(8.,45.,-S.y));
   // ---- light on top
-  float F=max(.02+.98*pow(1.-nv,5.)/(1.+ (var+.02)*9.),.09*uDusk);vec3 R=reflect(-V,N);R.y=abs(R.y)+.015+sqrt(var)*.35;R=normalize(R);vec3 up=.88*mix(airSea(R),mirror(P,normalize(vec3(R.x,R.y*1.15+.03,R.z))),.36);
+  float F=max(.02+.98*pow(1.-nv,5.)/(1.+ (var+.02)*9.),.09*uDusk);vec3 R=reflect(-V,N);R.y=abs(R.y)+.015+sqrt(var)*.35;R=normalize(R);vec3 up=airSea(R),low_=vec3(0.);float lg_=(1.-o)*(1.-still);if(F*(1.-lg_*.9)>.012)up=mix(up,mirror(P,normalize(vec3(R.x,R.y*1.15+.03,R.z))),.36);up*=.88;   // the clouds' reflection, only where the mirror is strong enough to show it
   vec3 HH=normalize(V+uSun);float nh=max(dot(N,HH),.001),t2=(1.-nh*nh)/(nh*nh),a2=var*1.7+.0012,D=exp(-t2/a2)/(PI*a2*nh*nh*nh*nh),fh=.02+.98*pow(1.-max(dot(V,HH),0.),5.);
   // inside the reef the mirror takes the water's own colour: the faces of the wind waves would otherwise show the dark blue overhead as spots
-  float lg_=(1.-o)*(1.-still);if(lg_>.01){vec3 low_=airSea(normalize(vec3(R.x,.05,R.z)));up=mix(up,mix(body*1.18,low_,.30+.25*uDusk),lg_*.90);}
+  if(lg_>.01){low_=airSea(normalize(vec3(R.x,.05,R.z)));up=mix(up,mix(body*1.18,low_,.30+.25*uDusk),lg_*.90);}
   vec3 col=body*(1.-F)+up*F+sunC*min(D*fh/(4.*max(nv,.12)),26.)*.9;
   col*=1.-puffs*vec3(.34,.25,.18);
   col*=1.+face_*vec3(.22,.17,.14);

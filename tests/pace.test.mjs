@@ -6,7 +6,8 @@ test('quick enough: sharp, 60',()=>{const p=createPace();run(p,60);assert.equal(
 test('a phone the browser holds at 30 stays sharp: coarser would not help',()=>{const p=createPace({floor:.5});run(p,120,{cap:33.4});assert.ok(p.scale>.95,p.scale+'');assert.ok(!p.half)});
 test('slow for another reason than the dots: stays sharp too, as in the recording of 1 January (22 a second at a quarter of the dots)',()=>{const p=createPace({floor:.5});run(p,180,{fix:42,dots:3});assert.ok(p.scale>.95,p.scale+'')});
 test('too many dots: coarser until it runs',()=>{const p=createPace({floor:.5});run(p,90,{fix:4,dots:22});assert.ok(p.scale<.85&&p.scale>=.5,p.scale+'')});
-test('never under its floor',()=>{const p=createPace({floor:.77});run(p,200,{fix:10,dots:90});assert.ok(p.scale>=.77)});
+test('never under its floor',()=>{const p=createPace({floor:.77});run(p,200,{fix:10,dots:90});assert.ok(p.scale>=.77*PACE.deep-.001)});
 test('after a slow minute it gets sharp again by itself',()=>{const p=createPace({floor:.5});run(p,60,{fix:4,dots:40});assert.ok(p.scale<.9||p.half);run(p,240,{fix:3,dots:8});assert.equal(p.scale,1);assert.ok(!p.half)});
 test('on the edge it settles and does not pump',()=>{const p=createPace({floor:.5});let n=0,was=1;run(p,120,{fix:5,dots:16});for(let i=0;i<60;i++){run(p,3,{fix:5,dots:16});if(p.scale!==was)n++;was=p.scale}assert.ok(n<14,n+' changes in 3 minutes')});
 test('a pause keeps what was learnt, another quality does not',()=>{const p=createPace({floor:.5});run(p,90,{fix:4,dots:22});const k=p.scale;p.start({keep:true});assert.equal(p.scale,k);p.start({floor:.7});assert.equal(p.scale,1)});
+test('a phone that gets hot: helped within a few seconds, and sharp again when it has cooled',()=>{const p=createPace({floor:.77});run(p,20,{fix:5,dots:20});let t=0;for(;t<9&&5+70*p.scale**2>46;t+=.5)run(p,.5,{fix:5,dots:70});assert.ok(t<7,'took '+t+' s');assert.ok(p.scale>=.55);run(p,240,{fix:4,dots:9});assert.equal(p.scale,1)});
