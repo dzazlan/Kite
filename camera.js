@@ -16,7 +16,7 @@ export function swing(s,m,wind,dt,{lag=0,fresh=false,down=0}={}){const side=m.si
   for(let left=dt;left>1e-6;left-=1/60){const h=min(left,1/60),w=SWING.pull;s.v=clamp(s.v+(w*w*(to-s.a)-2*w*s.v)*h,-SWING.most,SWING.most);s.a+=s.v*h}return s.a}
 /** ABOVE. It never turns by itself: it looks the way the wind blows, to where the kite flies, whichever way he rides, so right on the bar is always right on the screen. Only a finger turns it, and then it stays so. To keep him and the kite
  * both in the picture it slides to the side instead, half of the way to the kite. far: how far back, by how narrow the picture is; el: how high; tilt, low: as in the steady cameras; room: metres to each side that have to be seen; slide, soft: how quickly */
-export const ABOVE={el:.60,tilt:.45,low:.34,room:15,least:21,most:38,part:.5,slide:2.8,air:.22};
+export const ABOVE={el:.60,tilt:.45,low:.34,room:15,least:29,most:38,part:.5,slide:2.8,air:.22};
 export const aboveFar=(aspect,fov=68)=>clamp(ABOVE.room/(tan(fov/114.592)*aspect)-7,ABOVE.least,ABOVE.most);
 /** how far to the right of him the middle of the picture should lie. heading: the way the camera looks; kite: from him to the kite, in metres */
 export const aboveSlide=(heading,kite)=>(kite[0]*cos(heading)+kite[2]*sin(heading))*ABOVE.part;
