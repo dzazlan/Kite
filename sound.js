@@ -38,8 +38,8 @@ export const LAYERS={
   water_chop: {bus:'water',noise:'gurgle',volume:.46,drive:{always:.12,speed:.42,edge:.30,slow:.16,drag:.45},low:[110,150], high:[480,1500], breath:{depth:.70,rate:[.55,2.7]},air:0,where:'board',ease:.25},
   // a board that does not glide yet pushes the water aside, and one that lies still has small waves slapping under it
   slosh:      {bus:'water',noise:'gurgle',volume:.20,drive:{slow:.75,drag:.55},                      low:[180,230], high:[900,2200], breath:{depth:.65,rate:[.35,.9]}, air:0,where:'board',ease:.40},
-  // a kite under full pull is quiet. It flutters when the bar is let out, when it turns hard or hangs loose
-  canopy:     {bus:'kite', noise:'deep',  volume:.37,drive:{slack:.42,cross:.50,gust:.16,wind:.04,lift:.75},low:[80,110],high:[300,800],breath:{depth:.55,rate:[5,9]},air:1.1,where:'kite',ease:.22},
+  // a kite under full pull only stirs, very softly. It flutters when the bar is let out, when it turns hard or hangs loose
+  canopy:     {bus:'kite', noise:'deep',  volume:.37,drive:{slack:.34,load:.24,cross:.75,gust:.12,wind:.08,lift:.75},low:[90,130],high:[380,1300],breath:{depth:.80,rate:[5.5,9.5]},air:1.2,where:'kite',ease:.22},
   // the sea itself, wherever he is: the ocean breaking on the reef, a deep roll in the pace of the swell, and the small waves that run up the beach. Only until the recordings are in: then around() places them where they really are
   reef:       {bus:'env',  noise:'deep',  volume:.95,drive:{surf:1},                                 low:[45,55],   high:[260,1150],  breath:{depth:.45,rate:[.09,.10]},air:1,where:'around',ease:.9,placed:'reef'},
   reef_wash:  {bus:'env',  noise:'rush',  volume:.55,drive:{surf:1},over:.30,                         low:[240,300], high:[900,3000],  breath:{depth:.60,rate:[.09,.10]},air:1,where:'around',ease:.9,placed:'reef'},
@@ -86,7 +86,7 @@ export function waters(rnd=Math.random,secs=SECS,rate=RATE){const n=Math.floor(r
 export function seaside(g,{swell=1.2,wind=8,high=0}={}){const e=abs((g.e??1e4)-15),near=exp(-Math.hypot(e,high)/260);return{surf:clamp(near*clamp(swell/1.8)*mix(.25,1,clamp((g.open??0)*1.6))),shore:exp(-Math.hypot(max(0,-g.sd-2),max(0,g.sd)*.8,high)/16)*clamp(.35+wind/16)}}
 
 export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globalThis.webkitAudioContext;return C&&new C()},load=loadRecordings){
-  let A=null,out,bed,bus={},duck,sea,thin,motor=null,mine={rpm:1250,runs:false},Q=QUALITY.balanced,mixed={...START},spots=[],others=new Map(),bufs={},asked=new Set(),lost=[],tick=0,rough=null,roughAt=0,mean=null,callAt=0,diving=0,under_=null,props=null,vol=.8,B={},M={},last=-1,was={},stir=0,rest=0,back=0,calm=null,cross=0,quiet=0,clock=0,hits=null,before={},chop=.5,swept=0;
+  let A=null,out,bed,bus={},duck,sea,thin,motor=null,mine={rpm:1250,runs:false},Q=QUALITY.balanced,mixed={...START},spots=[],others=new Map(),bufs={},asked=new Set(),lost=[],tick=0,rough=null,roughAt=0,softAt=0,mean=null,callAt=0,diving=0,under_=null,props=null,vol=.8,B={},M={},last=-1,was={},stir=0,rest=0,back=0,calm=null,cross=0,quiet=0,clock=0,hits=null,before={},chop=.5,swept=0;
   /** the player's own volume, 0 to 1; .8 is as the desk is set. An ear hears steps evenly when they are not even */
   const loud=()=>MIX.volume*(vol/.8)**1.6;
   /** v follows softly: nothing is ever set at once */
@@ -178,6 +178,8 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
     chime(){if(!A)return;[659,988].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain(),t=A.currentTime+i*.13;o.frequency.value=f;swell(g.gain,t,.07,.05,.7);o.connect(g).connect(bus.ui);o.start(t);o.stop(t+1.4)})},
     /** the kite's cloth: 'hit' it comes down on the water, 'flap' it shakes loose, 'up' it comes off the water, 'board' his board is torn off */
     gear(kind,{side=0,k=1}={}){if(!A)return;const s=side*MIX.kite;if(kind==='hit'){if(!hit('fall',.42*k,{side:s,rate:.8,low:1900,bus:'kite'}))wash('rush',900,200,.35*k,.04,.8,{side:s,bus:'kite'});hit('flap',.5*k,{at:.07,side:s,low:1500,bus:'kite'})}else if(kind==='board')hit('slap',.4*k,{rate:.9});else{const n=kind==='up'?3:5;for(let i=0;i<n;i++)hit('flap',(.34+.2*Math.random())*k,{at:i*.13+Math.random()*.08,side:s,low:1900,bus:'kite'})}},
+    /** he meets a swell or a white wave, or drops behind one. k 0 to 1: how hard */
+    wave(k=.3){if(!A)return;stir=max(stir,.15+.7*k);if(k<.3){if(clock<softAt)return;softAt=clock+1.6+1.8*Math.random()}if(hit('land',(.05+.62*k),{rate:1.16-.2*k,low:1500+2600*k}))return;wash('rush',1400,420,.14+.3*k,.05,.5);wash('gurgle',900,420,.2*k,.06,.6)},
     /** his feet: on sand, or through the water. depth in m */
     step(depth=0){if(!A)return;if(depth>.04)hit('wade',.26+.3*clamp(depth/.5),{rate:1.05-.3*clamp(depth/.6)});else hit('step',.20,{rate:.9,low:2600})},
     /** his head goes under, or the camera does, and comes up again */

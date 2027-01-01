@@ -1,0 +1,9 @@
+// How the player rides over swells. Water given as a line of heights that runs by under him.
+import test from 'node:test';import assert from 'node:assert/strict';import {createHeave,HEAVE} from '../world/chop.js';
+const run=(wave,secs=4,dt=1/60)=>{const h=createHeave();h.start(wave(0));const o={top:-9,low:9,up:0,hits:[],gap:0};for(let t=dt;t<secs;t+=dt){const w=wave(t);h.step(dt,w);o.top=Math.max(o.top,h.y);o.low=Math.min(o.low,h.y);o.up=Math.max(o.up,h.up);o.gap=Math.max(o.gap,w-h.y);if(h.hit)o.hits.push(h.hit)}return o};
+test('a long soft swell carries him all the way up and down, without a bump',()=>{const r=run(t=>.18*Math.sin(t*2.2),8);assert.ok(r.top>.16&&r.low<-.16&&r.hits.length===0&&r.up<.03,JSON.stringify(r))});
+test('a shorter one at speed is felt, and he gets light over the top',()=>{const r=run(t=>.16*Math.sin(t*7),6);assert.ok(r.top>.15&&r.up>.02,JSON.stringify(r))});
+test('a white front lifts him at once with a hit; he does not go through it',()=>{const r=run(t=>t<1?0:Math.min(.4,(t-1)*4),3);assert.ok(r.hits.length>=1&&r.hits.length<=2&&r.hits[0]>.5&&r.top>.4&&r.top<.95&&r.gap<=.145,JSON.stringify(r))});
+test('behind a front he falls, he is not pulled down: out of the water for a moment, then wet',()=>{const r=run(t=>t<1?.45:Math.max(0,.45-(t-1)*6),3);assert.ok(r.up>.25&&r.hits.length>=1,JSON.stringify(r))});
+test('flat water is quiet, a jump to another place is not a wave, and slow pictures change little',()=>{assert.deepEqual(run(()=>.1).hits,[]);assert.equal(run(t=>t<1?0:9).hits.length,0);const w=t=>.2*Math.sin(t*5),a=run(w,5),b=run(w,5,1/25);assert.ok(Math.abs(a.top-b.top)<.05)});
+test('over the top of a lagoon swell he gets light once each, and his knees feel it',()=>{const h=createHeave();h.start(0);let n=0,lo=0,hi=0;for(let t=1/60;t<12;t+=1/60){h.step(1/60,.14*Math.sin(t*3));if(h.top)n++;lo=Math.min(lo,h.a);hi=Math.max(hi,h.a)}assert.ok(n>=4&&n<=6,n);assert.ok(lo<-.8&&hi>.8)});

@@ -12,7 +12,8 @@ motors, splashes, steps, birds ────────────────�
 
 - **Wind** follows the wind that he *feels*: the true wind less his own way (`apparent()`), with gusts and the calm behind islands that the game already has. The rumble is louder in the ear turned away from the wind.
 - **Board**: slow, it pushes water (`slosh`); from about 2 to 5 m/s it comes up and glides (`water_run`); the edge throws `spray` to its side. Slaps are the real short waves of `world/chop.js`: water that rises quickly under the board.
-- **Kite**: quiet under full pull. It flutters with the bar let out, in hard turns and gusts. The lines make no sound.
+- **Kite**: under full pull it only stirs, very softly. It flutters with the bar let out, in hard turns and gusts. The lines make no sound.
+- **Swells** (`createHeave()` in `world/chop.js`) tell the sound when the board meets a wave or drops behind one; soft ones are heard only now and then.
 - **Places** are looked up in the map the game has (`world.at()`): where the reef lies open to the ocean within 1150 m, the nearest beach, clumps of palms within 55 m, moored boats within 45 m. Each is heard from its direction, softer and duller with distance, and further with the wind.
 - **No loop is heard coming round**: each slips over to another moment of itself every half minute or so.
 - **Under water** only where the game's view goes under: his own eyes in a crash, and the drone that falls in. The other cameras never dive.

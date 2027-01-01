@@ -40,3 +40,22 @@ export function createSkim(){const s={y:0,v:0,gx:0,gz:0,ux:0,uz:0,hit:0,was:null
       s.v+=max(-9.81,k*k*(to-s.y)-D*s.v)*q;s.y+=s.v*q;s.ux+=(k*k*(gx-s.gx)-D*s.ux)*q;s.gx+=s.ux*q;s.uz+=(k*k*(gz-s.gz)-D*s.uz)*q;s.gz+=s.uz*q}
     const g=hypot(s.gx,s.gz);if(g>K.most){s.gx*=K.most/g;s.gz*=K.most/g}s.y=clamp(s.y,-.35,.45);return s};
   return s}
+
+// ---- to be tuned: how he rides over swells and the white waves that run over a reef flat
+export const HEAVE={
+  stiff:17,damp:.62,       // how tightly the board sits on the water, and how soon it is quiet again. Softer: he comes up later and floats longer over the top
+  hit:.55,hard:2.4,        // a wave that lifts him, or water he drops on, faster than this (m/s) is felt in the knees and throws spray; this much more is a hard one
+  pause:.28,               // and not again for so long (s)
+  leap:.40,                // further out of the water than this behind a wave he is really in the air, and the rules of a jump take over (m)
+  top:.20};                // over a swell that lifted him faster than this (m/s) a little spray comes off the board
+/** His height over the swell. The water pushes him up as hard as it must, but down he only falls: over a crest he gets light, behind a steep front he drops.
+ *  step(dt, want): want is how high he would lie on the water just now. y: how high he is, v: how fast he rises (m/s), up: how far he is out of the water, hit: 0 to 1, how hard he has just met it; top: 0 to 1, he is just over a swell, and how quickly it lifted him; a: what his knees feel (m/s²) */
+export function createHeave(){const s={y:0,v:0,up:0,hit:0,top:0,a:0,climb:0,was:null,rest:0,
+  start(y,v=0){s.y=y;s.v=v;s.was=null;s.up=s.hit=s.top=s.a=s.climb=0;s.rest=.3},
+  step(dt,want){const K=HEAVE,v0=s.v;s.hit=s.top=0;if(dt<=0)return s;s.rest-=dt;const w=s.was===null||Math.abs(want-s.was)>1.5?0:(want-s.was)/dt;if(s.was===null||Math.abs(want-s.was)>1.5)s.y=want;s.was=want;const meets=w-s.v,near=s.y-want<.03;
+    if(near&&meets>K.hit&&s.rest<0){s.hit=clamp((meets-K.hit)/K.hard,.05,1);s.rest=K.pause}
+    for(let n=Math.ceil(dt*120),q=dt/n;n-->0;){s.v+=max(-9.81,K.stiff*K.stiff*(want-s.y)+2*K.damp*K.stiff*(w-s.v))*q;s.y+=s.v*q}
+    // never under the water by more than a board sinks in, and never thrown higher than a wave can
+    if(s.y<want-.14){s.y=want-.14;s.v=max(s.v,w*.7)}s.v=min(s.v,3.2);s.up=max(0,s.y-want);s.a=clamp((s.v-v0)/dt,-9.81,25);
+    s.climb=max(s.climb,s.v);if(s.v<=0){if(s.climb>K.top&&s.rest<0){s.top=clamp((s.climb-K.top)/1.3,.12,1);s.rest=K.pause}s.climb=0}return s}};
+  return s}
