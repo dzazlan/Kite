@@ -31,7 +31,7 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `ui/addhome.js`: the suggestion to add the game to the home screen; `app.webmanifest` and `ui/icon` are its name and icon there.
 - `camera.js`: where the cameras stand, so that rider and kite are both in the picture, and zoom and looking about.
 - `wind.js`: the wind of each month, the calm behind islands, and which lagoon suits a wind.
-- `course.js`: the buoy course. `map.js`: the round map, with a see-through red shade where an island takes the wind away (the same `shelter()` of `wind.js` that the kite feels), and the map of the atoll. `sound.js`: all sound, made live with Web Audio; there are no sound files.
+- `course.js`: the buoy course. `map.js`: the round map, with a see-through red shade where an island takes the wind away (the same `shelter()` of `wind.js` that the kite feels), and the map of the atoll. `sound.js`: all sound, mixed live with Web Audio. It starts at once with noises it makes itself; the real recordings of `recordings.js` (`world/data/sound/`, about 1 MB, cut by `tools/sound/build.py`) take over layer by layer as they come in, and where they do not come the made noise goes on. `REAL` there is the mixing desk of the recordings, `HIT` in `sound.js` the splashes.
   - `createKiteAudio()` gives `start()` (from a tap) and `updateAudio(delta, speed, power, kiteAngle, more)`, called once a picture.
   - Nine layers play all the time (three of air, four of water, canopy, lines). Each is one of four endless noises through two filters, breathing on slow waves. `LAYERS` is the mixing desk.
   - How it answers to riding is in four small tables at the top: `JUMP` (from which height he counts as in the air), `LAND` (the splash), `BOARD` (how much the board's angle changes the spray, and the whoosh) and `SPEED`.
@@ -185,6 +185,10 @@ The birds are based on “Grey Heron”, “Common Tern” and “Crow” by [vi
 The ghost crab is based on “Crab” by [vinish.dev](https://vinish.dev/free-3d-models/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), made lighter and pale.
 
 The needlefish, trevallies, pennant coralfish and dwarf monocle bream come from scans by [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia), CC0: Hound Needlefish, Japanese Jack Mackerel (made deeper and coloured as a bluefin trevally), Pennant Coralfish, Rosy Dwarf Monocle Bream.
+
+### Sounds
+
+The waves are [“oceanwavescrushing”](https://freesound.org/people/Luftrum/sounds/48412/) by Luftrum, [CC BY](https://creativecommons.org/licenses/by/4.0/), changed for this game: cut, filtered and made to run round. The rest is free for everyone (CC0): the water along the board is a boat recorded by Falcet (freesound 439365), the small water a stream by gluckose (333987), the wind by felix.blume (217506), all as they come with [Blanket](https://github.com/rafaelmardojai/blanket); splashes, spray and chop by rubberduck (OpenGameArt), two splashes from Warfork (Team Forbidden), cloth by Kenney and from OpenGameArt, whooshes by Ben Burnes (Abstraction). The motor of the jet ski and the drone are made by the game itself.
 
 The jet ski is based on [“2012 Sea-Doo GTI SE 130”](https://sketchfab.com/3d-models/d7b3e903d7dc43a694720bd347f4fadf) by boatusfoundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed for this game: lighter, without its lettering.
 
