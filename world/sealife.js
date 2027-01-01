@@ -7,7 +7,8 @@ import * as THREE from './lib/three.module.min.js';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {COMMON} from './shaders.js';import {CORALS,FISH,LOCALS,corals,schools,baits,grass,startle,fishAt,createSealife} from '../sealife.js';
 const {sin,cos,hypot,min,max}=Math;
-const FORM={turtle:['Turtle',0],sting:['Sting',1],eagle:['Eagle',2],manta:['Manta',3],dolphin:['Dolphin',4],shark:['Shark',5],pup:['Shark',5],flying:['Flying',6]},MOST=18,SWARM=130,REACH=42,HERD=90;
+// the shape, how it moves, and how big it is beside the shape (1 if left out)
+const FORM={turtle:['Turtle',0],sting:['Sting',1],eagle:['Eagle',2],manta:['Manta',3],dolphin:['Dolphin',4],shark:['Shark',5],pup:['Shark',5,.45],flying:['Flying',6],trevally:['Trevally',5,.55],trevlet:['Trevlet',5,.167],needle:['Needle',5,.567]},MOST=28,SWARM=130,REACH=42,HERD=90;
 
 // uMove: beat, how strongly, which kind, size
 const MOVE=/*glsl*/`uniform vec4 uMove;attribute vec4 color;centroid varying vec4 vC;centroid varying vec3 vAt;
@@ -47,7 +48,7 @@ void main(){float d=uSee.x-vP.y;if(d<0.)discard;if(uSee.z>.5){gl_FragColor=vec4(
   gl_FragColor=vec4(lit*exp(-kw*(vWay+d/sunDown))+deep*light*(1.-exp(-(kw+.05)*vec3(.55,1.,1.)*(vWay+d))),1.);}`};
 
 export async function createSeaDrawing(ctx,land,{burst=()=>{}}={}){
-  const files=await Promise.all(['sealife.glb','reef.glb'].map(async f=>(await new GLTFLoader().parseAsync(await ctx.bin(f),'')).scene)),shape=n=>{const m=files[0].getObjectByName(n)||files[1].getObjectByName(n);if(!m)throw Error('sealife.glb, reef.glb: '+n+' is missing');const g=m.geometry.clone(),k=m.scale.x,p=g.getAttribute('position'),a=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){a[i*3]=p.getX(i)*k;a[i*3+1]=p.getY(i)*k;a[i*3+2]=p.getZ(i)*k}g.setAttribute('position',new THREE.BufferAttribute(a,3));return g};
+  const files=await Promise.all(['sealife.glb','reef.glb','fish.glb'].map(async f=>(await new GLTFLoader().parseAsync(await ctx.bin(f),'')).scene)),shape=n=>{const m=files.map(f=>f.getObjectByName(n)).find(Boolean);if(!m)throw Error('sealife.glb, reef.glb, fish.glb: '+n+' is missing');const g=m.geometry.clone(),k=m.scale.x,p=g.getAttribute('position'),a=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){a[i*3]=p.getX(i)*k;a[i*3+1]=p.getY(i)*k;a[i*3+2]=p.getZ(i)*k}g.setAttribute('position',new THREE.BufferAttribute(a,3));return g};
   const U=land.U,o3=land.origin,deep=new THREE.Scene(),v=x=>({value:x}),geo={};for(const k in FORM)geo[k]=shape(FORM[k][0]);
   const make=(coral,shade,u)=>{const m=ctx.mat({uniforms:u,vs:UNDER.vs(coral),fs:UNDER.fs(coral),side:THREE.DoubleSide,...(shade?{transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor}:{blending:THREE.NoBlending})});return m};
   // everybody has three figures: his shadow on the ground, himself in the water, and himself above it
@@ -77,9 +78,9 @@ export async function createSeaDrawing(ctx,land,{burst=()=>{}}={}){
   /** once a picture, after the riders have moved. others: what moves on the water */
   const step=(dt,others)=>{life.step(dt,land.view,others);for(const l of locals)l.step(dt,land.view,others);plant();shoal(dt,others);const L=[...life.list,...locals.flatMap(l=>l.list)];slots.forEach((s,i)=>{const a=L[i],[shade,body,top]=s.sets;if(!a){shade.visible=body.visible=top.visible=false;return}const sea=land.height(a.X,a.Z),K=FORM[a.kind];
       for(const o of s.sets)if(o.geometry!==geo[a.kind])o.geometry=geo[a.kind];pose(a,body.matrix);for(const o of[body,shade,top]){if(o!==body)o.matrix.copy(body.matrix);o.matrixWorldNeedsUpdate=true}
-      s.uMove.value.set(a.beat%6.2831853,a.flap,K[1],a.size);s.uFloor.value=a.g.y;s.see.value.set(sea,a.g.open,0);s.dark.value.x=sea;const near=hypot(a.X-land.view.X,a.Z-land.view.Z)<150;body.visible=near;shade.visible=near&&a.g.depth<12;const y=a.y+land.tide-sea;top.visible=near&&y>(a.kind==='turtle'?-.24:-.55);
+      s.uMove.value.set(a.beat%6.2831853,a.flap,K[1],a.size*(K[2]||1));s.uFloor.value=a.g.y;s.see.value.set(sea,a.g.open,0);s.dark.value.x=sea;const near=hypot(a.X-land.view.X,a.Z-land.view.Z)<150;body.visible=near;shade.visible=near&&a.g.depth<12;const y=a.y+land.tide-sea;top.visible=near&&y>(a.kind==='turtle'?-.24:-.55);
       if(!dt)return;if(a.splash)burst([a.X,0,a.Z],Math.round(26*a.splash),.5*a.splash,[sin(a.h)*a.v,0,-cos(a.h)*a.v]);
-      if(y>-.22&&!a.leap&&a.kind!=='sting'&&a.kind!=='flying')ctx.m.sea.wake?.({X:a.X,Z:a.Z,hdg:a.h,spd:max(.4,a.v),push:a.kind==='dolphin'?.5:.12,len:a.size*(a.kind==='dolphin'?1.1:.6),wid:.35,id:s.id})})};
+      if(y>-.22&&!a.leap&&!['sting','flying','trevlet'].includes(a.kind))ctx.m.sea.wake?.({X:a.X,Z:a.Z,hdg:a.h,spd:max(.4,a.v),push:a.kind==='dolphin'?.5:.12,len:a.size*(K[2]||1)*(a.kind==='dolphin'?1.1:.6),wid:.35,id:s.id})})};
   /** the picture of what is under the water, for the sea to lay over its floor */
   const under=(R,cam)=>{const any=low&&herd>0||slots.some(s=>s.sets[1].visible);U.uUnder.value.z=0;if(!any||land.view.Y>90)return;R.getDrawingBufferSize(size);const k=land.lite?.62:.8,w=Math.ceil(size.x*k),h=Math.ceil(size.y*k);if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
     const a=R.getClearAlpha();R.getClearColor(clear);R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(deep,cam);R.setRenderTarget(null);R.setClearColor(clear,a);U.uUnder.value.set(1/size.x,1/size.y,1)};

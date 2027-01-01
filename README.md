@@ -123,7 +123,9 @@ The jet ski has a driver and pulls you on a 15 m rope, short because its wake is
 | Great crested tern (Bodu gaadhooni) | Lagoon and reef | 1 to 3 |
 | Noddy (Maaranga, Kurangi) | Low over deep water | 3 to 6, December to March 11 to 16 |
 
-At night only the heron, the sandpiper and the terns of the sandbank are there. `world/data/birds.bin` is made by `tools/blender/build_birds.py`.
+Ghost crabs (`crabs.js`) live in holes on some of Farukolhu's beaches: they run sideways, and are down the hole as soon as somebody comes near. More of them are out at night.
+
+At night only the heron, the sandpiper and the terns of the sandbank are there. `world/data/birds.bin` is made by `tools/blender/build_birds.py`, `crab.bin` by `build_crab.py`, `fish.glb` by `build_fish.py`.
 
 ### Marine life
 
@@ -136,6 +138,9 @@ At night only the heron, the sandpiper and the terns of the sandbank are there. 
 | Spotted eagle ray | The lagoons of Funadhoo and Farukolhu, often; elsewhere sandy lagoon and channels, seldom; leaps now and then | 1 to 3 |
 | Dolphins | Deep water inside the atoll and its channels, never the shallow lagoon; come alongside | 4 to 8 |
 | Reef manta | The channels between the islands, all year; seldom the reef's slope: west side of the atoll from December to March, east side the rest of the year | 1 or 2 |
+| Bluefin trevally | Along the reef, and in the lagoon now and then | 1 to 3 |
+| Young trevally | Shallow sand in the lagoon | 4 to 9 |
+| Needlefish | Right under the surface; seldom met; skips away over the water when frightened | 1 to 3 |
 | Baby blacktip reef shark | Knee-deep water and less, right along the beaches | 1 to 4 |
 | Blacktip reef shark | Along the beaches and over the reef flat; shy | 1 to 4 |
 | Flying fish | Blue water inside the atoll and out; break out ahead of a board and glide 30 to 60 m | 5 to 10 |
@@ -176,6 +181,10 @@ The reef stops the ocean's waves, so one rides inside the atoll and behind the r
 The animals and corals are based on these models from Sketchfab, changed for this game (lighter, one colour per point, no skeletons), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): [“Dolphin - animated - marine mammals series”](https://sketchfab.com/3d-models/f4abb460956240f98b7a6f19cc3037a1) by nolanfa, [“Sea Turtle Lowpoly Animated”](https://sketchfab.com/3d-models/ea29d144296245c4bab3484575f2ffca) by kenchoo, itself after [“Sea turtle”](https://skfb.ly/oKOFS) by C.J. Goldman, [“Eagle_Ray_fbx”](https://sketchfab.com/3d-models/4059955831124746b0dd578c534e61ef) by Minambiente_Col, [“Common Stingray”](https://sketchfab.com/3d-models/87fc0c78eafa4a9f95b5739d9b9a23c0) by ianchrisjohn, [“Brain Coral”](https://sketchfab.com/3d-models/ec4b103c02c541998246dc30d4e45139) by wattinstitution, [“Acropora digitifera A001”](https://sketchfab.com/3d-models/239d9b0274724764ba1ccbc43ffa4ca4) by renataferrari. “Acropora cervicornis” is by the Smithsonian (CC0). The manta, and everything in `reef.glb` (shark, flying fish, reef fish, and the other corals, clam and sea cucumber), was made for this game with `tools/blender/build_reef.py`.
 
 The birds are based on “Grey Heron”, “Common Tern” and “Crow” by [vinish.dev](https://vinish.dev/free-3d-models/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed for this game: much lighter, one colour per point, a longer bill for the heron, a grey neck for the crow; the tern was recoloured and reshaped into the black-naped tern, the crested tern, the noddy and the common sandpiper.
+
+The ghost crab is based on “Crab” by [vinish.dev](https://vinish.dev/free-3d-models/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), made lighter and pale.
+
+The needlefish, trevallies, pennant coralfish and dwarf monocle bream come from scans by [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia), CC0: Hound Needlefish, Japanese Jack Mackerel (made deeper and coloured as a bluefin trevally), Pennant Coralfish, Rosy Dwarf Monocle Bream.
 
 The jet ski is based on [“2012 Sea-Doo GTI SE 130”](https://sketchfab.com/3d-models/d7b3e903d7dc43a694720bd347f4fadf) by boatusfoundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed for this game: lighter, without its lettering.
 
