@@ -6,7 +6,8 @@ test('any moment of the last seconds is found, also between two pictures',()=>{c
 test('a cleared tape holds nothing',()=>{const t=createTape(7);fill(t,3);t.clear();assert.equal(t.at(1),null)});
 test('a jump is played from the run-up to the landing, the air slowly, and it ends',()=>{for(const air of[1.2,3,6,9]){const r=createReplay({off:20,land:20+air,from:10,to:20+air+2});assert.ok(r.start<20&&r.end>20+air);let s=0;while(!r.done&&s<60){r.step(1/60);s+=1/60}assert.ok(r.done&&s<13,`${air}: ${s}`);if(air<4)assert.ok(s>air*1.5)}});
 test('tapped at once, when little after the landing is on the tape, it still plays',()=>{const r=createReplay({off:20,land:23,from:10,to:23.02});let n=0;while(!r.done&&n++<5000)r.step(1/60);assert.ok(r.done)});
-test('only a trick or a real jump is offered',()=>{assert.ok(worth({tricks:['Back roll'],height:1}));assert.ok(worth({tricks:[],height:2}));assert.ok(!worth({tricks:[],height:.6}));assert.ok(!worth(null))});
+test('only a trick or a real jump is offered',()=>{assert.ok(worth({tricks:['Back roll'],height:1}));assert.ok(worth({tricks:[],height:2}));assert.ok(!worth({tricks:[],height:.6}));assert.ok(!worth(null));assert.ok(worth({k:'wipe',secs:0}),'and every crash')});
+test('a crash is played on till the splash is down',()=>{const q={off:20,land:23,from:10,to:30},a=createReplay(q),b=createReplay({...q,crash:true});assert.ok(b.end>a.end+.8);let s=0;while(!b.done&&s<60){b.step(1/60);s+=1/60}assert.ok(b.done&&s<13)});
 test('the camera goes round him smoothly and stays near',()=>{let was=null;for(let p=0;p<=1;p+=.01){const s=shot(1,1,p);if(was)assert.ok(Math.abs(s.heading-was.heading)<.05&&Math.abs(s.far-was.far)<.1);was=s;assert.ok(s.far>4&&s.far<8)}});
 // a limb that jumps within one step of the ride is rounded off, so a few moments may differ
 test('what is played back is what was ridden: the figure, the board, the kite and every line',async()=>{const {rollLagoon}=await import('./rollrig.mjs'),seen=[];
