@@ -34,9 +34,9 @@ export function project(e,aspect,p){const x=p[0]-e.X,y=p[1]-e.Y,z=p[2]-e.Z,a=x*c
 export function aim(e,{aspect,rider,kite,both=1,low=.24,calm=0,tilt=1}){const to=p=>{const x=p[0]-e.X,z=p[2]-e.Z;return[atan2(x,-z),atan2(p[1]-e.Y,hypot(x,z))]},[ry,rp]=to(rider),[ky,kp]=to(kite),t=tan(e.fov/114.592),edge=atan(.62*t*aspect),b=both*(1-fade(.9,1.3,-rp)),dy=wrap(ky-ry)*b*(1-calm);
   e.yaw=ry+sign(dy)*min(abs(dy)*.5,edge);const roof=.58-(aspect<.8?.27*fade(.05,.35,tan(clamp(dy*.5,-1,1))/(t*aspect)):0),top=atan(tan(kp)/max(.5,cos(dy*.5)))-atan(roof*t),rest=rp+atan(low*t);e.pitch=rest+(clamp(top,rest,rp+atan((aspect<.8?.50:.36)*t))-rest)*b*(1-calm+calm*tilt);return e}
 const abs=Math.abs,inside=(e,o)=>{const k=project(e,o.aspect,o.kite),r=project(e,o.aspect,o.rider);return k[2]>1&&abs(k[0])<.70&&k[1]<(o.aspect<.8&&k[0]>.32?.47:.68)&&abs(r[0])<.68&&r[1]>(o.aspect<.8?-.56:-.42)};
-/** the whole picture. heading: the way the camera looks. zoom: over 1 nearer. k: how much it had to draw back; once he has zoomed himself it never does */
+/** the whole picture. heading: the way the camera looks. zoom: over 1 nearer. k: how much it had to draw back */
 export function frame(o){const{heading,far,el,fov=68,rider,zoom=1,most=3.1}=o,both=(o.both??1)*(1-fade(1.15,1.8,zoom)),at=k=>{const r=far*k/zoom,h=cos(el)*r;return aim({X:rider[0]-sin(heading)*h,Y:rider[1]+sin(el)*r,Z:rider[2]+cos(heading)*h,fov:fov+18*clamp((k-1)/1.1,0,1),yaw:0,pitch:0},{...o,both})};
-  let k=1,e=at(1);if(both>.5&&Math.abs(zoom-1)<.03)while(k<most&&!inside(e,o))e=at(k+=.08);e.k=k;return e}
+  let k=1,e=at(1);if(both>.5&&zoom>=.99)while(k<most&&!inside(e,o))e=at(k+=.08);e.k=k;return e}
 /** what the player's fingers did to one camera */
 export class Lens{static MIN=.4;static MAX=2.6;
   constructor(zoom=1){this.zoom=clamp(+zoom||1,Lens.MIN,Lens.MAX);this.yaw=this.pitch=this.px=this.py=0}
