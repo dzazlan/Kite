@@ -71,7 +71,9 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   let extra=null,busy=false,town=null,built=null,boats=[];
   const furnish=async()=>{if(busy||extra)return;busy=true;try{const [t,k,b,j]=await Promise.all([file('home/trees.png').then(bytes),file('home/rocks.png').then(bytes),file('home/town.png'),file('home/town.json').then(b=>b.text()).then(JSON.parse)]);if(!map.home)return;
     const w=HB.nx*5,h=HB.nz*5,sl=slopeOf(j),list=(data,f)=>{const n=data.byteLength/8,d=new DataView(data),X=new Float32Array(n*4),Q=new Float32Array(n*4);for(let i=0;i<n;i++){const o=i*8,x=d.getUint16(o,true)/65535*w,z=d.getUint16(o+2,true)/65535*h,k=d.getUint8(o+4),r=d.getUint8(o+5),[y,s]=f(x+HB.X0,z+HB.Z0,k,r);X[i*4]=x-w/2;X[i*4+1]=y;X[i*4+2]=z-h/2;X[i*4+3]=s;Q[i*4]=d.getUint8(o+6)/256*6.28319;Q[i*4+1]=d.getUint8(o+7)/255;Q[i*4+2]=k}return{X,Q}};
-    const o1=trees.add(list(t,(x,z,k,r)=>[Math.max(at(x,z).y,k===6?-.3:0)-.05,r/150])),o2=rocks.add(list(k,(x,z,k,r)=>[((k===0||k>2?sl(x,z):null)??at(x,z).y)-r/80*(k===1?.10:.12),r/80]));
+    // the loose boulders that lay strewn over the reef under water are gone: the reef itself stands there now (reefs.js). Those on the shore stay
+    const dry=data=>{const n=data.byteLength/8,d=new DataView(data),o=new Uint8Array(data.byteLength),s=new Uint8Array(data);let m=0;for(let i=0;i<n;i++){const b=i*8,x=d.getUint16(b,true)/65535*w+HB.X0,z=d.getUint16(b+2,true)/65535*h+HB.Z0,k=d.getUint8(b+4);if(k>0&&k<4){const g=at(x,z);if(g.y<-.25&&g.sd<-7)continue}o.set(s.subarray(b,b+8),8*m++)}return o.slice(0,m*8).buffer};
+    const o1=trees.add(list(t,(x,z,k,r)=>[Math.max(at(x,z).y,k===6?-.3:0)-.05,r/150])),o2=rocks.add(list(dry(k),(x,z,k,r)=>[((k===0||k>2?sl(x,z):null)??at(x,z).y)-r/80*(k===1?.10:.12),r/80]));
     if(!town)town=createTown({R,U,scene,world:{at:(X,Z)=>at(X,Z)},data:j,tex:await tex(b),origin:{X:CX,Z:CZ}});boats=j.boats;built=j;solids.fresh();extra=()=>{o1();o2()}}finally{busy=false}};
   // which squares are wanted, nearest first; one step of work a picture
   let todo=[],wx=NaN,wz=NaN;
