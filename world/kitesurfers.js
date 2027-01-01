@@ -3,6 +3,7 @@ import {afloat} from '../rider.js';
 // Each rides by himself: he picks a leg across the wind that fits the water, sails it, brings the kite over the top and goes back on the other foot, as one does on a twin tip; the body keeps facing the kite.
 // The figure has bones (assets/life/kitesurfer.*, made by tools/build-kitesurfer.py): feet stay on the board and hands on the bar whatever the body does.
 import * as THREE from './lib/three.module.min.js';
+import {createTape,RATE} from '../replay.js';
 import {createRider} from './player/rider.js';
 import {createBoard} from './player/board.js';
 import {createBarAndLines} from './player/bar.js';
@@ -349,6 +350,7 @@ const STANCE={
    const rip=ctx.day.uRip?.value;if(rip){const sp=hypot(r.vx||0,r.vz||0),in_=r.mode!=='walk'&&!r.air&&r.y-sea<.6;rip[0].set(x,z,in_?clamp(1-(sp-1.5)/4,0,1):0,0);rip[1].set(S.p[0],S.p[2],clamp(1-(S.p[1]-sea-1.5)/6,0,1),0)}if(S.hit){burst([S.p[0]+o3.X,.1,S.p[2]+o3.Z],46,.95,[w[0]*2,0,w[2]*2]);r.ev?.push({k:'kitehit'})}
    // the places everything is joined at, for dev.js
    if(api.mark){const j=hero.joints,u=K.uB,p=(k,v)=>at([0,1,2].map(i=>u[k*3+i].x*v[0]+u[k*3+i].y*v[1]+u[k*3+i].z*v[2]+u[k*3+i].w));api.marks=[['harness',p(0,j.hook),'#f0f'],['bar',o,'#0ff'],['left hand',p(7,j.gripL),'#f55'],['right hand',p(10,j.gripR),'#5ff'],['left foot',p(13,j.foL),'#f55'],['right foot',p(16,j.foR),'#5ff'],['heel rail',p(18,[0,.012,-.205]),'#5f5'],['toe rail',p(18,[0,.012,.205]),'#5f5'],...[...kiteEnds.front,...kiteEnds.back].flatMap(b=>[['bridle',b.knot,'#ff0'],...b.ends.map(e=>['',e,'#fa0'])])]}
+   if(tick>0&&!api.shown)record(r,sea,S);
    return}
   if(r.size)for(const q of[X,y,f])for(let i=0;i<3;i++)q[i]*=.86*sqrt(r.size/9);K.k.matrix.set(X[0],y[0],f[0],kp[0],X[1],y[1],f[1],kp[1],X[2],y[2],f[2],kp[2],0,0,0,1);K.k.matrixWorldNeedsUpdate=true;K.k.visible=true;
   // how the wing gives way: it breathes, its tips follow the steering line that pulls, and its back edge flutters and rises when there is little pull or a gust runs through
@@ -449,7 +451,7 @@ const own=v=>{if(hero)hero.visible=plank.visible=gear.visible=wing.visible=v};
   if(!spot||state!==2)return;dt=clamp(dt,0,.05);shown=true;
   // the wind at the lagoon. never quite still: there is always a breeze to ride on out there
   if((clock-=dt)<0){clock=.2;const w=ctx.m.sky.wind((me||spot).X,8,(me||spot).Z,wv),s=hypot(w.x,w.z)*(me&&api.lee?api.lee(me.X,me.Z):1),h=atan2(w.x,-w.z);wspd+=(clamp(s,me?.5:5.6,me?19:13)-wspd)*.2;if(s>.5){const d=atan2(sin(h-wdir),cos(h-wdir));wdir+=clamp(d*.08,-.01,.01)}}
-  tick=dt;for(const r of riders)step(r,dt);lines.n=0;riders.forEach(r=>draw(r,mesh[r.m]));const used=company(dt);drew=true;had=false;for(const r of riders)used.add(r.m);rest(used);
+  const old_=me&&hero&&api.shown;tick=dt;for(const r of riders)if(r!==me||!old_)step(r,dt);lines.n=0;riders.forEach(r=>r===me&&old_?play(dt):draw(r,mesh[r.m]));const used=company(dt);drew=true;had=false;for(const r of riders)used.add(r.m);rest(used);
   own(!!me);lines.uPx.value=2*Math.tan(ctx.cam.fov*PI/360)/ctx.U.uRes.value.y;if(hero)gear.dot=lines.uPx.value;lines.m.geometry.instanceCount=lines.n;lines.m.visible=lines.n>0;for(const a of[lines.A,lines.B]){a.clearUpdateRanges();a.addUpdateRange(0,max(4,lines.n*4));a.needsUpdate=true}
   const s=spray;s.uNow.value=ctx.time;s.m.position.set(0,0,0);if(s.dirty){s.A.needsUpdate=s.B.needsUpdate=true;s.dirty=false}s.m.visible=ctx.time<s.end;
   const b=beads;b.m.position.set(0,0,0);if(b.dirty){b.A.needsUpdate=b.B.needsUpdate=true;b.dirty=false}b.m.visible=ctx.time<b.end};
@@ -467,6 +469,23 @@ const own=v=>{if(hero)hero.visible=plank.visible=gear.visible=wing.visible=v};
  const pulled=dt=>{const r=towOn,s=r.ski,w=ctx.m.sky.wind(r.X,8,r.Z,wv);wdir=atan2(w.x,-w.z);wspd=hypot(w.x,w.z);if(dt)r.step(dt);const air=[w.x,w.z];jet.draw(s,dt,{air,who:tow.who,tow:true});lines.n=0;tow.draw(r,dt,{inside:api.inside,air});{const used=company(dt);used.add(0);rest(used)}
   // the foam line behind his board: thin and hard on its edge, wide and soft when flat
   if(dt&&ctx.m.sea?.height){trail??=createTrail(ctx);const v=hypot(r.vx,r.vz)||1;trail.update(dt,{X:r.X-r.vx/v*.7,Z:r.Z-r.vz/v*.7,on:r.mode==='ride'&&v>2.4,strong:clamp((v-2.4)/6),dig:clamp(abs(r.lean))},ctx.m.sea.height)}const L=lines;L.m.geometry.instanceCount=L.n;L.m.visible=L.n>0;for(const a of[L.A,L.B]){a.clearUpdateRanges();a.addUpdateRange(0,max(4,L.n*4));a.needsUpdate=true}upload()};
+ // ---------- the replay (replay.js): what is drawn of the player goes on a tape as numbers, and the same figure, kite and lines are put where they were
+ const parts=()=>parts.l??=[plank.mesh,wing.mesh,gear.parts.bar,gear.parts.middle,gear.parts.low,gear.parts.upper,...gear.parts.sides],LINES=104,UB=57*4,TAPE=UB+8*16+LINES*7;let tape=null;
+ const record=(r,sea,S)=>(tape??=api.tape=createTape(TAPE)).put(tick,(H,D,h,d)=>{H.set([0,o3.X,o3.Z,r.X,r.y,r.Z,sea,0,r.mode==='air'?1:0,S.limp,S.luff,S.twist],h);const u=mesh[ME].uB;for(let i=0;i<57;i++){const v=u[i];D[d+i*4]=v.x;D[d+i*4+1]=v.y;D[d+i*4+2]=v.z;D[d+i*4+3]=v.w}d+=UB;
+  for(const m of parts()){D.set(m.matrix.elements,d);d+=16}const g=gear.lines.geometry,n=min(LINES,g.instanceCount),A=g.attributes.iA.array,B=g.attributes.iB.array,C=g.attributes.iC.array;H[h+7]=n;for(let i=0;i<n;i++,d+=7){const j=i*3;for(let k=0;k<3;k++){D[d+k]=A[j+k];D[d+3+k]=B[j+k]}D[d+6]=Math.round(clamp(C[j])*255)*65536+Math.round(clamp(C[j+1])*255)*256+Math.round(clamp(C[j+2])*255)}});
+ const was={air:0,em:0};
+ const play=dt=>{const q=tape?.at(api.shown.t);if(!q)return;const{head:H,data:D,h,h2}=q,same=H[h+1]===H[h2+1]&&H[h+2]===H[h2+2],e=same?q.k:0,at=i=>H[h+i]+(H[h2+i]-H[h+i])*q.k,X=at(3),y=at(4),Z=at(5),sea=ctx.m.sea?.height?.(X,Z)||0,
+   dx=H[h+1]-o3.X,dz=H[h+2]-o3.Z,dy=(sea-at(6))*(1-sst(.4,3,y-at(6)));   // the waves have gone on since: near the water he is lifted to where it is now
+  const u=mesh[ME].uB;let a=q.d,b=q.d2;const f=i=>D[a+i]+(D[b+i]-D[a+i])*e;for(let i=0;i<57;i++)u[i].set(f(i*4),f(i*4+1),f(i*4+2),f(i*4+3));a+=UB;b+=UB;
+  const m=hero.mesh.matrix;m.makeTranslation(X-o3.X+(same?0:H[h+3]-X),y+dy,Z-o3.Z+(same?0:H[h+5]-Z));hero.mesh.matrixWorldNeedsUpdate=true;
+  for(const o of parts()){const E=o.matrix.elements;for(let i=0;i<16;i++)E[i]=f(i);E[12]+=dx;E[13]+=dy;E[14]+=dz;o.matrixWorldNeedsUpdate=true;a+=16;b+=16}
+  const g=gear.lines.geometry,n=H[h+7],k=n===H[h2+7]?e:0,G_=g.attributes;for(let i=0;i<n;i++,a+=7,b+=7){const j=i*3;for(let c=0;c<3;c++){const s=c===0?dx:c===1?dy:dz;G_.iA.array[j+c]=D[a+c]+(D[b+c]-D[a+c])*k+s;G_.iB.array[j+c]=D[a+3+c]+(D[b+3+c]-D[a+3+c])*k+s}const c=D[a+6];G_.iC.array[j]=Math.floor(c/65536)/255;G_.iC.array[j+1]=Math.floor(c/256)%256/255;G_.iC.array[j+2]=c%256/255}
+  g.instanceCount=n;for(const t of[G_.iA,G_.iB,G_.iC]){t.clearUpdateRanges();t.addUpdateRange(0,n*3);t.needsUpdate=true}
+  const vx=(H[h2+3]-H[h+3])*RATE,vz=(H[h2+5]-H[h+5])*RATE,v=hypot(vx,vz),w=dirOf(wdir),air=H[h+8];wing.cloth(at(9),at(10),at(11),ctx.time);wing.ground=ctx.m.sea?.height?.(X+w[0]*8,Z+w[2]*8)||0;plank.ground=sea;hero.look({ground:sea,inside:false,wind:[w[0]*wspd-vx,0,w[2]*wspd-vz],time:ctx.time});const K=mesh[ME];K.m.visible=K.k.visible=false;
+  // the water he throws up, at the edge, when he leaves it and when he comes down
+  if(air!==was.air&&api.shown.t>api.shown.start+.1)burst([X,0,Z],air?16:34,air?.7:1.1,[vx,0,vz]);was.air=air;
+  if(!air&&v>2.6){was.em=min(4,was.em+dt*(16+v*5.5));while(was.em>1){was.em--;const s=rnd()*.8-.15;drop([X-vx/v*s*.6-w[0]*.16,.03+y*.5,Z-vz/v*s*.6-w[2]*.16],[vx*(.3+rnd()*.25)-w[0]*(.5+rnd()*1.7),.7+rnd()*1.5,vz*(.3+rnd()*.25)-w[2]*(.5+rnd()*1.7)],.10+rnd()*.22)}}
+  api.seen={X,y:y+dy,Z,air:!!air,kite:[parts()[1].matrix.elements[12]+o3.X,parts()[1].matrix.elements[13],parts()[1].matrix.elements[14]+o3.Z]}};
  const api=dt=>{ctx.follow?.();drew=false;if(!towOn)crowd(dt);if(towOn)return pulled(clamp(dt,0,.05));if(!drew)alone(clamp(dt,0,.05));if(!jetOn)return;dt=clamp(dt,0,.05);if(!spot){const w=ctx.m.sky.wind(jetOn.X,8,jetOn.Z,wv);wdir=atan2(w.x,-w.z);wspd=hypot(w.x,w.z)}if(dt)jetOn.step(dt);jet.draw(jetOn,dt,{inside:api.inside,air:[sin(wdir)*wspd,-cos(wdir)*wspd]});upload()};
  ctx.on('org',()=>{if(!spray)return;const dx=o3.X-spray.base.X,dz=o3.Z-spray.base.Z,a=spray.A.array;for(let i=0;i<SPRAY;i++){a[i*4]-=dx;a[i*4+2]-=dz}for(let i=0,b=beads.A.array;i<BEADS;i++){b[i*4]-=dx;b[i*4+2]-=dz}beads.dirty=true;spray.base.X=o3.X;spray.base.Z=o3.Z;spray.dirty=true});
  Object.defineProperties(api,{meshes:{get:()=>mesh},riders:{get:()=>riders},spot:{get:()=>spot},wind:{get:()=>[wdir,wspd]},fit:{get:()=>fit},state:{get:()=>state}});api.burst=burst;Object.defineProperty(api,'together',{get:()=>together,set(v){if(v===together)return;together=v;if(!me){spot=null;riders=[];wait=0}}});api.guest=guest;api.guests=guests;api.heading=()=>me?axis(me):0;api.paint=look=>{print=look;plank?.paint(look)};api.reset=()=>{leave();spot=null;riders=[];wait=0};api.ride=ride;api.drive=drive;api.pull=pull;api.splash=(r,v)=>tow?.splash(r,v);api.park=park;api.leave=leave;api.trick=trick;api.tools={wind:()=>[wdir,wspd],axis,wet:(X,Z)=>{ctx.chart.at(X,Z,ch);return ch.sd<-1&&ch.depth>.16},pfit,at:(X,Z)=>{ctx.chart.at(X,Z,ch);ch.y??=ch.depth?-ch.depth:.5;return ch},burst,hit:(X,Y,Z)=>ctx.m.isles?.hit?.(X,Y,Z),riders:()=>riders};Object.defineProperties(api,{me:{get:()=>me}});return api}

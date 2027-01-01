@@ -1,0 +1,16 @@
+// The replay: the tape does not grow, finds the right moment, and a jump is played whole. node --test tests/replay.test.mjs
+import test from 'node:test';import assert from 'node:assert/strict';import {createTape,createReplay,worth,shot,SECS,HEAD} from '../replay.js';
+const fill=(t,secs,f=7)=>{for(let i=0;i<secs*60;i++)t.put(1/60,(H,D,h,d)=>{H[h+3]=t.now*10;for(let k=0;k<f;k++)D[d+k]=t.now+k})};
+test('the tape takes one block of memory and never more, under 2 MB',()=>{const t=createTape(1092);assert.equal(t.bytes,0,'nothing before the first ride');fill(t,1);const b=t.bytes;fill(t,60);assert.equal(t.bytes,b);assert.ok(b<2e6,`${b}`);assert.ok(Math.abs(t.to-t.from-SECS)<.1)});
+test('any moment of the last seconds is found, also between two pictures',()=>{const t=createTape(7);fill(t,31);for(let s=t.from;s<t.to;s+=.137){const q=t.at(s),v=q.data[q.d]+(q.data[q.d2]-q.data[q.d])*q.k;assert.ok(Math.abs(v-s)<1e-3,`${s} ${v}`);assert.ok(q.h%HEAD===0)}assert.ok(t.at(-5).k===0)});
+test('a cleared tape holds nothing',()=>{const t=createTape(7);fill(t,3);t.clear();assert.equal(t.at(1),null)});
+test('a jump is played from the run-up to the landing, the air slowly, and it ends',()=>{for(const air of[1.2,3,6,9]){const r=createReplay({off:20,land:20+air,from:10,to:20+air+2});assert.ok(r.start<20&&r.end>20+air);let s=0;while(!r.done&&s<60){r.step(1/60);s+=1/60}assert.ok(r.done&&s<13,`${air}: ${s}`);if(air<4)assert.ok(s>air*1.5)}});
+test('tapped at once, when little after the landing is on the tape, it still plays',()=>{const r=createReplay({off:20,land:23,from:10,to:23.02});let n=0;while(!r.done&&n++<5000)r.step(1/60);assert.ok(r.done)});
+test('only a trick or a real jump is offered',()=>{assert.ok(worth({tricks:['Back roll'],height:1}));assert.ok(worth({tricks:[],height:2}));assert.ok(!worth({tricks:[],height:.6}));assert.ok(!worth(null))});
+test('the camera goes round him smoothly and stays near',()=>{let was=null;for(let p=0;p<=1;p+=.01){const s=shot(1,1,p);if(was)assert.ok(Math.abs(s.heading-was.heading)<.05&&Math.abs(s.far-was.far)<.1);was=s;assert.ok(s.far>4&&s.far<8)}});
+// a limb that jumps within one step of the ride is rounded off, so a few moments may differ
+test('what is played back is what was ridden: the figure, the board, the kite and every line',async()=>{const {rollLagoon}=await import('./rollrig.mjs'),seen=[];
+  const all=({k,board,lines})=>[...k.meshes[3].uB.flatMap(v=>[v.x,v.y,v.z,v.w]),...board.matrix.elements,...k.rig.mesh.matrix.elements,...lines.geometry.attributes.iA.array.slice(0,lines.geometry.instanceCount*3)];
+  const q=await rollLagoon(1,'back',null,o=>seen.push([o.k.tape.now,all(o)])),x=q.r.X,t=q.r.t;const off=[];let same=0;
+  for(const[at,was]of seen.filter((_,i)=>i%9===4)){q.k.shown={t:at,start:0};q.ctx.time+=1/60;q.k(1/60);const now=all(q);if(now.length!==was.length)continue;same++;off.push(Math.max(...was.map((v,i)=>Math.abs(now[i]-v))))}off.sort((a,b)=>a-b);
+  assert.ok(same>8,`${same} moments compared`);assert.ok(off[off.length>>1]<.01&&off[Math.floor(off.length*.85)]<.06,`off by ${off.slice(-4)}`);assert.equal(q.r.X,x,'he himself waits');assert.equal(q.r.t,t);q.k.shown=null;q.k(1/60);assert.notEqual(q.r.X,x,'and then rides on')});
