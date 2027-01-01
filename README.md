@@ -123,7 +123,7 @@ The jet ski has a driver and pulls you on a 15 m rope, short because its wake is
 | Great crested tern (Bodu gaadhooni) | Lagoon and reef | 1 to 3 |
 | Noddy (Maaranga, Kurangi) | Low over deep water | 3 to 6, December to March 11 to 16 |
 
-Ghost crabs (`crabs.js`) live in holes on some of Farukolhu's beaches: they run sideways, and are down the hole as soon as somebody comes near. More of them are out at night.
+Ghost crabs (`crabs.js`) live in holes on the beaches of every island, very small and not often met: they run sideways, and are down the hole as soon as somebody comes near. More of them are out at night.
 
 At night only the heron, the sandpiper and the terns of the sandbank are there. `world/data/birds.bin` is made by `tools/blender/build_birds.py`, `crab.bin` by `build_crab.py`, `fish.glb` by `build_fish.py`.
 
