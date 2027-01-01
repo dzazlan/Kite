@@ -44,6 +44,27 @@ def foam(secs,lo=120,hi=None,ch=2,lumps=0,grain=.9,thick=18):
 def slap(secs):
     """the flat board on a small wave: a short burst of the same foam, dull and hard at first, then a light shower"""
     n=int(secs*R);t=np.arange(n)/R;a,b=rnd.uniform(.035,.06),secs*rnd.uniform(.2,.3);return(2.2*foam(secs,80,rnd.uniform(500,850),1)[:,0]*np.exp(-t/a)+.12*foam(secs,500,2600,1)[:,0]*np.exp(-t/b)*(1-np.exp(-t/.05)))*(1-np.exp(-t/.012))
+def crashes(n,secs):
+    """the moments in five minutes of Pacific surf at which a heavy wave comes down: the steepest rises from quiet to loud, each from just before it lands"""
+    x=band(read('o_waves.ogg'),45)[:,0];e=10*np.log10(N.uniform_filter1d(x**2,int(.03*R))[::R//100]+1e-9);up=N.maximum_filter1d(e,12)-N.uniform_filter1d(e,60);up+=.5*(e-np.median(e));l=[]
+    for i in np.argsort(-up):
+        if 80<i<len(e)-secs*100-20 and all(abs(i-j)>250 for j in l):l.append(i)
+        if len(l)==n:break
+    return[x[int((i/100-.06)*R):int((i/100-.06+secs)*R)] for i in l]
+def slower(x,q):return np.interp(np.arange(0,len(x)-1,q),np.arange(len(x)),x)   # as something 1/q times as large would sound
+HEAVY=None
+def splash(secs,size,k):
+    """A board or a body comes down on the water. size 0 (the board alone, flat) to 1 (the whole rider). First the hard slap, under it the thump of the water that is pushed aside,
+    then the sheet of spray that flies up, and last all that falls back. Made of heavy surf and white water; the small splashes one finds as recordings are stones and hands, and sound so"""
+    global HEAVY
+    if HEAVY is None:HEAVY=crashes(8,3.2)
+    n=int(secs*R);t=np.arange(n)/R;u=lambda x:x/np.sqrt((x**2).mean());F=lambda lo,hi:u(foam(secs,lo,hi,1)[:,0])
+    hit=F(130,2600-900*size)*np.exp(-t/(.040+.035*size))*(1-np.exp(-t/.0025))*(7.5-1.5*size)
+    push=F(45,330)*np.exp(-t/(.13+.14*size))*(1-np.exp(-t/.012))*(2.4+3.0*size)
+    w=slower(HEAVY[k%len(HEAVY)],.72-.12*size);w=np.pad(w,(0,max(0,n-len(w))))[:n];mass=u(band(w[:,None],70,5200)[:,0])*np.exp(-t/(.36+.55*size))*(1-np.exp(-t/.02))*(1.4+1.0*size)
+    up=.05+.05*size;sheet=F(420,4600)*(1-np.exp(-t/up))*np.exp(-t/(.28+.40*size))*(1.0+.7*size)
+    at=.42+.48*size;wide=.20+.26*size;back=F(260,3600)*np.exp(-((t-at)/wide)**2)*(.45+.75*size)
+    return hit+push+mass+sheet+back
 def loop(x,at,secs,fade=1.0):
     a,n,f=int(at*R),int(secs*R),int(fade*R);o=x[a:a+n].copy();t=np.linspace(0,1,f)[:,None]
     # the piece just before the start fades in under the end, so that the end runs into the start
@@ -68,13 +89,14 @@ if __name__=='__main__':
     q=band(w,900);a=liveliest(q,15);save('palms',soft(even(loop(q,a,15,1.5),3,.25)),'64k')                                   # its leaves alone
     b=band(read('o_waves.ogg'),35);a=liveliest(b,31);print('reef from',a);save('reef',soft(loop(b,a,31,2.5),top=.95),'64k')
     b=band(read('m_fiji_beach.ogg'),90);save('shore',soft(loop(b,3,24,2)),'56k')
-    b=np.concatenate([calm(band(read(f'm_lake_waves_2_{k}.ogg'),220),7) for k in('calm',)]);save('lap',soft(loop(b,1,8,.8),.10),'56k')
+    save('lap',soft(loop(foam(12.5,110,1500,ch=1,lumps=5.5,grain=.7),1,10.5,1),.10),'56k')   # water that sloshes about a board that lies still. A lake's ripples drip, and a drip is a small thing
     b=band(read('r_1.wav'),70);hi=band(b,1400);lo=band(b,90,900);save('under',soft(loop(np.tanh(hi/np.percentile(abs(hi),99.93))*.5+.35*even(lo,1,.8)/np.sqrt((lo**2).mean())*np.sqrt((hi**2).mean())/np.percentile(abs(hi),99.93),4,20,1.5),.07,.95),'64k')   # a coral reef through a hydrophone: shrimps that snap, and the sea far off
     save('night',soft(loop(even(band(read('o_crickets.ogg'),1500,6500),1,.5)[int(40*R):int(60*R)],2,11,1),.09),'56k')
     # ---- the short ones, one after the other in one file, with silence between
     craw=sorted(calls(calm(band(read('m_craw.ogg'),650,7000),60)[:,0]),key=len)[-4:];print('calls',[round(len(c)/R,2) for c in craw])
-    hits=[('fall1','s_04.ogg',1.0),('fall2','w_water_in.ogg',1.1),('fall3','s_07.ogg',1.3),('land1','s_01.ogg',1.2),('land2','s_05.ogg',1.1),('land3','s_08.ogg',.7),('land4','s_11.ogg',1.1),
-          ('slap1',slap,.55),('slap2',slap,.7),('slap3',slap,.6),('slap4',slap,.5),('slap5',slap,.65),('out1','w_water_out.ogg',.7),('out2','s_12.ogg',.8),('swish1','sw_1.wav',.4),('swish2','sw_3.wav',.55),('swish3','sw_6.wav',.6)]
+    hits=[(f'fall{i+1}',lambda secs,i=i:splash(secs,(1,.85,.95,.75)[i],i),(2.5,2.3,2.4,2.1)[i]) for i in range(4)]+[(f'land{i+1}',lambda secs,i=i:splash(secs,(.25,.1,.4,.15,.3)[i],i+3),(1.5,1.3,1.6,1.35,1.5)[i]) for i in range(5)]+[(f'slap{i+1}',slap,l) for i,l in enumerate((.55,.7,.6,.5,.65))]
+    # the board leaves the water: a sheet of spray that is torn off, no plop
+    hits+=[(f'out{i+1}',lambda secs,i=i:(lambda t:foam(secs,300,3800,1)[:,0]*(1-np.exp(-t/.035))*np.exp(-t/(.17+.05*i)))(np.arange(int(secs*R))/R),.9) for i in range(3)]+[('swish1','sw_1.wav',.4),('swish2','sw_3.wav',.55),('swish3','sw_6.wav',.6)]
     hits+=[(f'step{i+1}',f'fs_{i}.ogg',.35) for i in range(5)]+[(f'wade{i}',f'fw_0{i}.ogg',.4) for i in(1,2,3)]+[(f'flap{i+1}',f,.45) for i,f in enumerate(('c_m01.wav','c_m02.wav','c_m03.wav','c_m04.wav','c_k2.ogg'))]+[(f'craw{i+1}',c,1) for i,c in enumerate(craw)]+[('bubble1','m_scuba1interestingbubbles.ogg',2.2),('bubble2','m_scuba1tubulentbubbles.ogg',2.2)]
     gap=np.zeros(int(.2*R));l=[gap];at=.2;print('HITS={',end='')
     for k,f,secs in hits:
@@ -87,4 +109,4 @@ if __name__=='__main__':
         w=np.where(abs(x)>.02*abs(x).max())[0];x=x[max(0,w[0]-200):][:int(secs*R)].copy();m=min(len(x)//3,int(.12*R));x[-m:]*=np.linspace(1,0,m)**2;x[:150]*=np.linspace(0,1,150)
         x*=.14/np.sqrt((x[:int(.35*R)]**2).mean());x=np.tanh(x/.8)*.8
         print(f"{k}:[{at:.3f},{len(x)/R:.3f}],",end='');l+=[x,gap];at+=(len(x)+len(gap))/R
-    print('}');write('hits.mp3',np.concatenate(l)[:,None],'80k')
+    print('}');write('hits.mp3',np.concatenate(l)[:,None],'64k')

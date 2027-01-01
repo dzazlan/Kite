@@ -2,9 +2,9 @@
 // over from the made noise, softly. Without a connection, or where one cannot be read, the made noise simply goes on. Who recorded them: AUDIO_CREDITS.md. Cut by tools/sound/build.py.
 
 /** each loop: how long one round is (s). In the file it begins PAD seconds in and has some more behind it, so that it runs round without a gap even where a browser starts an mp3 a little late */
-export const PAD=.25,LOOPS={water:18,wind:41,spray:7,chop:9.5,lap:8,reef:31,shore:24,palms:15,night:11,under:20};
+export const PAD=.25,LOOPS={water:18,wind:41,spray:7,chop:9.5,lap:10.5,reef:31,shore:24,palms:15,night:11,under:20};
 /** hits.mp3: where each short sound begins and how long it is (s) */
-export const HITS={fall1:[0.200,1.000],fall2:[1.400,1.069],fall3:[2.669,1.243],land1:[4.112,1.200],land2:[5.512,1.100],land3:[6.812,0.665],land4:[7.677,1.100],slap1:[8.977,0.550],slap2:[9.727,0.700],slap3:[10.627,0.600],slap4:[11.427,0.500],slap5:[12.127,0.650],out1:[12.977,0.675],out2:[13.852,0.747],swish1:[14.799,0.356],swish2:[15.355,0.550],swish3:[16.105,0.556],step1:[16.861,0.350],step2:[17.411,0.350],step3:[17.961,0.350],step4:[18.511,0.350],step5:[19.061,0.350],wade1:[19.611,0.280],wade2:[20.091,0.391],wade3:[20.682,0.378],flap1:[21.260,0.450],flap2:[21.910,0.450],flap3:[22.560,0.450],flap4:[23.210,0.450],flap5:[23.860,0.359],craw1:[24.419,0.399],craw2:[25.018,0.440],craw3:[25.658,0.468],craw4:[26.325,0.483],bubble1:[27.008,2.200],bubble2:[29.408,2.200]};
+export const HITS={fall1:[0.200,2.500],fall2:[2.900,2.300],fall3:[5.400,2.400],fall4:[8.000,2.100],land1:[10.300,1.500],land2:[12.000,1.300],land3:[13.500,1.600],land4:[15.300,1.350],land5:[16.850,1.500],slap1:[18.550,0.550],slap2:[19.300,0.700],slap3:[20.200,0.600],slap4:[21.000,0.500],slap5:[21.700,0.650],out1:[22.550,0.900],out2:[23.650,0.900],out3:[24.750,0.900],swish1:[25.850,0.356],swish2:[26.406,0.550],swish3:[27.156,0.556],step1:[27.912,0.350],step2:[28.462,0.350],step3:[29.012,0.350],step4:[29.562,0.350],step5:[30.112,0.350],wade1:[30.662,0.280],wade2:[31.142,0.391],wade3:[31.733,0.378],flap1:[32.311,0.450],flap2:[32.961,0.450],flap3:[33.611,0.450],flap4:[34.261,0.450],flap5:[34.911,0.359],craw1:[35.470,0.399],craw2:[36.069,0.440],craw3:[36.709,0.468],craw4:[37.376,0.483],bubble1:[38.059,2.200],bubble2:[40.459,2.200]};
 /**
  * What of LAYERS (sound.js) is different when a recording plays: volume, low, high and breath as there, and
  *   loop   which recording
@@ -17,7 +17,7 @@ export const REAL={
   water_run:  {loop:'water', volume:.66,low:[150,260], high:[1500,6200],breath:.05,rate:[.84,1.16]},
   spray:      {loop:'spray', volume:.58,low:[600,850],high:[3200,7200],breath:.08,rate:[.95,1.25]},
   water_chop: {loop:'chop',  volume:.46,low:[80,110],  high:[700,2400], breath:.35,rate:[.75,1.10]},
-  slosh:      {loop:'lap',   volume:.78,low:[180,230], high:[2400,5200],breath:.30,rate:[.74,.98]},
+  slosh:      {loop:'lap',   volume:.54,low:[180,230], high:[2400,5200],breath:.30,rate:[.74,.98]},
 };
 /** what is read at the start, in this order; the others when they are first needed: palms near trees, night after dark, under when his head goes under */
 export const FIRST=['water','hits','wind','spray','chop','lap','reef','shore'];
