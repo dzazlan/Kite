@@ -374,7 +374,15 @@ void main(){
   float alpha=max(smoothstep(.0,.13,lvl-S.x),fa);
   if(shF.x>.002){float inc_=sat(.75*dot(N,uSun)+.55*shF.y);vec3 w_=whiteWater(uAmb*.70*clamp(1.+.9*shF.y,.45,1.1)+sunC*(.08+.42*inc_),-V.xz);col=mix(col,mix(col*.5+w_*.5,w_,.35+.65*shF.z),shF.x*.95);}
   if(shW>0.)alpha=mix(alpha,max(smoothstep(.002,.05,h0.w),shF.x),shW);
-  gl_FragColor=vec4(finishSea(haze(col,P)),alpha);}`};
+  gl_FragColor=vec4(finishSea(haze(col,P)),alpha);
+#ifdef APART
+  gl_FragColor.rgb*=gl_FragColor.a;
+#endif
+}`};
+// The sea is by far the most work in the picture. On a phone it is worked out with fewer dots, in a picture of its own (APART), and laid here into the big one, a little sharpened: whoever stands before it, and every edge, stays as sharp as the screen
+export const SEA_LAID={vert:SEA.vert,frag:/*glsl*/`uniform sampler2D tSea;uniform vec4 uSeaPix;void main(){vec2 q=gl_FragCoord.xy*uSeaPix.xy,d=uSeaPix.zw;vec4 c=texture(tSea,q);if(c.a<.004)discard;
+  vec4 a=texture(tSea,q+vec2(d.x,0.)),b=texture(tSea,q-vec2(d.x,0.)),e=texture(tSea,q+vec2(0.,d.y)),f=texture(tSea,q-vec2(0.,d.y)),lo=min(c,min(min(a,b),min(e,f))),hi=max(c,max(max(a,b),max(e,f)));
+  vec4 s=clamp(c+(c-(a+b+e+f)*.25)*.9,lo,hi);gl_FragColor=vec4(s.rgb,c.a);}`};
 
 // what is thrown up where a wave breaks: soft drops that rise with the crest, hang and drift down the wind
 export const SPRAY={vert:COMMON+SWELL+/*glsl*/`attribute vec4 iP;varying vec2 vU;varying float vA;varying vec3 P;

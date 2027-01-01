@@ -4,7 +4,7 @@ import {SITE,PROFILES,onSite,sample,onFlat,arriving} from './reef.js';
 // Shaviyani Atoll as a 3D world of our own, with Funadhoo and Farukolhu drawn in full. Places are the game's own metres (X east, Z south).
 // It knows nothing of kites: ../world.js puts the riders into it.
 import * as THREE from './lib/three.module.min.js';
-import {SKY,SEA,LIP,LAND,SPRAY,GLARE} from './shaders.js';
+import {SKY,SEA,SEA_LAID,LIP,LAND,SPRAY,GLARE} from './shaders.js';
 import {createMirror} from './sky.js';
 import {createTrees} from './trees.js';
 import {createRocks} from './rocks.js';
@@ -47,6 +47,12 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
     return[1,.5].map(part=>{const A=(lite?200:300)*part,P=new Float32Array(rad.length*(A+1)*3),I=[];rad.forEach((r,j)=>{for(let i=0;i<=A;i++){const k=(j*(A+1)+i)*3;P[k]=r;P[k+1]=i/A*2-1;if(j&&i<A){const o=(j-1)*(A+1)+i,q=j*(A+1)+i;I.push(o,o+1,q,o+1,q+1,q)}}});
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setIndex(I);return g})})();
   const water=new THREE.Mesh(fans[0],mat(SEA,{transparent:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));water.frustumCulled=false;water.renderOrder=2;water.name='sea';scene.add(water);
+  // the sea apart, with fewer dots, see SEA_LAID. part: how many of the dots to each side; 1: as ever, straight into the picture
+  const apart=(()=>{const own=water.material,here=new THREE.Scene(),twin=new THREE.Mesh(fans[0],mat(SEA,{side:THREE.DoubleSide,blending:THREE.NoBlending}));twin.material.defines.APART=1;twin.frustumCulled=false;here.add(twin);U.tSea=U.tSea||{value:null};U.uSeaPix=U.uSeaPix||{value:new THREE.Vector4()};
+    const laid=mat(SEA_LAID,{transparent:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}),size=new THREE.Vector2(),was=new THREE.Color();let rt=null;
+    return{part:1,draw(cam){const k=this.part;R.getDrawingBufferSize(size);if(!water.visible||!(k<.97)||size.x*size.y<4e5){water.material=own;return}
+      const w=Math.ceil(size.x*k),h=Math.ceil(size.y*k);if(!rt)rt=new THREE.WebGLRenderTarget(w,h,{depthBuffer:true,generateMipmaps:false});else if(rt.width!==w||rt.height!==h)rt.setSize(w,h);water.material=laid;twin.geometry=water.geometry;U.tSea.value=rt.texture;U.uSeaPix.value.set(1/size.x,1/size.y,1/w,1/h);
+      const u=U.uUnder.value,x=u.x,y=u.y,a=R.getClearAlpha();R.getClearColor(was);u.x=1/w;u.y=1/h;R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(here,cam);R.setRenderTarget(null);R.setClearColor(was,a);u.x=x;u.y=y}}})();
   // ---------- what stands on the map, square by square
   on('plants',0);const land=mat(LAND),spray=mat(SPRAY,{transparent:true,depthWrite:false}),drop=new THREE.PlaneGeometry(2,2),trees=await createTrees({lite,R,U,scene,tex:await tex(leavesB,{srgb:true})}),rocks=createRocks({lite,U,scene}),wake=createWake({R,U}),movers=new Set();
   const G=R.getContext(),mod=(a,b)=>((a%b)+b)%b,cells=LEVELS.map(()=>new Map()),key=(i,j)=>i+'_'+j,PART=[CELL,32,32];let dirty=0,tris=0;
@@ -151,7 +157,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
     U.uCam.value.copy(cam.position);inv.copy(cam.projectionMatrixInverse);rot.makeRotationFromEuler(cam.rotation);U.uInv.value.multiplyMatrices(rot,inv);
     // how wide the sea has to open: all round when one looks down
     const half=view.fov/114.6,wide=Math.atan(Math.tan(half)*cam.aspect),low=-view.pitch+half;U.uYaw.value=view.yaw;U.uFan.value.x=low>1.30||view.pitch>1?Math.PI:Math.min(Math.PI,wide/Math.max(.25,Math.cos(Math.min(1.35,Math.max(0,low))))+.14);water.geometry=fans[+(U.uFan.value.x<.70)];
-    {const low=view.Y<700;for(const c of cells[0].values())if(c.spray)c.spray.visible=low}trees.update(cam.position);rocks.update(cam.position);town?.update(cam.position);if(dt>0)advance(dt);{const o=U.uCloud.value,a=U.uWdir.value,q=U.uWind.value*1.25*dt;o.x=(o.x+a.x*q)%16000;o.y=(o.y+a.y*q)%16000}cam.updateMatrixWorld();sky.render();if(fresh){fresh=false;mirror.all(heaven,cam.position)}else mirror.step(heaven,cam.position);shore?.frame(dt,cam);for(const f of first)f(R,cam);R.clear();R.render(scene,cam)};
+    {const low=view.Y<700;for(const c of cells[0].values())if(c.spray)c.spray.visible=low}trees.update(cam.position);rocks.update(cam.position);town?.update(cam.position);if(dt>0)advance(dt);{const o=U.uCloud.value,a=U.uWdir.value,q=U.uWind.value*1.25*dt;o.x=(o.x+a.x*q)%16000;o.y=(o.y+a.y*q)%16000}cam.updateMatrixWorld();sky.render();if(fresh){fresh=false;mirror.all(heaven,cam.position)}else mirror.step(heaven,cam.position);shore?.frame(dt,cam);for(const f of first)f(R,cam);apart.part=globalThis.PART??(lite?.7:1);apart.draw(cam);R.clear();R.render(scene,cam)};
   const shore=waves?createShore({R,U,at,C:{X:CX,Z:CZ},lite,scene,cover:woods}):null;   // the waves in lagoon and on the beach; null for the classic water
   const first=[];   // what has to be painted before the picture itself: (renderer, camera)
   const setGust=q=>U.uGust.value.fromArray(q);   // for the dark patches: stage.js, gusts
