@@ -47,6 +47,7 @@ export const HEAVE={
   hit:.55,hard:2.4,        // a wave that lifts him, or water he drops on, faster than this (m/s) is felt in the knees and throws spray; this much more is a hard one
   pause:.28,               // and not again for so long (s)
   leap:.40,                // further out of the water than this behind a wave he is really in the air, and the rules of a jump take over (m)
+  settle:.8,               // but not so soon after a landing: first he rides again (s)
   top:.20};                // over a swell that lifted him faster than this (m/s) a little spray comes off the board
 /** His height over the swell. The water pushes him up as hard as it must, but down he only falls: over a crest he gets light, behind a steep front he drops.
  *  step(dt, want): want is how high he would lie on the water just now. y: how high he is, v: how fast he rises (m/s), up: how far he is out of the water, hit: 0 to 1, how hard he has just met it; top: 0 to 1, he is just over a swell, and how quickly it lifted him; a: what his knees feel (m/s²) */

@@ -49,14 +49,14 @@ export const LAYERS={
  * HOW IT ANSWERS to what he does. These are the values to turn first.
  *   SPEED.from, .full   m/s: below the first there is no riding sound, at the second it is full (13.3 is 48 km/h). bend: above 1 the slow end is quieter and the difference larger
  *   JUMP.from           metres above the water from which he counts as in the air. Smaller: every hop is heard. out, back: how fast the water goes and comes back (s)
- *   LAND.volume         the splash of a landing. small, high: how much of it a soft and a hard landing get
+ *   LAND.volume         the splash of a landing. small, high: how much of it a soft and a hard landing get. ease: how long it takes to rise (s); under .02 it knocks
  *   BOARD.effect        how much the board's angle changes the spray: 0 not at all, 1 as set, 2 twice
  *   BOARD.rest          the edge while he simply rides along; only what goes beyond it, or below it to a flat board, changes the spray
  *   BOARD.whoosh        the short whoosh when the angle changes: from (how large a change, 0 to 1), volume, up, down and the pause before the next (s)
  */
 export const SPEED={from:.6,full:13.3,bend:1.25};
 export const JUMP={from:.10,out:.05,back:.13,volume:.8};
-export const LAND={volume:1.0,small:.45,high:1};
+export const LAND={volume:1.0,small:.45,high:1,ease:.03};
 export const BOARD={effect:1,rest:.55,whoosh:{from:.20,volume:.75,up:.11,down:.45,pause:.8}};
 /** what counts as 1 for the rest: wind in m/s (24 kn), the kite's way across the wind in radians a second, its pull, and how fast the board turns (radians a second) */
 /** blow: how strong the wind is that he feels at full ride, his own speed in it (m/s) */
@@ -125,8 +125,8 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
   const thud=(f0,f1,v,secs,{at=0,side=0}={})=>{const t=A.currentTime+at,o=A.createOscillator(),g=A.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+secs*.7);swell(g.gain,t,v,.03,secs);o.connect(g);place(g,side);o.start(t);o.stop(t+secs*2.2)};
 
   /** one of the recorded splashes whose name begins so, never the same twice running. false while there are none: then the made one is played */
-  const hit=(kind,v,{at=0,side=0,rate=1,low=0,bus:b_='water',many=.16,from:list=HITS,file=hits}={})=>{if(!file)return false;const all=Object.keys(list).filter(k=>k.replace(/\d+$/,'')===kind&&k!==before[kind]),k=before[kind]=all[Math.floor(Math.random()*all.length)],[from,secs]=list[k],t=A.currentTime+at,s=A.createBufferSource(),g=A.createGain(),q=rate*(1-many/2+many*Math.random());
-    s.buffer=file;s.playbackRate.value=q;g.gain.value=v*HIT.volume;if(low){const e=A.createBiquadFilter();e.type='lowpass';e.frequency.value=low;e.Q.value=.4;s.connect(e).connect(g)}else s.connect(g);place(g,side,b_);s.start(t,from-.02,secs+.06);return true};
+  const hit=(kind,v,{at=0,side=0,rate=1,low=0,bus:b_='water',many=.16,ease=0,from:list=HITS,file=hits}={})=>{if(!file)return false;const all=Object.keys(list).filter(k=>k.replace(/\d+$/,'')===kind&&k!==before[kind]),k=before[kind]=all[Math.floor(Math.random()*all.length)],[from,secs]=list[k],t=A.currentTime+at,s=A.createBufferSource(),g=A.createGain(),q=rate*(1-many/2+many*Math.random());
+    s.buffer=file;s.playbackRate.value=q;if(ease){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*HIT.volume,t+ease)}else g.gain.value=v*HIT.volume;if(low){const e=A.createBiquadFilter();e.type='lowpass';e.frequency.value=low;e.Q.value=.4;s.connect(e).connect(g)}else s.connect(g);place(g,side,b_);s.start(t,from-.02,secs+.06);return true};
 
   const x_=b=>pow(clamp(b/SCALE.blow,0,1.2),1.5);
 
@@ -163,7 +163,10 @@ export function createKiteAudio(open=()=>{const C=globalThis.AudioContext||globa
     /** the board leaves the water: a rush that opens upwards, and drops that fall behind */
     lift(speed=6){if(!A)return;const k=JUMP.volume*clamp(speed/10,.35,1);if(hit('out',.75*k)){hit('slap',.22*k,{at:.02,low:2600});return}wash('rush',420,1900,.50*k,.14,.50);wash('stream',2500,1300,.38*k,.12,1.0,{at:.12,rate:1.1})},
     /** back on the water. sink: how hard, m/s; height of the jump in metres */
-    land(sink=2,height=1){if(!A)return;const k=mix(LAND.small,LAND.high,clamp((sink-1)*.1+height*.05)),v=LAND.volume*k;stir=max(stir,.5+.5*k);if(hit('land',(.75+.35*k)*v,{rate:1.08-.22*k})){if(k>.72)hit('fall',.40*v,{at:.02,rate:.9});thud(90,44,.42*v,.28);return}thud(105,46,.50*v,.32);wash('rush',1600,340,.62*v,.035,.60+.3*k);wash('gurgle',1300,480,.50*v,.06,.9,{at:.05});wash('stream',2800,1200,.34*v,.08,1.2,{at:.08})},
+    land(sink=2,height=1){if(!A)return;const k=mix(LAND.small,LAND.high,clamp((sink-1)*.1+height*.05)),v=LAND.volume*k;stir=max(stir,.5+.5*k);
+      // a board that meets the water at speed: water pressed aside under it, then a fan of spray that hisses off behind him. No knock and no boom: those are of things that are dropped. Only a hard landing has some weight under it
+      if(hit('land',(.50+.40*k)*v,{rate:1.02-.16*k,low:2200+3600*k,ease:LAND.ease})){hit('out',.42*v,{at:.05,rate:.86,ease:.06});wash('rush',900,3000,.20*v,.07,.55+.5*k,{at:.02,type:'bandpass',q:.4});if(k>.72){hit('fall',.34*v,{at:.03,rate:.9,ease:.05});thud(120,62,.13*v,.22,{at:.01})}return}
+      wash('rush',1600,340,.62*v,.05,.60+.3*k);wash('gurgle',1300,480,.50*v,.06,.9,{at:.05});wash('stream',2800,1200,.34*v,.08,1.2,{at:.08})},
     /** he, or something, falls into the water. k about 0.5 to 8 */
     splash(k=1){if(!A)return;const q=clamp(.25+k*.10,.3,1.1)*CRASH;stir=max(stir,.7);
       // a light one is the board or a leg, a heavy one the whole rider: the board slaps first, then he goes in

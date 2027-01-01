@@ -16,20 +16,22 @@ export function reefOf({swell,T=12,tide=0,meet=1,open=1,wind=7,on=1}){
   const H=max(.05,swell)*mix(.25,1,open),s=slant(meet),t=T/12,h=(H/1.5);
   const sea=min(1.6,.0125*wind*wind)*mix(.45,1,open)*sst(-.35,.8,on),coral=135*h**.17*t**-.19*exp(.365*tide);
   return{swell:H*s*min(.9,KEEP*h**-.18*t**.81*exp(.545*tide)),wind:.30*sea,coral,sand:600*exp(-.29*tide),pile:PILE*H*s}}
-/** height of swell and wind waves e metres in from the edge, over so much water */
-export function heightAt(e,r,depth){const f=exp(-min(max(e-20,0),110)/r.coral-max(e-130,0)/r.sand),a=r.swell*f,b=r.wind*f,l=Math.hypot(a,b),k=min(1,LIMIT*(max(0,depth)+(depth>0?r.pile??0:0))/max(l,1e-3));return[a*k,b*k]}
+/** the waves that the wind raises on the lagoon itself: [height m, seconds], for U m/s over F metres of open water, d deep. Measured on Lake George, much like a lagoon in depth (Young and Verhagen 1996). Over less than some 400 m they are only the ripples that the sea has anyway */
+export function windSea(U,F,d){if(!(U>0&&F>0&&d>0))return[0,0];const g=9.81,D=g*d/U**2,X=g*F/U**2,th=Math.tanh,a=th(.493*D**.75),b=th(.331*D**1.01);return[.24*U*U/g*(a*th(3.13e-3*X**.57/a))**.87*sst(120,420,F),7.69*U/g*(b*th(5.215e-4*X**.73/b))**.37]}
+/** height of swell and wind waves e metres in from the edge, over so much water. r.grown: what the wind has raised since the reef (windSea) */
+export function heightAt(e,r,depth){const f=exp(-min(max(e-20,0),110)/r.coral-max(e-130,0)/r.sand),a=r.swell*f,b=Math.hypot(r.wind*f,r.grown??0),l=Math.hypot(a,b),k=min(1,LIMIT*(max(0,depth)+(depth>0?r.pile??0:0))/max(l,1e-3));return[a*k,b*k]}
 /** the length of a wave: k for T seconds over d metres */
 export function wavenumber(T,d){const w=2*Math.PI/T;let k=w/sqrt(9.81*d);for(let i=0;i<12;i++)k=mix(k,w*w/(9.81*Math.tanh(k*d)),.5);return k}
 /** long swell over shallow water does not stay a sine: its crests get narrow and its troughs long and flat (cnoidal waves). How much is told by Ursell's number, H L^2 / d^3.
  *  gives [k, mean, scale] for (exp(k (sin a - 1)) - mean) scale, which is as strong as a sine */
 export function peaked(H,L,d){const k=.3+3.9*sst(4,160,H*L*L/d**3),n=256;let m=0,q=0;for(let i=0;i<n;i++){const v=exp(k*(Math.sin(i/n*2*Math.PI)-1));m+=v/n;q+=v*v/n}return[k,m,Math.SQRT1_2/sqrt(q-m*m)]}
-// what the sea is made of: a narrow swell, whose few near periods make sets, and short wind waves. [period against T, share, degrees aside] and [seconds at 7.5 m/s, share, aside]
-const SWELL=[[1.10,.45,.10],[1,1,0],[.92,.72,-.12],[.84,.35,.18]],WIND=[[4.2,1,-.25],[3.4,.8,.35],[2.6,.5,-.1]];
+// what the sea is made of: a narrow swell, whose few near periods make sets, and short wind waves. [period against T, share, degrees aside] and [period against that of the wind's own waves here (windSea), share, aside]
+const SWELL=[[1.10,.45,.10],[1,1,0],[.92,.72,-.12],[.84,.35,.18]],WIND=[[1.35,1,-.16],[1.05,.8,.30],[.8,.5,-.38]];
 const even=l=>{const s=4*sqrt(l.reduce((a,q)=>a+q[1]**2,0)/2);return l.map(q=>q[1]/s)};   // so that the significant height is 1
 const gS=even(SWELL),gW=even(WIND);
 /** the seven waves: {k, w, angle, phase, gain}. dir: where they run to, wdir: where the wind blows to */
-export function waves(T,depth,dir,wdir,wind){const turn=Math.atan2(Math.sin(wdir-dir),Math.cos(wdir-dir)),wd=dir+max(-1.1,min(1.1,turn*.6)),f=min(1.35,max(.75,(wind/7.5)**.4));
-  return[...SWELL.map(([t,,a],i)=>({T:T*t,angle:dir+a,gain:gS[i],phase:[1.3,3.35,.77,4.85][i]})),...WIND.map(([t,,a],i)=>({T:t*f,angle:wd+a,gain:gW[i],phase:[4,.25,2.16][i]}))].map(q=>({...q,w:2*Math.PI/q.T,k:wavenumber(q.T,depth)}))}
+export function waves(T,depth,dir,wdir,wind){const own=max(1.1,windSea(max(3,wind),900,depth)[1]);
+  return[...SWELL.map(([t,,a],i)=>({T:T*t,angle:dir+a,gain:gS[i],phase:[1.3,3.35,.77,4.85][i]})),...WIND.map(([t,,a],i)=>({T:t*own,angle:wdir+a,gain:gW[i],phase:[4,.25,2.16][i]}))].map(q=>({...q,w:2*Math.PI/q.T,k:wavenumber(q.T,depth)}))}
 
 /** Where the waves in a lagoon run to, as an angle atan2(z, x). They come from the ocean, so the swell decides: it is followed back to the reef it came in over. There it slows down in the shallow water and
  *  turns towards the reef's inner side, but never all the way (Snell: sin after = sin before x speed after / speed before); it keeps that way over the lagoon, and only the last hundred metres before a beach

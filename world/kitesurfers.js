@@ -174,7 +174,7 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   const gust=clamp(wspd/7.5,.62,1.45),sit=storm&&r.i>0;
   const vel=axis(r)+(r.u<0?PI:0),vh=abs(r.u);
   // the swell under his board: a face holds him back or pushes him on, and a steep one throws him up at its top
-  if(r.me){r.kicker=0;if(!r.air&&(r.mode==='ride'||r.mode==='load')&&ctx.m.sea?.height){const w=probe(ctx.m.sea.height,r.X,r.Z,vel,1.1,.3,r.water||={});r.u+=slopePush(w.along,.55)*dt*(r.u<0?-1:1);r.kicker=(r.crest||=createCrest({from:1.2,keep:1.15,most:6})).step(dt,w.along,vh)||r.leap_||0;r.leap_=0}else r.crest?.reset()}
+  if(r.me){r.kicker=0;if(!r.air&&(r.mode==='ride'||r.mode==='load')&&ctx.m.sea?.height){const w=probe(ctx.m.sea.height,r.X,r.Z,vel,1.1,.3,r.water||={});r.u+=slopePush(w.along,.55)*dt*(r.u<0?-1:1);r.kicker=(r.crest||=createCrest({from:1.2,keep:1,most:4.8})).step(dt,w.along,vh)||r.leap_||0;r.leap_=0}else r.crest?.reset()}
   // others: the later one gives way
   let slow=1,duck=0,clash=false;if(!r.me)for(const q of riders)if(q!==r){const dx=q.X-r.X,dz=q.Z-r.Z,d=hypot(dx,dz)+.01;if(d<15){const p=(15-d)*(q.me?.6:.16)*dt;r.X-=dx/d*p;r.Z-=dz/d*p}   // drift apart when close
    if(d>75||q.i>r.i&&q.mode!=='sit')continue;const rx=sin(vel)*vh-(q.vx||0),rz=-cos(vel)*vh-(q.vz||0),rv=rx*rx+rz*rz,t=clamp((dx*rx+dz*rz)/(rv+.1),0,6),c=hypot(dx-rx*t,dz-rz*t);if(t>.05&&c<17){const w_=dirOf(wdir);duck=(dx*w_[0]+dz*w_[2])>0?1:-1;slow=min(slow,clamp((d-14)/26,.2,1));if(t<4.2&&c<12)clash=true}}r.slow+=(slow-r.slow)*min(1,dt*3);
@@ -204,10 +204,11 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   const cv=r.od*r.u*.055;if(r.turnTo==null)edge+=clamp(cv*(r.me?1:-1),-.25,.25);lean+=clamp(abs(cv)*.6,0,.14);
   // up and down
   const sea=ctx.m.sea?.height?.(r.X,r.Z)||0,pl=-.050+(r.me?.055:.05)*clamp(vh/6);
-  if(r.air){if(r.air<.01){r.vy0=r.vy;r.air=.02}r.vy-=r.g*dt;r.y+=r.vy*dt;if(r.y<sea+pl&&r.vy<0){if(r.me)(api.rules?.touch||touch)(r,sea);const k=clamp(-r.vy/5,.35,1);r.y=sea+pl;r.air=0;if(r.mode!=='wipe')r.mode='ride';r.t=0;r.sq=-1.9*k;r.u*=.80;burst([r.X,0,r.Z],70,.65+.55*k,[r.vx,0,r.vz]);ctx.m.sea?.splash?.(r.X,r.Z,.35*k)}}
+  if(r.air){r.heaves=false;r.leap_=0;if(r.air<.01){r.vy0=r.vy;r.air=.02}   // what the last wave did to him is over: kept, it threw him up again at every landing
+    r.vy-=r.g*dt;r.y+=r.vy*dt;if(r.y<sea+pl&&r.vy<0){if(r.me)(api.rules?.touch||touch)(r,sea);const k=clamp(-r.vy/5,.35,1);r.y=sea+pl;r.air=0;if(r.mode!=='wipe')r.mode='ride';r.t=0;r.sq=-1.9*k;r.u*=.80;burst([r.X,0,r.Z],70,.65+.55*k,[r.vx,0,r.vz]);ctx.m.sea?.splash?.(r.X,r.Z,.35*k)}}
   else{const chop=(sin(r.ph*7.3+r.i)*.5+sin(r.ph*11.9)*.3+sin(r.ph*4.1)*.6)*.016*clamp(vh/6),yt=r.mode==='walk'?r.gy||0:r.mode==='wipe'?sea-.85+.5*sst(.7,1.6,r.t):r.mode==='sit'?sea+afloat(r.prop??1,r.bed??9,r.swim||0)+.46*(r.hoist||0)+(r.hopY||0):sea+mix(-.36,pl,sst(.3,3.4,vh))+(r.skim?0:chop);
    // the player rides over every swell as it comes: lifted, light over the top, down behind it, and wet when he meets one hard
-   if(r.me&&vh>=3.4&&r.mode!=='walk'&&r.mode!=='wipe'&&r.mode!=='sit'&&!r.lost){const h=r.heave||=createHeave();if(!r.heaves)h.start(r.y);r.heaves=true;h.step(dt,yt);r.y=h.y;r.up_=h.up;r.sq-=clamp(h.a,-5,7)*dt*3.2;if(h.up>HEAVE.leap)r.leap_=max(1.25,h.v);
+   if(r.me&&vh>=3.4&&r.mode!=='walk'&&r.mode!=='wipe'&&r.mode!=='sit'&&!r.lost){const h=r.heave||=createHeave();if(!r.heaves)h.start(r.y);r.heaves=true;h.step(dt,yt);r.y=h.y;r.up_=h.up;r.sq-=clamp(h.a,-5,7)*dt*3.2;if(h.up>HEAVE.leap&&r.t>HEAVE.settle)r.leap_=max(1.25,h.v);
     if(h.top){const b=sign(r.u);burst([r.X+rt[0]*b*.55,max(0,r.y),r.Z+rt[2]*b*.55],8+16*h.top|0,.28+.25*h.top,[r.vx*.8,0,r.vz*.8]);r.ev?.push({k:'wave',hit:.10+.22*h.top})}
     if(h.hit){const k=h.hit,b=sign(r.u);r.sq-=.5+1.5*k;r.u*=1-.05*k;burst([r.X+rt[0]*b*.5,max(0,r.y),r.Z+rt[2]*b*.5],12+46*k|0,.35+.55*k,[r.vx*.85,0,r.vz*.85]);if(k>.12)ctx.m.sea?.splash?.(r.X,r.Z,.18*k);r.ev?.push({k:'wave',hit:k})}}
    else{r.heaves=false;r.up_=0;r.y+=(yt-r.y)*min(1,dt*(r.mode==='walk'?9:r.mode==='sit'?r.hopY?22:2.5+3*(r.hoist||0):vh<3.4?5:9))}r.pt=.085+.08*(1-clamp(vh/6))+(r.skim?0:chop*1.6)}

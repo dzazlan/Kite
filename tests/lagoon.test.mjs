@@ -1,6 +1,6 @@
 // The tides, and what the reef leaves of the swell, against what was measured in the Maldives (see world/lagoon.js)
 import test from 'node:test';import assert from 'node:assert/strict';
-import {TIDE,moving,arrival,slant,reefOf,heightAt,peaked,waves,wavenumber} from '../world/lagoon.js';
+import {TIDE,moving,arrival,slant,windSea,reefOf,heightAt,peaked,waves,wavenumber} from '../world/lagoon.js';
 import {swellOf,seaOf} from '../wind.js';
 const beach=(o,tide)=>{const r=reefOf({T:14,open:.8,meet:.8,wind:7,on:.3,...o,tide});return Math.hypot(...heightAt(310,r,1+tide))},flat=(o,tide)=>{const r=reefOf({T:14,open:.8,meet:.8,wind:7,on:.3,...o,tide});return Math.hypot(...heightAt(40,r,.75+tide))};
 test('low and high water are those of the gauge at Hanimaadhoo',()=>{const ft=.3048;assert.ok(Math.abs(TIDE.low-(2.5-3.4)*ft)<.01);assert.ok(Math.abs(TIDE.high-(4.3-3.4)*ft)<.01);assert.ok(Math.abs(TIDE.lowest-(2-3.4)*ft)<.01);assert.ok(Math.abs(TIDE.highest-(4.6-3.4)*ft)<.01)});
@@ -25,3 +25,5 @@ const RUNS=[[0,.76,9.5,.27,.27,.20,.16,.14,.12],[0,.75,13,0,.34,.27,.21,.17,.13]
 test('the waves behind the reef are those REEF3D worked out',()=>{let n=0,sum=0;for(const[a,swell,T,tide,...h]of RUNS){const r=reefOf({swell,T,tide,meet:Math.cos(a*Math.PI/180),wind:0});h.forEach((want,i)=>{const e=[60,100,160,250,400][i],got=heightAt(e,r,(e<85?.55:1.05)+tide)[0];n++;sum+=Math.abs(got/want-1);assert.ok(Math.abs(got-want)<.05+.33*want,`${a} deg ${swell} m ${T} s, ${e} m in: ${got.toFixed(2)} for ${want}`)})}assert.ok(sum/n<.17,'off by '+sum/n)});
 test('a swell along the reef brings far less over than one that runs straight at it',()=>{assert.ok(slant(Math.cos(67.5*Math.PI/180))<.55);assert.ok(slant(0)<.15);assert.ok(Math.abs(slant(1)-1)<1e-9);
   const at=(X,Z)=>({e:-X,sd:-500}),w=a=>[-Math.cos(a),-Math.sin(a)];assert.ok(arrival(at,-600,0,w(0)).cos>.97);assert.ok(Math.abs(arrival(at,-600,0,w(1)).cos-Math.cos(1))<.06);assert.ok(arrival(at,-600,0,[1,0]).cos<.25,'from behind')});
+test('the wind raises waves of its own in the lagoon: more with more wind, water and way, and hardly any on a pond',()=>{const h=(kn,F,d=1.3)=>windSea(kn*.5144,F,d);assert.ok(h(30,900)[0]>.18&&h(30,900)[0]<.35);assert.ok(h(20,900)[0]>.1&&h(12,900)[0]<.12);assert.ok(h(30,900)[0]>h(20,900)[0]&&h(30,900)[0]>h(30,450)[0]&&h(30,900,1.6)[0]>h(30,900,.9)[0]);assert.ok(h(30,250)[0]<.07);assert.ok(h(30,900)[1]>1.5&&h(30,900)[1]<2.6);assert.deepEqual(windSea(0,900,1),[0,0]);
+  const r=reefOf({swell:1,wind:15,on:1}),a=heightAt(600,r,1.3)[1],b=heightAt(600,{...r,grown:h(30,900)[0]},1.3)[1];assert.ok(b>a&&b>.2,'they reach the beach')});

@@ -178,7 +178,7 @@ vec3 reefSea(float d){float meet=dot(-uSwellD,uReefAt.zw),H0=uSwellH*smoothstep(
 // what gets past the edge and runs on over the flat (reef.js: through, onFlat). meet: how squarely this side faces the swell
 float through_(float H0,float gap,float cl){return mix(min((.40+.25*uTide)*H0,.5*max(0.,.62+uTide+.15*H0)),.65*H0,gap)*(1.-.35*cl);}
 float onFlat(float e,float meet,float gap,float cl){return through_(uSwellH*pow(max(0.,.06+.94*meet),.8),gap,cl)*exp(-max(0.,e-60.)/mix(150.+130.*sat(uTide+.5),350.,gap))*smoothstep(300.,210.,e)*smoothstep(50.,120.,e);}
-float bore(float u){return (u<.5?exp(-u*6.5):smoothstep(.885,1.,u))-.2;}
+float bore(float u){return (u<.5?exp(-u*6.5):smoothstep(.945,1.,u))-.2;}
 float reefTall(float u,float H,float steep){float f=mix(.5+.5*cos(6.28318*u),u<.5?exp(-u*6.5):smoothstep(1.-.57/uPeriod,1.,u),steep);return H*(f-mix(.5,.22,steep));}
 // All waves in seconds and metres. In deep water a wave of period T is 1.56 T^2 long and runs 1.56 T metres a second; over the reef it runs sqrt(9.81 depth).
 //   groundswell      12.6 s 248 m | 11.6 s 210 m | 11.0 s 189 m     from the open ocean in the east
@@ -249,7 +249,7 @@ void main(){float r=position.x,an=uYaw+position.y*uFan.x;vec2 p=vec2(sin(an),-co
   float bq,rise;y+=beach(p,S.y,S.w,bq,rise)*smoothstep(-26.,-3.,S.y);
   y+=wk.r*smoothstep(3.,1.,cell);
   if(cell<.9&&n>0.){vec2 sl=vec2(0.);float lh=0.,cr=0.;lagoon(p,cell*2.,sl,lh,cr);y+=lh*n*.18;}
-  float shW=shIn(p,e,S.y),shf=shFar(p,e,S.y);if(shf>.001)y+=incSea(p,cell,shA(p,e,-S.x)).x*shf;
+  float shW=shIn(p,e,S.y),shf=shFar(p,e,S.y);if(shf>.001)y+=incSea(p,cell,shA(p,e,-S.x)*vec2(shSw(e,S.y),1.)).x*shf;
   if(shW>0.){vec2 q=(p-uShBox.xy)*uShBox.z;vec4 h=shAt(q,0.),a=shAt(q,1.);vec2 u=shAt(q,2.).xy;float jump=smoothstep(.10,.5,a.w)*smoothstep(.12,.45,length(h.yz))*smoothstep(.18,.6,h.w);
     y=mix(y,h.x+wk.r*smoothstep(3.,1.,cell)+jump*.10+.025*smoothstep(.3,.02,h.w),shW);at+=u*jump*.13*shW;}
   P=vec3(at.x,y+uTide-r*r/12742000.,at.y);vQ=vec3(p.x,cell,p.y);vB=vec4(y,0.,0.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
@@ -281,8 +281,9 @@ void main(){
 #endif
   vec2 mv;vec3 sw=vec3(0.);if(o>.02){sw=swell(p,vQ.y,mv);s+=sw.yz*o;}
   // ---- behind the reef: what is left of the sea there. low, long-crested swells of 5 to 10 m that bend round the sandbanks and cross behind them
-  float lag=(1.-o)*(1.-still)*smoothstep(.10,.55,-S.x)*smoothstep(10.,4.,-S.x)*smoothstep(15.,120.,e)*smoothstep(3.2,.9,px)*(1.-.85*shW)*max(lee_.x,lee_.y),crest=0.;
-  if(shf>.001||shW>0.){vec3 inc_=shf>.001&&shW<.99?incSea(p,px*2.,shA(p,e,-S.x))*shf:vec3(0.);s+=mix(inc_.yz,h0.yz,shW);
+  float lag=(1.-o)*(1.-still)*smoothstep(.10,.55,-S.x)*smoothstep(10.,4.,-S.x)*smoothstep(15.,120.,e)*smoothstep(3.2,.9,px)*(1.-.85*shW)*max(lee_.x,smoothstep(300.,1150.,lee_.y*lee_.y*1500.)),crest=0.;
+  vec2 big_=vec2(0.);   // the slope of everything that is a wave and not a ripple: it gives them their shape further down
+  if(shf>.001||shW>0.){vec3 inc_=shf>.001&&shW<.99?incSea(p,px*2.,shA(p,e,-S.x)*vec2(shSw(e,S.y),1.))*shf:vec3(0.);big_=mix(inc_.yz,h0.yz,shW);s+=big_;
     // a crest that stands high for the water it is in crumbles: white along the top
     float up_=mix(inc_.x,h0.x,shW);vec2 to=normalize(uIw[1].xy),sl_=mix(inc_.yz,h0.yz,shW);shD=-dot(sl_,to);shU=up_;float ragged=texture(tClouds,p/19.).g*.6+texture(tClouds,p/5.3).b*.4;
     shE=smoothstep(.08,.19,up_/max(-S.x,.45)+(ragged-.5)*.16)*smoothstep(.25,.6,-S.x)*smoothstep(.08,.15,up_)*(.12+.88*smoothstep(-.02,.045,shD));}
@@ -305,9 +306,10 @@ void main(){
   float surf=shE*(.28+.72*smoothstep(.35,.85,texture(tClouds,p/11.+uDrift*.001).b*.6+texture(tClouds,p/3.7).g*.55)),lip_=0.,col_run=0.;
   if(e>50.&&e<300.&&S.y<-4.){vec2 n=mix(reefOut(p),uReefAt.zw,rq.z);float gap=uReefS.y>0.?0.:rq.z,cl=dot(uWdir,n)*sat(uWind/8.),F_=onFlat(mix(e,rq.x,rq.z),dot(-uSwellD,n),gap,cl)*smoothstep(-4.,-30.,S.y)*gLee*(1.-shW);
     if(F_>.02){float uo=fract((uTime-travel(e))/uPeriod+along*2.),ub=rq.z>.5?reefU(rq.x,rq.y):uo,du=.5/(${SITE.speed}.*uPeriod);
-      s+=-n*clamp(F_*1.3*(bore(fract(ub-du))-bore(fract(ub+du))),-.5,.5)*(1.-far);
+      {vec2 b_=-n*clamp(F_*1.3*(bore(fract(ub-du))-bore(fract(ub+du))),-.5,.5)*(1.-far);s+=b_;big_+=b_;}
       float lc_=texture(tClouds,p/11.+uDrift*.001).b*.6+texture(tClouds,p/3.7).g*.55;
-      surf=smoothstep(.07,.4,F_)*(1.-gap)*max(exp(-ub*5.),smoothstep(.95,1.,ub))*(.35+.9*smoothstep(.35,.85,lc_));
+      float brk=smoothstep(.10,.34,F_/max(.35,-S.x)),fr=smoothstep(.945,.972,ub)*smoothstep(1.,.985,ub);   // broken: high for the water it runs in
+      surf=brk*(1.-gap)*(max(exp(-ub*16.),smoothstep(.972,1.,ub))*(.30+1.0*smoothstep(.30,.80,lc_))+.34*exp(-ub*5.)*smoothstep(.52,.86,lc_));shD=max(shD,F_*.42*max(fr,smoothstep(.935,.96,ub)*smoothstep(1.,.97,ub))*(1.-gap));shU=max(shU,F_*exp(-ub*9.)*.8);
       col_run=F_;}}
   if(rq.z>0.&&rq.x<130.){vec3 r=reefSea(max(0.,reefDepth(rq.x-ledge(rq.y))+uTide));float ru=reefU(rq.x,rq.y),dh=(reefTall(reefU(rq.x+.5,rq.y),r.x,r.z)-reefTall(reefU(rq.x-.5,rq.y),r.x,r.z));
     s+=-uReefAt.zw*clamp(dh,-1.2,1.2)*(1.-far)*rq.z*smoothstep(130.,60.,rq.x);H=mix(H,r.x,rq.z);u=mix(u,ru,step(.5,rq.z));sh=mix(sh,r.z,rq.z);
@@ -360,7 +362,12 @@ void main(){
   col+=vec3(.015,.19,.155)*light*thin*.50*back+vec3(.006,.050,.052)*light*smoothstep(.5,2.0,sw.x)*o*back*.8;
   // the simulated waves: green glass where the face stands up against the light, a glow in every crest
   // the front of each wave is darker and greener, the trough before it a little deeper in colour: so one sees them come
-  if(shU!=0.||shD!=0.){float fr_=smoothstep(.015,.11,shD)*max(shf,shW);col=mix(col,col*vec3(.50,.80,.82),fr_*.75);col*=1.-.13*smoothstep(.0,.10,-shU);}
+  if(shU!=0.||shD!=0.){float fr_=smoothstep(.015,.11,shD)*max(max(shf,shW),step(50.,e)*step(e,300.));col=mix(col,col*vec3(.50,.80,.82),fr_*.75);col*=1.-.13*smoothstep(.0,.10,-shU);}
+  // a wave has a side one looks into, dark and green, and a back that shows the sky: without that the clear water of a lagoon looks flat, however high they run
+  {float q_=dot(big_,big_);if(q_>1e-5){vec2 vh=V.xz/max(length(V.xz),.15);float in_=dot(-big_,vh),low2=smoothstep(.95,.35,V.y)*.65+.35;
+    col=mix(col,col*vec3(.30,.62,.66),smoothstep(.015,.20,in_)*.80*low2);col=mix(col,up*.92+vec3(.03,.05,.05)*light,smoothstep(.02,.24,-in_)*.34*low2);col*=1.+.16*clamp(shU*3.,-1.,1.);
+    // from above one sees through both sides: there the front is the side in the shade of its crest, and the back gathers the light
+    float fw=dot(-big_,normalize(uIw[1].xy+vec2(1e-4,0.))),hi_=smoothstep(.30,.75,V.y)*(1.-far);col=mix(col,col*vec3(.34,.70,.74),smoothstep(.025,.17,fw)*.85*hi_);col+=col*vec3(.30,.14,.12)*smoothstep(.02,.14,-fw)*hi_;}}
   float shSteep=0.;vec3 shF=vec3(0.);if(shW>0.||shf>.001){float top=mix(vB.x,h0.x,shW),bk=pow(max(dot(-V,uSun),0.),2.),sl=length(h0.yz);shSteep=shW*smoothstep(.16,.46,sl)*smoothstep(.16,.5,h0.w)*smoothstep(-.1,.25,h0.x);
     vec3 tint=mix(vec3(.020,.21,.185),vec3(.035,.42,.33),smoothstep(-.1,.7,top));col=mix(col,tint*light*(.55+.75*bk)+up*F,shSteep*.62);
     col+=vec3(.012,.150,.115)*light*smoothstep(.02,.30,top)*(.34+.8*bk)*max(shf,shW)*smoothstep(.1,.6,dep)*exp(-dist/220.);
