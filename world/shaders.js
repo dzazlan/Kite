@@ -13,7 +13,7 @@ uniform vec3 uWakeBox;uniform vec4 uNear;
 uniform vec3 uCam,uSun,uSunC,uZen,uHor,uAmb;
 uniform vec4 uReefAt;uniform vec2 uReefS;
 float channelAt(vec2 p){if(uReefS.y>0.)return 0.;vec2 d=p-uReefAt.xy,n=uReefAt.zw;float e=-dot(d,n),s=-d.x*n.y+d.y*n.x;return smoothstep(${SITE.half}.,${SITE.half-150}.,abs(s+24.*sin(e*.043)+11.*sin(e*.117+2.)))*smoothstep(-230.,-170.,e)*smoothstep(235.,185.,e);}
-uniform vec2 uWdir;uniform vec4 uGust;uniform float uTime,uWind,uBasin,uExpo,uTide,uNight,uDusk;uniform vec3 uWest;   // where the sun itself is on the flat (not the moon), and how strong its band along the horizon
+uniform vec2 uWdir;uniform vec4 uGust;uniform float uTime,uWind,uBasin,uExpo,uTide,uNight,uDusk,uGlow;uniform vec3 uWest;   // where the sun itself is on the flat (not the moon), and how strong its band along the horizon
 uniform vec4 uCloud;   // clouds: where the field has drifted to, how many, how heavy
 const float FIELD=16000.,BASE=1150.;
 const float PI=3.14159265;
@@ -363,6 +363,14 @@ void main(){
     if(lcap>.02){vec2 q=turn(p,-atan(uWdir.y,uWdir.x));float torn=texture(tLight,q*vec2(1.7,.55)/3.1-vec2(uTime*.35,0.)).b*.6+texture(tLight,q*vec2(1.3,.8)/1.3).b*.55;fa=max(fa,lcap*smoothstep(.60,.90,torn)*.60/(1.+px*.8));}fa=max(fa,rf*mix(.35,smoothstep(.55,1.0,lc+.3*rf),1./(1.+px)));
     fa=max(fa,mix(sat(wf*.5),smoothstep(1.02-wf*.9,1.55-wf*.75,lc+.15),1./(1.+px*.7))*step(.02,wf));fa=sat(fa);
     float puffy=.70+.38*(n3-.4)+.22*n1;vec3 white=whiteWater(uAmb*.85+sunC*(uSun.y*.55+.30*max(dot(N,uSun),0.)),-V.xz)*puffy;col=mix(col,white,fa*.95);}
+  // plankton that glows at night where the water is stirred: in a wake, and above all where a wave runs up the beach, as in Jazlan's photo: nearly white along the front, streaks of blue behind it, and points, many along the streaks and some by themselves
+  if(uNight>.01){float wet=shW>.5?h0.w:max(lvl-S.x,0.),run_=smoothstep(-7.,-1.2,S.y)*(1.-still)*smoothstep(.42,.06,wet)*sat(max(run,shW)*3.),st=sat(wf*1.25),front=run_*smoothstep(.085,.012,wet)*smoothstep(.0,.006,wet),near=1./(1.+px*3.);
+    if(st>.01||run_>.01){float w1=texture(tLight,turn(p,.35)/vec2(1.5,2.6)+vec2(uTime*.022,-uTime*.016)).r,w2=texture(tLight,turn(p,-.5)/vec2(3.1,1.7)-vec2(uTime*.017,uTime*.02)).g,web=smoothstep(.06,.24,min(w1,w2))*.8,
+        stir=run_*(.06+.94*smoothstep(.25,.75,texture(tClouds,p/19.+uTime*.011).g+.35*fa)),pt=0.;
+      for(int k=0;k<2;k++){vec2 q=p*(k==0?8.:17.)+float(k)*7.3,i=floor(q);float h_=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),g_=fract(h_*57.31),big=.14+.26*g_*g_;vec2 o_=vec2(fract(h_*91.7),fract(h_*37.9))*.5+.25;float w_=px*(k==0?8.:17.);
+        float some=mix(.93,.55,max(web,max(front,st*.8)));pt+=step(some,h_)*smoothstep(big+w_*.5,big*.35,length(q-i-o_))*(.55+.45*sin(uTime*(2.+4.*g_)+h_*60.))*smoothstep(1.1,.3,w_)*(k==0?1.:.7);}
+      float all_=max(st,stir),soft=st*st*.55+stir*(.10+.75*web)+front*(1.3+.8*web);
+      col=col*(1.-.62*uNight*sat(all_+front))+uNight*uGlow*(vec3(.006,.105,.52)*soft+vec3(.30,.52,.72)*front*front*(.55+.45*web)+vec3(.34,.80,1.55)*min(pt,1.5)*smoothstep(.04,.30,max(all_,front)));}}
   float alpha=max(smoothstep(.0,.13,lvl-S.x),fa);
   if(shF.x>.002){float inc_=sat(.75*dot(N,uSun)+.55*shF.y);vec3 w_=whiteWater(uAmb*.70*clamp(1.+.9*shF.y,.45,1.1)+sunC*(.08+.42*inc_),-V.xz);col=mix(col,mix(col*.5+w_*.5,w_,.35+.65*shF.z),shF.x*.95);}
   if(shW>0.)alpha=mix(alpha,max(smoothstep(.002,.05,h0.w),shF.x),shW);

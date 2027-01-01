@@ -1,5 +1,5 @@
 // Where the animals of the sea live, how often one meets them, and how they behave
-import test from 'node:test';import assert from 'node:assert/strict';import {KINDS,FISH,CORALS,fit,createSealife,corals,schools,startle,fishAt} from '../sealife.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {KINDS,FISH,CORALS,fit,createSealife,corals,schools,startle,fishAt,baits,grass,GRASS} from '../sealife.js';
 const dice=(s=7)=>()=>(s=(s*16807)%2147483647)/2147483647;
 const beach={depth:1.2,sd:-20,open:0,e:300},lagoon={depth:2.2,sd:-125,open:.2,e:320},reef={depth:3,sd:-128,open:.5,e:50,dark:.9},slope={depth:16,sd:-128,open:.6,e:-40},atoll={depth:35,sd:-128,open:0,e:-300},ocean={depth:300,sd:-128,open:1,e:-300},land={depth:0,sd:20,open:0,e:300};
 const best=(g,env={month:6,west:false})=>Object.keys(KINDS).map(k=>[k,fit(k,g,env)]).filter(q=>q[1]>.05).sort((a,b)=>b[1]*KINDS[b[0]].rate-a[1]*KINDS[a[0]].rate).map(q=>q[0]);
@@ -36,3 +36,10 @@ test('as Jazlan knows it: mantas in the channels between the islands all year, e
   const flats={...lagoon,depth:1.3};assert.ok(fit('eagle',flats,{home:true})>.8&&fit('eagle',flats,{home:true})>fit('eagle',flats)*2);
   const met=(only,g,X0,Z0)=>{const S=createSealife({...flat(g),rnd:dice(3),middle:-45000,local:LOCALS.find(l=>l.only===only)}),e={X:X0,Y:2,Z:Z0,yaw:0};let n=0,now=0;for(let i=0;i<6000;i++){e.Z=Z0-(i*.5)%2000;S.step(.1,e,[{X:e.X,Z:e.Z,vx:0,vz:-5}]);const a=S.list[0];if(a&&a.meet!==now){now=a.meet;n++}}return n};
   const E=met('eagle',flats,-26300,-218000),M=met('manta',gap,-28000,-226500);assert.ok(E>=4&&E<=16,`eagle ${E}`);assert.ok(M>=4&&M<=16,`manta ${M}`)});
+
+// the newcomers
+const level=(depth,e,sd=-60)=>()=>({depth,e,sd,y:-depth,dark:1,open:.5,veg:0});
+test('baby blacktips keep to the shallows right by the beach, and not on the reef',()=>{assert.ok(fit('pup',{depth:.5,sd:-10,e:300})>.9);assert.equal(fit('pup',{depth:2,sd:-10,e:300}),0);assert.equal(fit('pup',{depth:.5,sd:-80,e:300}),0);assert.equal(fit('pup',{depth:.5,sd:-10,e:0}),0);assert.ok(KINDS.pup.size<KINDS.shark.size/2)});
+test('bait fish are found off the outer reef only, in some places, never in the lagoon',()=>{let out=0,inn=0,n=0;for(let i=0;i<60;i++){n++;out+=baits({at:level(6,-50),X:i*200,Z:0}).length;inn+=baits({at:level(2,300),X:i*200,Z:0}).length}assert.equal(inn,0);assert.ok(out>5&&out<n*.8,`${out}`)});
+test('the ball of bait fish is filled, and stays in the water',()=>{const s={kind:'Bait',X:0,Z:0,y:-5,depth:5,n:110,a:1,push:[0,0],scare:0},p=[...Array(110)].map((_,i)=>({...fishAt(s,i,9)}));const mx=p.reduce((a,q)=>a+q.X,0)/110,mz=p.reduce((a,q)=>a+q.Z,0)/110,r=p.map(q=>Math.hypot(q.X-mx,q.Z-mz));assert.ok(p.every(q=>q.Y<=-.25&&q.Y>-4.8));assert.ok(r.filter(x=>x<.45).length>15);for(let k=0;k<4;k++)assert.ok(p.filter(q=>Math.floor((Math.atan2(q.Z-mz,q.X-mx)+Math.PI)/(Math.PI/2)-1e-9)===k).length>12)});
+test('sea grass grows in its one patch, with no corals in it, and turtles go there',()=>{const at=level(1,300),t=grass({at,X:GRASS.X,Z:GRASS.Z});assert.ok(t.length>300);assert.ok(t.every(q=>Math.hypot(q.X-GRASS.X,q.Z-GRASS.Z)<GRASS.r*1.5));assert.equal(grass({at,X:GRASS.X+200,Z:GRASS.Z}).length,0);assert.ok(corals({at,X:GRASS.X,Z:GRASS.Z}).every(c=>Math.hypot(c.X-GRASS.X,c.Z-GRASS.Z)>=GRASS.r));assert.ok(fit('turtle',{depth:1,sd:-120,e:300},{grass:true})>.9)});

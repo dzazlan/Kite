@@ -136,6 +136,7 @@ At night only the heron, the sandpiper and the terns of the sandbank are there. 
 | Spotted eagle ray | The lagoons of Funadhoo and Farukolhu, often; elsewhere sandy lagoon and channels, seldom; leaps now and then | 1 to 3 |
 | Dolphins | Deep water inside the atoll and its channels, never the shallow lagoon; come alongside | 4 to 8 |
 | Reef manta | The channels between the islands, all year; seldom the reef's slope: west side of the atoll from December to March, east side the rest of the year | 1 or 2 |
+| Baby blacktip reef shark | Knee-deep water and less, right along the beaches | 1 to 4 |
 | Blacktip reef shark | Along the beaches and over the reef flat; shy | 1 to 4 |
 | Flying fish | Blue water inside the atoll and out; break out ahead of a board and glide 30 to 60 m | 5 to 10 |
 
@@ -144,9 +145,13 @@ These are always there, at the same places, near the eye:
 | What | Where |
 | --- | --- |
 | Corals: staghorn, table and finger Acropora, Porites, brain coral, cauliflower coral, blue coral, mushroom coral | Only where the satellite's picture is really dark: the reef and the dark heads in the lagoons. White sand stays bare |
+| Sea grass | One small meadow in the dark patch in the lagoon between Funadhoo and Farukolhu; turtles graze there |
+| Balls of bait fish | Off the outer reef, in some places; never in the lagoon. The ball opens when one rides through |
 | Small giant clam | Reef |
 | Sea cucumber (lollyfish) | Beside the dark patches in the lagoon |
 | Schools of convict surgeonfish, powder blue surgeonfish, bluestripe snapper and fusiliers; Moorish idols and parrotfish in ones to threes | Reef; over the dark heads of the lagoon now and then some convicts. They swim aside when one comes near |
+
+At night plankton glows in the wake of a board and where the waves run up the beach.
 
 They get out of the way of boards and jet skis. What the places follow: [dolphins](https://journal.iwc.int/index.php/jcrm/article/download/745/468), [turtles](https://www.mdpi.com/2076-2615/16/2/307), [mantas](https://pmc.ncbi.nlm.nih.gov/articles/PMC8221513), [eagle rays](https://resortlife.travel/marine-life/spotted-eagle-ray), [whiprays](https://en.wikipedia.org/wiki/Pink_whipray), [corals](https://peerj.com/articles/16071), [more corals](https://pmc.ncbi.nlm.nih.gov/articles/PMC5046149), [coral kinds](https://cococollection.com/news/post/identifying-types-of-corals-at-coco-bodu-hithi), [sharks](https://www.floridamuseum.ufl.edu/fish/discover/species-profiles/carcharhinus-melanopterus), [flying fish](https://en.wikipedia.org/wiki/Flyingfish), [reef fish](https://www.dreamingofmaldives.com/10-common-fishes-you-will-meet-while-snorkeling-in-maldives/), [sea cucumbers](https://www.fao.org/4/X5623E/x5623e0n.htm), [clams](https://www.fao.org/4/ae451e/ae451e00.htm). How often one meets them is a choice for the game.
 
