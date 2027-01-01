@@ -151,7 +151,7 @@
       <div class="panel-heading"><h2 id="onlineTitle">Ride online</h2><button class="close" data-close type="button" aria-label="Close">×</button></div>
       <form id="onlineIdle"><label for="onlineName">Your name</label><div><input id="onlineName" type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="14" placeholder="Rider"><button class="primary" type="submit">Go online</button></div>
         <p>Everyone online sees this name and where you ride. Use a nickname, not your full name.</p></form>
-      <div id="onlineRoom" hidden><p id="onlineCount"></p><ul id="onlineList"></ul>
+      <div id="onlineRoom" hidden><h3 id="boardName">This session</h3><p id="boardSay"></p><ol id="boardList" aria-labelledby="boardName"></ol><p id="onlineCount"></p><ul id="onlineList"></ul>
         <div class="name" id="voiceName">Voice chat</div><div class="choices" id="voiceWay" role="group" aria-labelledby="voiceName"><button class="choice" type="button" data-voice="0">Off</button><button class="choice" type="button" data-voice="1">Near me</button><button class="choice" type="button" data-voice="2">Everyone</button></div><p id="voiceSay" role="status"></p><ul id="voiceCheck"></ul><button class="secondary" id="voiceAgain" type="button" hidden>Can't hear them? Tap here</button>
         <div class="panel-buttons two"><button class="primary" id="onlineGo" type="button">Start riding</button><button class="secondary" id="onlineLeave" type="button">Go offline</button></div></div>
       <p id="onlineSay" role="status"></p>

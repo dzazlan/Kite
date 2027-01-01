@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='4.22';
+const VERSION='4.23';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {TIDE,moving} from './world/lagoon.js';
@@ -32,7 +32,7 @@ import {createSetup} from './ui/setup.js';
 import {BoardLock} from './ui/boardlock.js';
 import {trickHint} from './ui/trickhint.js';
 import {checkUpdate} from './ui/update.js';
-import {createOnline,cleanName,dice} from './online.js';import {createVoice} from './voice.js';
+import {createOnline,cleanName,dice} from './online.js';import {createScore,rank,lead,ordinal,COUNT} from './board.js';import {createVoice} from './voice.js';
 const TEST=/\/test\//.test(location.pathname);   // the copy for trying things out: tools/make-test.mjs
 document.getElementById('version').textContent=' · v'+VERSION+(TEST?' test':'');
 document.getElementById('updateBtn').onclick=async e=>{const b=e.currentTarget;b.disabled=true;
@@ -146,12 +146,17 @@ try{
     catch(e){console.warn('Jet ski',e);LOADING.fail('The jet ski could not be loaded. Check your connection.')}};
   // ---------- online (online.js): one open lagoon for everybody. All ride in the wind of the day; one's own settings are kept aside and come back when one leaves
   let live=null,net=null,crowd=[],listed=0;const SHARED=['from','knots','gusts','month','swell','swellFrom','period'],DOES={kite:'Kiting',ski:'On a jet ski',tow:'Wakeboarding',drone:'Flying a drone',menu:'In the menu'};
-  const lend=d=>{borrowed??=Object.fromEntries(SHARED.map(k=>[k,S[k]]));Object.assign(S,d);for(const k in d)show(k);pick()};
-  const giveBack=()=>{if(!borrowed)return;const was=borrowed;borrowed=null;Object.assign(S,was);store.set('settings',S);for(const k of SHARED)show(k);pick()};
+  const lend=d=>{ours=d;borrowed??=Object.fromEntries(SHARED.map(k=>[k,S[k]]));Object.assign(S,d);for(const k in d)show(k);pick()};
+  const giveBack=()=>{if(!borrowed)return;const was=borrowed;borrowed=ours=null;Object.assign(S,was);store.set('settings',S);for(const k of SHARED)show(k);pick()};
   const windNow=()=>{const t=new Date(),m=t.getUTCMonth(),d=windDay(m,'good',dice(Math.floor(t/864e5)));return{month:m,from:Math.round((d.from*180/Math.PI+360)%360),knots:Math.round(d.knots),gusts:1,swell:null,swellFrom:null,period:null}};
   const onlineSay=t=>{$('onlineSay').textContent=t};
   const placeOf=p=>{const q=SPOTS.filter(s=>s.at&&s.id!=='own').map(s=>[Math.hypot(s.at.X-p.X,s.at.Z-p.Z),s.name]).sort((a,b)=>a[0]-b[0])[0];return q[0]<600?q[1]:'near '+islandNear(p.X,p.Z).name},far=m=>m<995?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
-  const hereNow=()=>{const m=craft(),k=!m||mode==='menu'?'menu':G.quad?'drone':G.ski?'ski':G.tow?'tow':'kite',p=m||placeFor(day).at||START;return{k,X:clamp(p.X,BOUNDS.X0,BOUNDS.X1),Z:clamp(p.Z,BOUNDS.Z0,BOUNDS.Z1),h:where().turn||0,s:voice&&voice.state!=='starting'?voice.mode:0,t:TIE}};
+  const hereNow=()=>{const m=craft(),k=!m||mode==='menu'?'menu':G.quad?'drone':G.ski?'ski':G.tow?'tow':'kite',p=m||placeFor(day).at||START;return{k,X:clamp(p.X,BOUNDS.X0,BOUNDS.X1),Z:clamp(p.Z,BOUNDS.Z0,BOUNDS.Z1),h:where().turn||0,s:voice&&voice.state!=='starting'?voice.mode:0,t:TIE,p:score.total,e:+S.easy?1:0}};
+  // the ranking of this session (board.js): his best five landings with the kite since he went online, in the wind that all share. A lesson does not count
+  const score=createScore();let front,leadAt=0,ours=null;const fair=()=>!!ours&&!G.lesson&&SHARED.every(k=>S[k]===ours[k]),scored=pts=>{if(live&&fair()&&score.add(pts))listed=0};
+  const ranking=()=>rank([{id:null,name:live.name,points:score.total,help:!!+S.easy},...live.people(0,0)]);
+  const boardView=l=>{const me=l.find(p=>p.id===null),other=l.length>1;$('boardSay').textContent=!fair()&&craft()&&G.me?(G.lesson?'Tricks in a lesson do not count.':'You have changed the wind, so your tricks do not count. Start a new free ride for the wind that all share.'):!me.points?'Land tricks with the kite. Your best '+COUNT+' landings count.':other?'The best '+COUNT+' landings of each rider since going online.':'You are the only one here now. Ask a friend to go online.';
+    $('boardList').replaceChildren(...l.filter(p=>p.points).map(p=>{const li=document.createElement('li'),n=document.createElement('i'),b=document.createElement('b'),h=document.createElement('small'),s=document.createElement('strong');n.textContent=p.place;b.textContent=p.name+(p.id===null?' (you)':'');h.textContent=p.help?'assist':'';s.textContent=p.points;if(p.id===null)li.className='me';li.append(n,b,h,s);return li}))};
   // voice (voice.js): off until he turns it on, and off again with every visit
   const TIE=Math.random();let voice=null,talkAt=0,checkAt=0;const WAYS=['Voice is off. Nobody hears you.','People within about 300 m who have voice on hear each other.','You hear and are heard by everybody online who chose Everyone, and by those who are near.'];
   const voiceView=()=>{const m=voice?.mode||0,s=voice?.state,b=$('micNow');b.hidden=!live||!m;b.textContent=s==='starting'?'Mic…':s==='listening'?'Listening':voice?.muted?'Mic off':'Mic on';b.classList.toggle('live',s==='on'&&!voice.muted);b.setAttribute('aria-label',voice?.muted?'Microphone is off. Turn it on':'Microphone is on. Turn it off');
@@ -165,7 +170,10 @@ try{
   const speak=(m,muted=false)=>{if(!live)return;voice.set(m).then(()=>{if(muted&&voice?.mode)voice.mute(true);sound.start()});voiceView()};
   for(const c of $('voiceWay').children)c.onclick=()=>speak(+c.dataset.voice);
   $('micNow').onclick=()=>{if(voice?.state==='on')voice.mute(!voice.muted);else panel('onlinePanel')};
-  const onlineView=()=>{$('onlineIdle').hidden=!!live;$('onlineRoom').hidden=!live;$('onlineNow').hidden=!live;voiceView();if(!live)return;const l=live.people(hereNow().X,hereNow().Z),n=l.length+1;$('onlineNow').textContent=n+' online';$('onlineCount').textContent=n===1?'Only you are here now':n+' riders online';
+  const onlineView=()=>{$('onlineIdle').hidden=!!live;$('onlineRoom').hidden=!live;$('onlineNow').hidden=!live;voiceView();if(!live)return;const l=live.people(hereNow().X,hereNow().Z),n=l.length+1;{const r=ranking(),me=r.find(p=>p.id===null),t=n+' online'+(me.place&&n>1?' · '+ordinal(me.place):'');if($('onlineNow').textContent!==t)$('onlineNow').textContent=t;
+      // a word when the lead changes, not while he is in the air and not too often
+      const q=lead(r,front);if(!q.say)front=q.id;else if(performance.now()>leadAt&&mode==='ride'&&G.me?.mode!=='air'){front=q.id;leadAt=performance.now()+15000;toast(q.say,2.2)}
+      if(!$('onlinePanel').hidden)boardView(r)}$('onlineCount').textContent=n===1?'Only you are here now':n+' riders online';
     if($('onlinePanel').hidden)return;$('onlineGo').textContent=mode==='menu'?'Start riding':'Back to the ride';const box=$('onlineList');box.replaceChildren(...[{id:null,name:live.name+' (you)',kind:hereNow().k,...hereNow(),voice:hereNow().s,away:0},...l].map(p=>{const li=document.createElement('li'),t=document.createElement('span'),b=document.createElement('b'),i=document.createElement('small');b.textContent=p.name;i.textContent=[DOES[p.kind],p.voice?'voice on':'',p.kind==='menu'?'':placeOf(p),p.id&&p.kind!=='menu'&&mode!=='menu'?far(p.away)+' away':''].filter(Boolean).join(', ');t.append(b,i);li.append(t);
       if(p.id){const bt=(text,f)=>{const e=document.createElement('button');e.type='button';e.textContent=text;e.setAttribute('aria-label',text+': '+p.name);e.onclick=f;li.append(e)};if(p.kind!=='menu')bt('Ride there',()=>ride({spot:{X:p.X+45,Z:p.Z+20},said:'Riding with '+p.name}));bt('Hide',()=>{live?.hide(p.id);onlineView()})}return li}))};
   let turnNo=0,leaving=null;
@@ -173,7 +181,7 @@ try{
     if(mine!==turnNo)return false;let hush=quiet;setTimeout(()=>hush=false,8000);live=createOnline({join:net.joinRoom,name,lagoon,bounds:BOUNDS,relays:globalThis.KITE_RELAYS,on:{people:()=>{onlineView();for(const k in charts)charts[k].draw()},came(n){if(!hush){sound.chime();toast(n+' is online',2)}},left:n=>toast(n+' went offline',2),
       full(){if(lagoon<4){voice?.leave();voice=null;leaving=live?.leave();live=null;connect(name,lagoon+1,quiet)}else{offline();onlineSay('Everything is full just now. Try again later.')}},trouble:t=>onlineSay(t)}});
     voice=createVoice({room:live.room,tie:TIE,context:()=>sound.context,way:store.get('voiceWay','player'),on:()=>voiceView()});kites.together=true;onlineSay(lagoon>1?`The first lagoon is full. You are in lagoon ${lagoon}.`:'');onlineView();return true};
-  const goOnline=async name=>{offline();onlineSay('Going online…');if(await connect(name,1,false))lend(windNow())};
+  const goOnline=async name=>{offline();score.reset();front=undefined;onlineSay('Going online…');if(await connect(name,1,false))lend(windNow())};
   const offline=()=>{turnNo++;if(!live&&!borrowed)return;voice?.leave();voice=null;leaving=live?.leave();live=null;crowd=[];kites.together=false;for(const id of[...kites.guests.keys()])kites.guest(id,null);for(const e of marks.values())e.remove();marks.clear();giveBack();onlineSay('');onlineView();for(const k in charts)charts[k].draw()};
   // a phone that slept has lost the others: come in again under the same name. Closing the page says goodbye
   let slept=0;document.addEventListener('visibilitychange',()=>{voice?.away(document.hidden);if(document.hidden)slept=Date.now();else if(live&&Date.now()-slept>15000){const{name,lagoon}=live,v=voice?.mode&&[voice.mode,voice.muted];voice?.leave();voice=null;leaving=live.leave();live=null;connect(name,lagoon,true).then(()=>{if(v&&live)speak(...v)})}});
@@ -396,8 +404,8 @@ try{
       else if(e.k==='kitedown'){if(e.why==='calm')toast('Too little wind here: the kite came down',2.6);else if(e.why==='stall')toast('Held in too long: the kite stalled and fell back\nLet the bar out sooner',3);else if(e.why==='slack')toast('The lines went slack and the kite fell out of the sky\nDo not ride at it: edge away',3);else if(e.why==='flown')toast('The kite sank into the water\nHold it up with a little pull on the upper end',3)}
       else if(e.k==='lost'){sound.gear('board');toast('Your board floats away. Fly the kite to its side: it drags you there',4)}else if(e.k==='board')toast('You have the board. Fly the kite to one side to start',2.6);else if(e.k==='boardback')toast('Your board is back. Fly the kite to one side to start',2.4)
       else if(e.k==='rescue'){ride({course:!!G.course,lesson:!!G.lesson,keep:true,said:'A boat brought you back to the wind'});return}
-      else if(e.k==='trick')pop(e.name+'!','',1);else if(e.k==='slid'){G.pts+=e.pts;pop(e.name+'!','+'+e.pts+' · '+e.secs.toFixed(1)+' s',2)}else if(e.k==='wipe'){landed(e);pop(e.sink>7?'Slam!':'Splash!',(e.why==='hard'&&real()?'Too hard. Fly the kite forward just before you land':WHY[e.why])||'',2.4);sound.splash(e.sink)}
-      else if(e.k==='land'){landed(e);G.pts+=e.pts;G.high=Math.max(G.high,e.height);if(e.height>G.top){G.top=e.height;store.set('high',e.height)}sound.land(e.sink,e.height);const best=e.pts>G.best&&e.pts>=40;if(best){G.best=e.pts;store.set('best',e.pts)}
+      else if(e.k==='trick')pop(e.name+'!','',1);else if(e.k==='slid'){G.pts+=e.pts;scored(e.pts);pop(e.name+'!','+'+e.pts+' · '+e.secs.toFixed(1)+' s',2)}else if(e.k==='wipe'){landed(e);pop(e.sink>7?'Slam!':'Splash!',(e.why==='hard'&&real()?'Too hard. Fly the kite forward just before you land':WHY[e.why])||'',2.4);sound.splash(e.sink)}
+      else if(e.k==='land'){landed(e);G.pts+=e.pts;scored(e.pts);G.high=Math.max(G.high,e.height);if(e.height>G.top){G.top=e.height;store.set('high',e.height)}sound.land(e.sink,e.height);const best=e.pts>G.best&&e.pts>=40;if(best){G.best=e.pts;store.set('best',e.pts)}
         if(e.tricks.length||e.height>1.5)pop('+'+e.pts+(best?'  New best!':''),[e.rough?'Rough landing, half points':e.soft?'Soft landing':'',e.tricks.join(' + '),e.height.toFixed(1)+' m high',e.secs.toFixed(1)+' s'].filter(Boolean).join(' · '),2.6);const t=+S.tips&&tip(e,real());if(t)toast(t,3)}}
     // the lesson; and in a free ride the same teacher helps when the kite is in the water or the board is gone
     const L=G.lesson,w0=kites.wind[0];if(L&&!L.over){L.step(dt,m,w0,rules);const did=L.take();if(did){store.set('lesson',L.over?0:L.at);pop('Well done!',did,1.8);if(L.over){m.school=null;m.easy=!!+S.easy;toast('You can kite now! Ride on as long as you like',5)}}card(L.over?null:L.hint)}
