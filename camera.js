@@ -2,7 +2,7 @@
 // A phone held upright sees only half as far to the side as up and down, and the kite is more than 20 m away from the rider. So a camera first turns until both are in the picture, and when that is not enough it draws back and sees wider
 const {sin,cos,tan,atan,atan2,hypot,min,max,sign,PI}=Math,clamp=(x,a,b)=>min(b,max(a,x)),wrap=a=>atan2(sin(a),cos(a)),fade=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 /** far: metres from him. el: how high above him, as an angle. turn: how far round from the wind's way to where he rides */
-export const CAMS={side:{far:8.6,el:.07,turn:1.2,lag:.8},behind:{far:11.5,el:.17,turn:.6,lag:.45,steady:{far:13.5,el:.19,tilt:.75,low:.34,air:.6}},above:{far:17,el:.60,turn:.6,lag:.4,steady:{far:22,el:.56,tilt:.5,low:.40,air:.3}},close:{far:3.45,el:.13,turn:.62,lag:.45,both:0,low:.02}};
+export const CAMS={side:{far:8.6,el:.07,turn:1.2,lag:.8},behind:{far:11.5,el:.17,turn:.6,lag:.45,steady:{far:13.5,el:.19,tilt:.75,low:.34,air:.6}},above:{far:17,el:.60,turn:.6,lag:.4},close:{far:3.45,el:.13,turn:.62,lag:.45,both:0,low:.02}};
 /** CALM: behind and above stay straight behind his back while he rides and jumps. They turn when he turns and never for the kite, which may leave the picture to the side (the dial shows it). far, el: where they stand; tilt: how much of the way they look up to the kite; low: how far under the middle he is; air: how much further back they go for a jump.
  * With the kite in the water, and while he sits, swims, lies or walks, they look for the kite as the others do: he needs it then. gives 0 or 1 */
 export const calmly=(m,C)=>C.steady&&!m.kd&&RIDES.has(m.mode)?1:0;
@@ -14,6 +14,12 @@ export function swing(s,m,wind,dt,{lag=0,fresh=false,down=0}={}){const side=m.si
     const to=m.kd?down:(m.mode==='turn'?side*.35:m.mode==='wipe'?stay:m.mode==='sit'?side:m.mode==='off'?side*1.35:v>3?way:m.mode==='air'||m.mode==='carve'?stay:side*1.35)-side*lag;
   if(new_){s.a=to;s.v=0;return to}
   for(let left=dt;left>1e-6;left-=1/60){const h=min(left,1/60),w=SWING.pull;s.v=clamp(s.v+(w*w*(to-s.a)-2*w*s.v)*h,-SWING.most,SWING.most);s.a+=s.v*h}return s.a}
+/** ABOVE. It never turns by itself: it looks the way the wind blows, to where the kite flies, whichever way he rides, so right on the bar is always right on the screen. Only a finger turns it, and then it stays so. To keep him and the kite
+ * both in the picture it slides to the side instead, half of the way to the kite. far: how far back, by how narrow the picture is; el: how high; tilt, low: as in the steady cameras; room: metres to each side that have to be seen; slide, soft: how quickly */
+export const ABOVE={el:.60,tilt:.45,low:.34,room:15,least:29,most:38,part:.5,slide:2.8,air:.22};
+export const aboveFar=(aspect,fov=68)=>clamp(ABOVE.room/(tan(fov/114.592)*aspect)-7,ABOVE.least,ABOVE.most);
+/** how far to the right of him the middle of the picture should lie. heading: the way the camera looks; kite: from him to the kite, in metres */
+export const aboveSlide=(heading,kite)=>(kite[0]*cos(heading)+kite[2]*sin(heading))*ABOVE.part;
 /** HIS OWN ANGLE. Who turned the camera with a finger, say to look at the island from the side, still looks at it when he rides back: the angle is mirrored, in step with the swing. Kept without that, the view would go right round.
  * s: {k}, kept by the caller. gives 1 riding to the right, -1 to the left, and what lies between while he changes over: what the finger's angle is multiplied with */
 export function mirror(s,m,wind,dt,fresh=false){const side=m.side<0?-1:1;if(fresh||!Number.isFinite(s.k)){s.k=side;s.v=0;return side}if(m.kd||m.mode==='wipe'||m.mode==='walk')return s.k;

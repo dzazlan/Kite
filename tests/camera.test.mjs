@@ -1,6 +1,6 @@
 // Where the cameras stand and look. node --test tests/camera.test.mjs
 import test from 'node:test';import assert from 'node:assert/strict';
-import {CAMS,frame,project,Lens, follow, aim, calmly, swing, mirror, SWING} from '../camera.js';
+import {CAMS,frame,project,Lens, follow, aim, calmly, swing, mirror, SWING, ABOVE, aboveFar, aboveSlide} from '../camera.js';
 const PHONE=.53,PAD=1.33,dir=(az,el,r)=>[Math.sin(az)*Math.cos(el)*r,Math.sin(el)*r,-Math.cos(az)*Math.cos(el)*r];
 // the wind blows to azimuth 0; the kite stands at `clock` from straight up (0) to the water's edge (±1.4), some way into the wind
 const kiteAt=(clock,deep,line)=>{const p=[Math.sin(clock),Math.cos(clock)],f=Math.hypot(...p,deep);return[p[0]/f*line,1+p[1]/f*line,-deep/f*line]};
@@ -22,7 +22,7 @@ test('a moving rider turns the camera with him, a standing one does not', () => 
 });
 
 test('behind and above: straight behind him and not turned by the kite; with the kite down they look for it', () => {
-  for (const cam of ['behind', 'above']) { const C = CAMS[cam], S = C.steady;
+  for (const cam of ['behind']) { const C = CAMS[cam], S = C.steady;
     assert.equal(calmly({ mode: 'ride' }, C), 1); assert.equal(calmly({ mode: 'air' }, C), 1);
     for (const m of [{ mode: 'ride', kd: 1 }, { mode: 'sit' }, { mode: 'wipe' }, { mode: 'walk' }]) assert.equal(calmly(m, C), 0);
     for (const c of [-1.3, -.6, 0, .6, 1.3]) { const e = aim({ X: 0, Y: 1 + S.far * Math.sin(S.el), Z: S.far * Math.cos(S.el), fov: 68 }, { aspect: PHONE, rider: [0, 1, 0], kite: kiteAt(c, .3, 22), calm: 1, tilt: S.tilt, low: S.low }), r = project(e, PHONE, [0, 1, 0]);
@@ -48,3 +48,8 @@ test('looked at from the side by hand: after the change of direction the view is
   const at = t => t < 2 ? ['ride', 94, 9, 1] : t < 2.7 ? ['turn', 105, 4, 1] : t < 4 ? ['off', -75, 2, -1] : ['ride', -94, 9, -1];
   for (let t = 0; t < 9; t += 1 / 60) { const [mode, deg, v, side] = at(t), m = { mode, side, vx: Math.sin(deg * D) * v, vz: -Math.cos(deg * D) * v }, a = swing(s, m, 0, 1 / 60) - yaw * mirror(h, m, 0, 1 / 60); first ??= a; far = Math.max(far, Math.abs(a - first)); if (was !== null) quick = Math.max(quick, Math.abs(a - was) * 60); was = a; }
   assert.ok(far < 25 * D, 'the view went round by ' + far / D); assert.ok(quick < .6, 'quick ' + quick); });
+
+test('above: one fixed way to look, and he and the kite both in the picture wherever it flies', () => { for (const aspect of [PHONE, .47, PAD]) for (const wind of [0, 2.1]) for (let c = -1.2; c <= 1.21; c += .1) for (const deep of [.15, .5]) {
+  const k = kiteAt(c, deep, 22), o = [k[0], k[1] - 1, k[2]], kite = [o[0] * Math.cos(wind) - o[2] * Math.sin(wind), o[1], o[0] * Math.sin(wind) + o[2] * Math.cos(wind)], s = aboveSlide(wind, kite), far = aboveFar(aspect), mid = [Math.cos(wind) * s, 1, Math.sin(wind) * s];
+  const e = aim({ X: mid[0] - Math.sin(wind) * Math.cos(ABOVE.el) * far, Y: 1 + Math.sin(ABOVE.el) * far, Z: mid[2] + Math.cos(wind) * Math.cos(ABOVE.el) * far, fov: 68 }, { aspect, rider: mid, kite: [kite[0], 1 + kite[1], kite[2]], calm: 1, tilt: ABOVE.tilt, low: ABOVE.low }), r = project(e, aspect, [0, 1, 0]), q = project(e, aspect, [kite[0], 1 + kite[1], kite[2]]), at = `aspect ${aspect} clock ${c.toFixed(1)} deep ${deep} rider ${r.map(v => v.toFixed(2))} kite ${q.map(v => v.toFixed(2))}`;
+  assert.ok(Math.abs(Math.atan2(Math.sin(e.yaw - wind), Math.cos(e.yaw - wind))) < 1e-9, 'it turned'); assert.ok(Math.abs(r[0]) < .9 && Math.abs(r[1]) < .9, at); assert.ok(Math.abs(q[0]) < .95 && Math.abs(q[1]) < .95, at); } });
