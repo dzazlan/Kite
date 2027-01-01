@@ -7,6 +7,7 @@ import {createTape,RATE} from '../replay.js';
 import {createRider} from './player/rider.js';
 import {createBoard} from './player/board.js';
 import {createBarAndLines} from './player/bar.js';
+import {LINES_MOST} from './player/lines.js';
 import {createKite,createKiteRig} from './player/kite.js';
 import {place} from './player/light.js';
 import {createSkim,createHeave,HEAVE} from './chop.js';
@@ -306,6 +307,8 @@ const STANCE={
   const tf=dirOf(f0);
   for(const s of'LR'){const g=s==='L'?1:-1,q=5+(s==='L'?0:3),fr=H?H[s].h:s===loose?free:0,sh=go(C,'chest','ua'+s,c0);
    const ax=x2.map(v=>v*g),HR=rel(fd(ax,hd),BD['ha'+s]);let wr=add(add(bar,x2,g*wide(s)),mul(HR,sub(j['ha'+s],j['grip'+s])));let H2=HR;
+   // clearing twisted lines (twist.js): one hand pushes its end of the bar round and lets it run, the other opens and draws back out of its way, until the bar comes round into both
+   if(own&&r.loose>.001){const push=s===rear?1-sst(.20,.40,r.spinAt):0,a=clamp(r.barTurn,-1.2,1.2)*push,x3=x2.map((v,i)=>v*cos(a)-BB[2][i]*sin(a)),back=r.loose*(1-push);wr=add(add(add(add(bar,x3,g*wide(s)),mul(HR,sub(j['ha'+s],j['grip'+s]))),y2,-.10*back),x2,g*.035*back)}
    if(fr>.01){const swim=r.me?sst(.4,.9,r.swim||0):0,o=lerp3(add(add(add(sh,C[0],g*.36),UP,-.20+.05*sin(r.ph*2.7)),dirOf(wdir+PI),.16),add(add(sh,dirOf(wdir+r.side*2.3),.52),UP,-.06),swim),k=sst(0,1,fr);const out=H?H[s].b:arm&&s===r.armS?1:0;if(out){const b=add(add(add(sh,C[0],g*STANCE.reach[0]),tf,-STANCE.reach[1]),UP,STANCE.reach[2]+.03*sin(r.ph*2.7));for(let i=0;i<3;i++)o[i]+=(b[i]-o[i])*out}
     // riding with one hand, the free arm is straight and reaches for the water: down, out on its own side and a little back, never across the body
     if(own&&r.go>.01){const n=unit(add(add(C[0].map(v=>v*g*STANCE.water[0]),tf,-STANCE.water[1]),UP,-STANCE.water[2])),w=add(sh,n,(BD.l[0]+BD.l[1])*.995),q=r.go*(1-swim);for(let i=0;i<3;i++)o[i]+=(w[i]-o[i])*q}
@@ -335,12 +338,14 @@ const STANCE={
   else if(old&&r.had){const F=frameAt(U,18),w=e;lay(between(F,r.had.R,w),lerp3(placeAt(U,18),[r.had.X-r.X,r.had.Y-r.y,r.had.Z-r.Z],w))}
   const o={bar:at(P.bar),BB:P.BB,hook:at(P.hook),MF:P.MF};r.palms={L:P.open.L*e,R:P.open.R*e};r.body={pel:P.pel,chest:P.chest,feet:P.feet,hands:P.hands,axis:P.axis,sea};if(!old)return o;
   return{bar:lerp3(old.bar,o.bar,e),BB:between(old.BB,o.BB,e),hook:lerp3(old.hook,o.hook,e),MF:between(old.MF,o.MF,e)}};
+ // the bar turned round the lines it runs on, by a (rad)
+ const turnBar=(F,a)=>{if(!a)return F;const c=cos(a),s=sin(a);return[F[0].map((v,i)=>v*c-F[2][i]*s),F[1],F[2].map((v,i)=>v*c+F[0][i]*s)]};
  const stand=(m,F,o)=>{m.matrix.set(F[0][0],F[1][0],F[2][0],o[0],F[0][1],F[1][1],F[2][1],o[1],F[0][2],F[1][2],F[2][2],o[2],0,0,0,1);m.matrixWorldNeedsUpdate=true};
  const seg=(a,b,c,tint=0)=>{const L=lines,i=L.n;if((i+1)*4>L.A.array.length||!Number.isFinite(a[0]+a[1]+a[2]+b[0]+b[1]+b[2]))return;L.n++;L.A.array.set([a[0],a[1],a[2],c],i*4);L.B.array.set([b[0],b[1],b[2],tint],i*4)};
  const draw=(r,K)=>{const x=r.X-o3.X,z=r.Z-o3.Z,{bar,BB,hook,MF}=pose(r,K.uB),m=K.m.matrix,mine=r.me&&hero,at=v=>[x+v[0],r.y+v[1],z+v[2]],w=dirOf(wdir),sea=ctx.m.sea?.height?.(r.X,r.Z)||0;m.makeTranslation(x,r.y,z);K.sea=sea;K.m.matrixWorldNeedsUpdate=true;
   const see=hypot(r.X-V.X,r.Z-V.Z,V.Y)<2200,o=at(bar);K.m.visible=see&&!mine;
   if(r.me){const e=k=>K.uB[k].y*1.70+K.uB[k].z*.10+K.uB[k].w;r.eye=[r.X+e(12),r.y+e(13),r.Z+e(14)]}
-  if(mine){hero.mesh.matrix.copy(m);hero.mesh.matrixWorldNeedsUpdate=true;hero.look({ground:sea,inside:!!api.inside,wind:[w[0]*wspd-(r.vx||0),r.air?-(r.vy||0):0,w[2]*wspd-(r.vz||0)],time:ctx.time,open:r.lie_>0?r.palms:null});const[a,b,c]=[K.uB[54],K.uB[55],K.uB[56]];place(plank.mesh,[[a.x,b.x,c.x],[a.y,b.y,c.y],[a.z,b.z,c.z]],at([a.w,b.w,c.w]));plank.ground=sea;r.deck=plank.mesh.matrix.elements}
+  if(mine){hero.mesh.matrix.copy(m);hero.mesh.matrixWorldNeedsUpdate=true;hero.look({ground:sea,inside:!!api.inside,wind:[w[0]*wspd-(r.vx||0),r.air?-(r.vy||0):0,w[2]*wspd-(r.vz||0)],time:ctx.time,open:r.lie_>0?r.palms:r.loose>.01?{L:r.loose,R:r.loose}:null});const[a,b,c]=[K.uB[54],K.uB[55],K.uB[56]];place(plank.mesh,[[a.x,b.x,c.x],[a.y,b.y,c.y],[a.z,b.z,c.z]],at([a.w,b.w,c.w]));plank.ground=sea;r.deck=plank.mesh.matrix.elements}
   // the kite sits square to its lines, with its front edge a little towards the rider
   const kp=add(o,r.D,r.me&&r.line||LINE),f=unit(add(r.kf,r.D,-.10)),y=unit(add(r.D,f,-dot(r.D,f))),X=cross(y,f);
   // The back lines go from the bar's ends to the wing's tips, each always to its own: when the kite is looped they wind round each other and come free again. Only after a kite has lain on the water may they change over, and that slowly
@@ -349,7 +354,7 @@ const STANCE={
   // the player's: createKiteRig in player/kite.js does the rest
   if(mine){K.k.visible=false;wing.visible=true;const H=r.loopAt=at(hook),sun=ctx.day.uSun.value,down=!!(r.kd||r.released&&r.mode!=='air'||r.mode==='wipe'&&r.drop),x_=r.in?.x||0;
    Object.assign(wire.now,{D:r.D,nose:r.kf,wind:w,hook:H,bar:o,line:(r.line||LINE)+1,area:r.size,steer:r.steer,cross:r.ls,swap:r.ls<0?-1:1,pull:r.kd||r.released?0:r.E??1,slack:r.slack||0,sheet:clamp(r.in?.pow??.6),down,free:!!r.released,side:r.kds||r.side,pulled:abs(x_)>.22?sign(x_):r.easy&&r.kdp>.02?(r.tip?(r.wait>.7?-r.kds:0):r.kds):0,tip:!!r.tip,part:r.kd?r.kdp||0:0,
-    hand:{F:BB,p:o},grip:{F:MF,p:H},blow:w,force:wspd,water:(X,Z)=>r.mode==='walk'?ctx.ground(X+o3.X,Z+o3.Z):ctx.m.sea?.height?.(X+o3.X,Z+o3.Z)||0,ground:p=>{const up=max(0,p[1])/max(.2,sun.y);return ctx.ground(p[0]+o3.X-sun.x*up,p[2]+o3.Z-sun.z*up)}});
+    coil:r.coil||0,hand:{F:turnBar(BB,r.barTurn||0),p:o},grip:{F:MF,p:H},blow:w,force:wspd,water:(X,Z)=>r.mode==='walk'?ctx.ground(X+o3.X,Z+o3.Z):ctx.m.sea?.height?.(X+o3.X,Z+o3.Z)||0,ground:p=>{const up=max(0,p[1])/max(.2,sun.y);return ctx.ground(p[0]+o3.X-sun.x*up,p[2]+o3.Z-sun.z*up)}});
    const S=wire.updateKiteAndLines(tick),kiteEnds=wire.ends;
    // rings on the water: round him when he is slow in it (a planing board leaves its wake instead), and under the kite when it is low
    const rip=ctx.day.uRip?.value;if(rip){const sp=hypot(r.vx||0,r.vz||0),in_=r.mode!=='walk'&&!r.air&&r.y-sea<.6;rip[0].set(x,z,in_?clamp(1-(sp-1.5)/4,0,1):0,0);rip[1].set(S.p[0],S.p[2],clamp(1-(S.p[1]-sea-1.5)/6,0,1),0)}if(S.hit){burst([S.p[0]+o3.X,.1,S.p[2]+o3.Z],46,.95,[w[0]*2,0,w[2]*2]);r.ev?.push({k:'kitehit'})}
@@ -475,7 +480,7 @@ const own=v=>{if(hero)hero.visible=plank.visible=gear.visible=wing.visible=v};
   // the foam line behind his board: thin and hard on its edge, wide and soft when flat
   if(dt&&ctx.m.sea?.height){trail??=createTrail(ctx);const v=hypot(r.vx,r.vz)||1;trail.update(dt,{X:r.X-r.vx/v*.7,Z:r.Z-r.vz/v*.7,on:r.mode==='ride'&&v>2.4,strong:clamp((v-2.4)/6),dig:clamp(abs(r.lean))},ctx.m.sea.height)}const L=lines;L.m.geometry.instanceCount=L.n;L.m.visible=L.n>0;for(const a of[L.A,L.B]){a.clearUpdateRanges();a.addUpdateRange(0,max(4,L.n*4));a.needsUpdate=true}upload()};
  // ---------- the replay (replay.js): what is drawn of the player goes on a tape as numbers, and the same figure, kite and lines are put where they were
- const parts=()=>parts.l??=[plank.mesh,wing.mesh,gear.parts.bar,gear.parts.middle,gear.parts.low,gear.parts.upper,...gear.parts.sides],LINES=104,UB=57*4,TAPE=UB+8*16+LINES*7;let tape=null;
+ const parts=()=>parts.l??=[plank.mesh,wing.mesh,gear.parts.bar,gear.parts.middle,gear.parts.low,gear.parts.upper,...gear.parts.sides],LINES=LINES_MOST,UB=57*4,TAPE=UB+8*16+LINES*7;let tape=null;
  const record=(r,sea,S)=>(tape??=api.tape=createTape(TAPE)).put(tick,(H,D,h,d)=>{H.set([0,o3.X,o3.Z,r.X,r.y,r.Z,sea,0,r.mode==='air'?1:0,S.limp,S.luff,S.twist],h);const u=mesh[ME].uB;for(let i=0;i<57;i++){const v=u[i];D[d+i*4]=v.x;D[d+i*4+1]=v.y;D[d+i*4+2]=v.z;D[d+i*4+3]=v.w}d+=UB;
   for(const m of parts()){D.set(m.matrix.elements,d);d+=16}const g=gear.lines.geometry,n=min(LINES,g.instanceCount),A=g.attributes.iA.array,B=g.attributes.iB.array,C=g.attributes.iC.array;H[h+7]=n;for(let i=0;i<n;i++,d+=7){const j=i*3;for(let k=0;k<3;k++){D[d+k]=A[j+k];D[d+3+k]=B[j+k]}D[d+6]=Math.round(clamp(C[j])*255)*65536+Math.round(clamp(C[j+1])*255)*256+Math.round(clamp(C[j+2])*255)}});
  const was={air:0,em:0};

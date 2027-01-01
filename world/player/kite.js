@@ -129,5 +129,5 @@ export function createKiteRig(wing,rig){const flight=createFlight(wing.feet),now
     this.ends.front.forEach((f,i)=>{const c=[0,1,2].map(n=>f.ends.reduce((a,e)=>a+e[n],0)/f.ends.length),d=sub(f.knot,c),l=Math.hypot(...d),to=unit(sub(q.hook,c)),shake=(.02+.07*(1-Math.min(1,q.sheet*1.6))+.12*(q.slack||0))*k;
       f.knot=c.map((v,n)=>v+(d[n]*.4+to[n]*l*.6)+shake*Math.sin(time*(7+n*2.3)+i*2+n))});
     // deep: 0 with the kite at the edge of the wind window, 1 well down the wind
-    const from=rig.update({hand:q.hand,hook:q.grip,kite:this.ends}),deep=min(1,max(0,(q.D[0]*q.wind[0]+q.D[1]*q.wind[1]+q.D[2]*q.wind[2])/.62));
-    this.lines=rig.own.updateLines(delta,this.ends,from,q.sheet,q.sheet<.12,q.force,q.down||q.free,{load:q.pull,deep,steer:q.steer,climb:q.part,pulled:q.pulled,slack:q.slack,free:q.free,blow:q.blow,length:q.line,sea:(x,z)=>q.water(x,z)+.06});return S}}}
+    const from=rig.update({hand:q.hand,hook:q.grip,kite:this.ends,coil:q.coil}),deep=min(1,max(0,(q.D[0]*q.wind[0]+q.D[1]*q.wind[1]+q.D[2]*q.wind[2])/.62));
+    this.lines=rig.own.updateLines(delta,this.ends,from,q.sheet,q.sheet<.12,q.force,q.down||q.free,{load:q.pull,deep,steer:q.steer,climb:q.part,pulled:q.pulled,slack:q.slack,coil:q.coil,free:q.free,blow:q.blow,length:q.line,sea:(x,z)=>q.water(x,z)+.06});return S}}}

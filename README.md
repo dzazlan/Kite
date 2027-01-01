@@ -15,6 +15,7 @@ To play it, serve this folder and open the page, for example `python3 -m http.se
 - `ui/setup.js`: the gear and spot screen. `ui/chart.js`: the map that one can drag, zoom and tap, there and during a ride. `ui/art/`: the drawing on the loading screen (cut from Jazlan's own), its contour lines (the real reefs of the atoll) and the pictures of boards and kite (taken from the game's models).
 - `loading.js`: the loading screen, which starts before the world's files have arrived. `LOADING.open()`, `.set(0 to 1)`, `.say()`, `.done()`, `.fail()`.
 - `rider.js`: the rules of riding: wind, kite, jumps, tricks, crashes, the kite in the water and the safety release. No drawing in it.
+- `twist.js`: twisted lines. Each roll or spin lays the steering lines once round the front lines, one the other way takes the turn out again, and so does a kite loop in the roll. Riding quietly again he spins the bar by himself and the lines are clear. Never changes steering or pull. `TWIST` at the top holds the times; `world/player/lines.js` (`COIL`) draws the winding.
 - `world/player/`: what belongs to the player, one function each, with what can be tuned at the top: `createRider()`, `createBoard()`, `createBarAndLines()`, `createKite()`. `light.js` gives their plain three.js materials the sun, sky, haze and shadows of this world.
 - `ui/film.css`: the look while riding, over the kit.
 - `ui/grips.js`: the two thumbs on the bar. No drawing in it. `ui/handbar.js`: the picture of the bar on the screen, drawn like the one in his hands, and how it swings (`Swing`, `SHAPE`).

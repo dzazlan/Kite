@@ -7,7 +7,7 @@
 // Then four lines: two from the middle, that split above the bar and carry the pull, and one from each end, that steer. They are in lines.js.
 import * as THREE from '../lib/three.module.min.js';
 import {daylight,place,PER_POINT} from './light.js';
-import {createLines} from './lines.js';
+import {createLines,coilOf} from './lines.js';
 
 // ---- to be tuned
 export const BAR={
@@ -73,13 +73,14 @@ export function createBarAndLines(ctx){const all=[];let count=0;
      * Puts bar, middle and leaders where they are now, in scene coordinates, and says where the four lines begin.
      * hand {F,p}: frame and middle of the bar; hook {F,p}: the harness hook, F[1] towards the kite; kite: its bridles (lines.js).
      */
-    update({hand,hook,kite}){place(bar,hand.F,hand.p);place(mid,hook.F,hook.p);
+    update({hand,hook,kite,coil=0}){place(bar,hand.F,hand.p);place(mid,hook.F,hook.p);
       const way=(a,b)=>b.map((v,i)=>v-a[i]),frame=d=>{const x=unit(cross(d,hand.F[2]));return[x,d,cross(x,d)]};
       const from=go(hook.p,hook.F[1],.15),to=way(from,hand.p),[lx,,lz]=frame(unit(to));place(low,[lx,to,lz],from);
       const far=lerp(kite.front[0].knot,kite.front[1].knot,.5),up=unit(way(hand.p,far)),top=go(hand.p,up,UPPER),split=go(top,up,SPLIT);place(upper,frame(up),hand.p);
-      return{split:[top,split],ends:kite.back.map((b,i)=>{const s=i?-1:1,e=[0,1,2].map(k=>hand.p[k]+hand.F[0][k]*s*END[0]+hand.F[1][k]*END[1]),
+      const tip=s=>[0,1,2].map(k=>hand.p[k]+hand.F[0][k]*s*END[0]),W=coilOf([tip(1),tip(-1)],[...kite.front,...kite.back].map(b=>b.knot),coil);   // wound lines: the leaders point to where they meet
+      return{split:[top,split],ends:kite.back.map((b0,i)=>{const b=W?{knot:lerp(b0.knot,W.C,W.k)}:b0;const s=i?-1:1,e=[0,1,2].map(k=>hand.p[k]+hand.F[0][k]*s*END[0]+hand.F[1][k]*END[1]),
         // the leader points along its line: a line that hangs leaves the bar lower than one that is tight
-        aim=b.knot.map((v,k)=>v-e[k]-(k===1?min(4*own.tension.sag[1+i],.55*Math.hypot(...b.knot.map((v,q)=>v-e[q]))):0)),d=unit(aim),x=unit(cross(d,hand.F[2]));place(sides[i],[x,d,cross(x,d)],e);return go(e,d,LEADER)})}},
+        aim=b.knot.map((v,k)=>v-e[k]-(k===1?(W?1-W.k:1)*min(4*own.tension.sag[1+i],.55*Math.hypot(...b.knot.map((v,q)=>v-e[q]))):0)),d=unit(aim),x=unit(cross(d,hand.F[2]));place(sides[i],[x,d,cross(x,d)],e);return go(e,d,LEADER)})}},
     /** dot: how many metres a dot of the screen is, one metre away */
     set dot(v){own.dot=v},
     get visible(){return bar.visible},set visible(v){for(const m of all)m.visible=v;own.mesh.visible=v}}}

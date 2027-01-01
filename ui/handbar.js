@@ -32,9 +32,10 @@ const PICTURE=`<defs><linearGradient id="hbGrip" x2="0" y2="1"><stop stop-color=
 /** draws into el, whose middle is the middle of the way of the bar. top: where the bar is when it is right out; travel: how far it comes down */
 export function handBar(el){const svg=document.createElementNS(NS,'svg'),swing=new Swing();svg.setAttribute('class','hand-bar');svg.setAttribute('aria-hidden','true');svg.innerHTML=PICTURE;el.appendChild(svg);
   const p={};for(const e of svg.querySelectorAll('[data-p]'))p[e.dataset.p]=e;const f=v=>v.toFixed(1),at=(e,x,y,a=0)=>e.setAttribute('transform',`translate(${f(x)} ${f(y)}) rotate(${f(a*57.3)})`);
-  const api={swing,step(dt,to,{top=34,travel=SHAPE.travel,slack=0,trim=0}={}){const q=swing.step(dt,to),H=SHAPE.half,y=top+travel*q.s,x=q.a*SHAPE.aside,a=q.r*SHAPE.tilt,foot=top+travel+34,far=q.k*SHAPE.lean,UP=-124;
+  const api={swing,step(dt,to,{top=34,travel=SHAPE.travel,slack=0,trim=0,turn=0}={}){const q=swing.step(dt,to),H=SHAPE.half*cos(turn),y=top+travel*q.s,x=q.a*SHAPE.aside,a=q.r*SHAPE.tilt,foot=top+travel+34,far=q.k*SHAPE.lean,UP=-124;
     // the bar rides on the depower line, which it pushes to its side: the line bends there
-    p.mid.setAttribute('d',`M0 ${f(foot)}L${f(x)} ${f(y)}L${f(x*.6+far)} ${UP}`);p.mid2.setAttribute('d',p.mid.getAttribute('d'));at(p.bar,x,y,a);
+    p.mid.setAttribute('d',`M0 ${f(foot)}L${f(x)} ${f(y)}L${f(x*.6+far)} ${UP}`);p.mid2.setAttribute('d',p.mid.getAttribute('d'));at(p.bar,x,y,a);if(turn)p.bar.setAttribute('transform',p.bar.getAttribute('transform')+` scale(${(Math.abs(cos(turn))<.03?.03:cos(turn)).toFixed(3)} 1)`);   // spun round its line (twist.js): seen from behind it gets narrow and wide again
+    
     const high=top-74,t=clamp((y-high)/(y-UP)),cx=mix(x,x*.6+far,t);at(p.cleat,cx,high,(x*.6+far-x)/(y-UP));
     // the trim: pulled down, the rope hangs further out of the cleat
     const out=6+trim*20;p.tail.setAttribute('d',`M8 4V${f(out+3)}`);at(p.pull,0,out);api.cleat=[cx,high];

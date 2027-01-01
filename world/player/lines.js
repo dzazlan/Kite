@@ -58,6 +58,18 @@ export function createTension(){let mean=null,since=9,was=false;const S={now:[1,
       S.sag[i]=sagOf(S.now[i],mix(i?MAX_SAG.steer:MAX_SAG.front,MAX_SAG.crash,S.crash),q.length)}
     return S}};return S}
 
+/** TWISTED: how the four lines lie when the steering lines are wound round the front ones (twist.js). Pulled tight they all meet where the way from the narrow bar to the wide kite is shortest, near him, wind round each other there and part again */
+export const COIL={radius:.016,pitch:.17,from:.5,full:.64,near:1.25,most:2.5,bits:10,slack:.15};   // metres, metres for each turn; slack: wound lines hold each other, so that little of it is left; up to half a turn the lines only cross; near: never closer to the bar
+/** a: the two ends of the bar, k: the four knots at the kite, t: turns. null when they only cross; else the middle of it, the way to the kite u with its two sides x y, how long it is, how many turns are wound, and how far it has come to be (0 to 1) */
+export function coilOf(a,k,t){const n=Math.abs(t);if(!(n>COIL.from))return null;const m=[0,1,2].map(i=>(a[0][i]+a[1][i])/2),q=[0,1,2].map(i=>k.reduce((s,p)=>s+p[i],0)/k.length),d=q.map((v,i)=>v-m[i]),l=Math.hypot(...d)||1,u=d.map(v=>v/l),
+    r=Math.hypot(...a[0].map((v,i)=>v-a[1][i]))/2,R=Math.hypot(...k.at(-1).map((v,i)=>v-k.at(-2)[i]))/2,turns=min(COIL.most,n)-COIL.from,long=.03+COIL.pitch*turns,at=clamp(l*r/(r+R),COIL.near,l*.4)+long/2;
+  let x=[u[1],-u[0],0];if(Math.hypot(...x)<.2)x=[0,u[2],-u[1]];const h=Math.hypot(...x);x=x.map(v=>v/h);return{C:m.map((v,i)=>v+u[i]*at),u,x,y:[u[1]*x[2]-u[2]*x[1],u[2]*x[0]-u[0]*x[2],u[0]*x[1]-u[1]*x[0]],long,turns:turns*sign_(t),k:sst(COIL.from,COIL.full,n)}}
+const sign_=v=>v<0?-1:1;
+/** the points of one line through it, from the bar's side to the kite's. a: where the line begins, b: its knot */
+export function through(W,a,b,bits=COIL.bits){const d=b.map((v,i)=>v-W.C[i]),on=v=>v[0]*d[0]+v[1]*d[1]+v[2]*d[2],end=Math.atan2(on(W.y),on(W.x)),n=max(2,Math.ceil(bits*Math.abs(W.turns)/(COIL.most-COIL.from))),l=Math.hypot(...b.map((v,i)=>v-a[i]))||1,out=[];
+  for(let i=0;i<=n;i++){const s=i/n-.5,g=end-W.turns*2*PI*(.5-s),c=Math.cos(g)*COIL.radius,q=sin(g)*COIL.radius,p=W.C.map((v,j)=>v+W.u[j]*W.long*s+W.x[j]*c+W.y[j]*q);
+    if(W.k<1){const f=clamp(p.reduce((z,v,j)=>z+(v-a[j])*(b[j]-a[j]),0)/l/l);for(let j=0;j<3;j++)p[j]=mix(a[j]+(b[j]-a[j])*f,p[j],W.k)}out.push(p)}return out}
+
 const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
 /** the points of one line from a to b into out (3 numbers each); gives back how many pieces there are.
  * sag in metres; wind: where to it blows, length 1; loop 0 to 1: the soft bends a slack line gets near kite and bar; sea(x,z): height of the water there, on which it comes to lie; time, phase: it sways slowly */
@@ -94,8 +106,10 @@ export function createRope(){const N=ROPE.pieces,P=new Float32Array((N+1)*3),O=n
     for(let i=1;i<N;i++){const j=i*3,t=i/N,most=sag*5*t*(1-t)+.02;let x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t;const dx=P[j]-x,dy=P[j+1]-y,dz=P[j+2]-z,l=Math.hypot(dx,dy,dz);if(l>most){const f=most/l;P[j]=x+dx*f;P[j+1]=y+dy*f;P[j+2]=z+dz*f}}
     return P}}}
 
+/** the most pieces all lines together ever need */
+export const LINES_MOST=4*LINE_POINTS+48+4*(COIL.bits+2);
 /** All lines in one draw call: ribbons two triangles wide that always turn to the eye. No tubes, so no facets and very few triangles. */
-export function createLines(ctx){const MOST=4*LINE_POINTS+48,g=new THREE.InstancedBufferGeometry(),ia=k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MOST*3),3);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a},A=ia('iA'),B=ia('iB'),C=ia('iC'),uDot={value:.001},tension=createTension();
+export function createLines(ctx){const MOST=LINES_MOST,g=new THREE.InstancedBufferGeometry(),ia=k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MOST*3),3);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a},A=ia('iA'),B=ia('iB'),C=ia('iC'),uDot={value:.001},tension=createTension();
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,-1,0,1,-1,0,1,1,0,0,1,0]),3));g.setIndex([0,1,2,0,2,3]);
   const ropes=Array.from({length:4},createRope),white=new THREE.Color(LINE_COLOR),tint=c=>white.clone().lerp(new THREE.Color(c),TINT).toArray(),WHITE=white.toArray(),LEAD=new THREE.Color(LINE_LEFT).toArray(),SIDE=[tint(LINE_LEFT),tint(LINE_RIGHT)],pts=new Float32Array((LINE_POINTS*2+1)*3);let n=0,time=0;
   // the ribbon is one dot wider than the line, and that dot fades out: a clean, thin edge without steps
@@ -122,6 +136,8 @@ export function createLines(ctx){const MOST=4*LINE_POINTS+48,g=new THREE.Instanc
     updateLines(delta,kite,bar,powerFactor,isDepowered,windStrength,isCrashed,more={}){n=0;time=(time+delta)%1000;
       const S=tension.step(delta,{...more,power:powerFactor,depowered:isDepowered,wind:windStrength,crashed:isCrashed}),o={wind:more.blow,sea:more.sea,time},bulge=1+3*clamp(more.slack||0);   // really slack it hangs in long loops
       put(bar.split[0],0,bar.split[1],0,WHITE);
-      kite.front.forEach((f,i)=>{line(i,bar.split[1],f.knot,S.sag[0]*bulge,{...o,phase:i*1.7},WHITE,delta);for(const e of f.ends)leg(f.knot,e,S.sag[0],WHITE)});
-      kite.back.forEach((b,i)=>{line(2+i,bar.ends[i],b.knot,S.sag[1+i]*bulge,{...o,phase:3+i*2.1},SIDE[i],delta,LEAD);for(const e of b.ends)leg(b.knot,e,S.sag[1+i],SIDE[i])});
+      // wound round each other: each line first goes to that place, round the others, and from there hangs to the kite as it always does
+      const W=coilOf(bar.ends,[...kite.front,...kite.back].map(b=>b.knot),more.coil||0),held=mix(1,COIL.slack,sst(.15,COIL.from,Math.abs(more.coil||0))),from=(a,b,c,head)=>{if(!W)return a;const q=through(W,a,b);led(a,0,q[0],0,c,head);for(let i=1;i<q.length;i++)put(q[i-1],0,q[i],0,c);return q.at(-1)};
+      kite.front.forEach((f,i)=>{line(i,from(bar.split[1],f.knot,WHITE),f.knot,S.sag[0]*bulge*held,{...o,phase:i*1.7},WHITE,delta);for(const e of f.ends)leg(f.knot,e,S.sag[0],WHITE)});
+      kite.back.forEach((b,i)=>{line(2+i,from(bar.ends[i],b.knot,SIDE[i],LEAD),b.knot,S.sag[1+i]*bulge*held,{...o,phase:3+i*2.1},SIDE[i],delta,W?null:LEAD);for(const e of b.ends)leg(b.knot,e,S.sag[1+i],SIDE[i])});
       g.instanceCount=n;for(const a of[A,B,C]){a.clearUpdateRanges();a.addUpdateRange(0,n*3);a.needsUpdate=true}return S}}}
