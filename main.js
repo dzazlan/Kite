@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='4.52';
+const VERSION='4.53';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {TIDE,moving,springs,tideWords} from './world/lagoon.js';
@@ -51,17 +51,17 @@ try{
   // settings kept before there were sliders
   if(S.controls==='classic'||S.controls!=='bar'&&S.controls!=='one')S.controls=S.controls==='classic'?'one':'bar';   // the classic buttons of before are the one-handed mode now
   if('sound' in S){if(!+S.sound)S.volume=0;delete S.sound}if('travel' in S){S.sense=senseOf(+S.travel);delete S.travel}
-  // the game starts wide and from behind, with a lighter bar. Who played before gets that once too, then keeps their own choice
+  // the game starts with the camera above, with a lighter bar. Who played long before gets that once too, then keeps their own choice
   // a camera turned by accident used to stay turned for ever. Everyone gets the one that goes back, once; who then wants it to stay can say so in the settings
   if(store.get('above',0)<1){const z=store.get('zoom',null);if(z){z[3]=1;store.set('zoom',z)}store.set('above',1)}   // another picture from above: begin with it as it is meant
   if(store.get('lookback',0)<1){S.look='back';store.set('settings',S);store.set('lookback',1)}
-  if(store.get('start',0)<1){if(+S.see===80)S.see=50;const z=store.get('zoom',null);if(z){z[2]=1;store.set('zoom',z)}store.set('view',2);store.set('settings',S);store.set('start',1)}
+  if(store.get('start',0)<1){if(+S.see===80)S.see=50;const z=store.get('zoom',null);if(z){z[2]=1;store.set('zoom',z)}store.set('view',3);store.set('settings',S);store.set('start',1)}
   let box={getItem(){return null},setItem(){},removeItem(){}};try{box=sessionStorage}catch{}const rescue=createRescue({box}),fewer=lighter(rescue.times);   // after a fall: a smaller picture for this visit
   let world=null;const scr=createScreen({changed:()=>world?.size()});scr.set(S.screen);
   world=await createWorld(view,{shore:S.water!=='classic'&&store.get('shoreFail')!==VERSION,failed(why){console.error('New water: '+why);if(store.get('shoreFail')===VERSION)return;store.set('shoreFail',VERSION);location.reload()},on:s=>LOADING.say(WORDS[s]),progress:p=>LOADING.set(.6+p*.3)});
   view.addEventListener('webglcontextlost',e=>{e.preventDefault();const again=rescue.lost();LOADING.open('Getting the picture back','Your phone took the graphics memory back. The game starts again with a lighter picture.');if(!again)return LOADING.fail('This phone has run out of graphics memory. Close other apps and tabs, then try again.');const go=()=>setTimeout(()=>location.reload(),600);if(document.hidden)document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()},{once:true});else go()});
   const sound=createKiteAudio(),kites=world.kites,rules=(Object.assign(kites.tools,{solid:world.hit,plants:world.near.plants,stones:world.near.stones}),createRules(kites.tools)),maps=createMaps(world);kites.rules=rules;
-  const G={me:null,ski:null,tow:null,quad:null,pts:0,high:0,best:store.get('best',0),top:store.get('high',0),fast:0,time:0,side:1,up:0,fresh:true,pop:0,toast:0,hud:0,cam:store.get('view',2),lens:0,roll:0,gaze:0,nod:0,day:null,lee:1,leeAt:0,k:1,fov:68,head:0,mean:7,gust:0,note:'',noteFor:0,course:null,lesson:null,dirty:false,start:null,edge:false,stick:{x:0,y:0},fly:0,film:0};
+  const G={me:null,ski:null,tow:null,quad:null,pts:0,high:0,best:store.get('best',0),top:store.get('high',0),fast:0,time:0,side:1,up:0,fresh:true,pop:0,toast:0,hud:0,cam:store.get('view',3),lens:0,roll:0,gaze:0,nod:0,day:null,lee:1,leeAt:0,k:1,fov:68,head:0,mean:7,gust:0,note:'',noteFor:0,course:null,lesson:null,dirty:false,start:null,edge:false,stick:{x:0,y:0},fly:0,film:0};
   const lenses=(store.get('zoom',null)||[]).concat(Array(12).fill(1)).slice(0,12).map(z=>new Lens(z)),filmLens=new Lens(1),lens=()=>G.quad?filmLens:lenses[G.cam+(G.ski||G.tow?6:0)],craft=()=>G.me||G.ski||G.tow||G.quad;   // zoom and look, for every camera its own
   const chooser=createChooser({phone:scr.kind!=='computer'}),desk=createSoundPanel({box:$('soundDesk'),sound,read:()=>S.mix,write:m=>{S.mix=m;store.set('settings',S)},best:()=>chooser.now});desk.use();
   const grips=new Grips({rest:.5}),real=()=>!(G.one||S.controls==='one')||!!G.lesson;
@@ -143,7 +143,7 @@ try{
   const ride=async({course=false,lesson=false,keep=false,said='',spot=null}={})=>{sound.start();panel(null);offerOff();hop_=null;kites.tape?.clear();G.dirty=false;LOADING.open('Blowing up the kite');mode='wait';bar.setEnabled(false);kites.leave();unski();G.me=null;if(live&&!lesson)lend(windNow());
     try{const day=lesson?school():today();G.day=day;world.setWind(day);const p=lesson?{at:lagoonFor(day.from)}:spot?{at:spot}:placeFor(day);let at=p.at,own=null;Object.assign(eye,{X:at.X,Y:4,Z:at.Z,yaw:day.from+Math.PI,pitch:0});world.look(eye);await world.arrive(p=>LOADING.set(p*.8));
       if(!Object.values(LAGOONS).includes(at)){at=world.water(at.X,at.Z);if(!at){LOADING.done();S.spot='auto';show('spot');tell();go('menu');spotsAgain();return toast('No lagoon to ride in there. Tap another place',3)}own={X:at.X,Z:at.Z,h:day.from+Math.PI/2};world.look(Object.assign(eye,at));await world.arrive()}
-      G.me=await kites.ride(at.X,at.Z,{easy:lesson||helped(),...own&&{spot:own}});G.me.size=lesson?kiteFor(day.knots*.92):sizeNow();G.me.line=+S.line;G.me.board=boardOf(lesson?'':S.board);G.lesson=lesson?new Lesson(store.get('lesson',0)):null;G.lesson?.begin(G.me);dress();hand1.reset();onePad.cancel();G.flip=false;if(lesson&&G.cam>2){G.cam=2;drone()}const buoys=course?layCourse(G.me.X,G.me.Z,day.from,world.rideable):null;G.course=buoys&&createCourse(buoys);world.buoys.set(buoys);
+      G.me=await kites.ride(at.X,at.Z,{easy:lesson||helped(),...own&&{spot:own}});G.me.size=lesson?kiteFor(day.knots*.92):sizeNow();G.me.line=+S.line;G.me.board=boardOf(lesson?'':S.board);G.lesson=lesson?new Lesson(store.get('lesson',0)):null;G.lesson?.begin(G.me);dress();hand1.reset();onePad.cancel();G.flip=false;if(lesson&&G.cam>2){G.cam=2;G.lent=true;drone()}else if(!lesson&&G.lent){G.cam=store.get('view',3);G.lent=false;drone()}const buoys=course?layCourse(G.me.X,G.me.Z,day.from,world.rideable):null;G.course=buoys&&createCourse(buoys);world.buoys.set(buoys);
       Object.assign(G,keep?{}:{pts:0,high:0,fast:0,time:0,dist:0,trail:[],trim:0},{side:1,up:0,lee:1,mean:day.ms,gust:0,note:'',noteFor:0,fresh:true});for(const l of lenses)l.yaw=l.pitch=l.px=l.py=0;bar.reset({sheet:.6});grips.cancel();Object.assign(grips,{sheet:.5,held:false});G.hint=0;release(false);trim(0);go('ride');LOADING.done();
       if(!lesson)toast(said||(course&&!buoys?'This lagoon is too small for buoys. Free ride instead':course?'Pass the red buoy, then the next':real()?'Hold the bar: two thumbs, lower half\nPull the right one down to fly right':'Push the joystick where you want to go, then let go\nHold JUMP and release it to fly'),4)}
     catch(e){console.warn('Kite',e);LOADING.fail('The kite could not be loaded. Check your connection.')}};
@@ -318,7 +318,7 @@ try{
   const glass=()=>{G.lens=5;$('lens').hidden=false;$('lensBack').disabled=!lens().moved},zoomBy=k=>{lens().pinch(1,k);store.set('zoom',lenses.map(l=>l.zoom));glass()},centre=()=>{lens().reset();store.set('zoom',lenses.map(l=>l.zoom));glass()};
   $('nearer').onclick=()=>zoomBy(1.25);$('farther').onclick=()=>zoomBy(.8);$('lensBack').onclick=centre;view.addEventListener('wheel',e=>{if(mode==='ride'){e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))}},{passive:false});
   function act(a){if(mode==='replay')return replayEnd();if(a==='pause'){$('panelShade').hidden?mode==='ride'?panel('pausePanel'):mode==='fly'?home():mode==='menu'&&menu.back():close();return}
-    if(mode!=='ride')return;if(a==='camera'&&G.quad)return tiltOn();if(a==='camera'){G.cam=(G.cam+1)%6;G.fresh=true;store.set('view',G.cam);G.fly=0;drone();glass();toast(NAMES[G.cam]+(seen.look?'':'\nUpper half: drag to look around, pinch to zoom'),seen.look?1.2:3);if(!seen.look){seen.look=1;store.set('seen',seen)}}else if(a==='release'&&G.me){const on=!G.me.released;release(on);toast(on?'Kite released':'Kite connected. Hold the bar to one side',2.4)}}
+    if(mode!=='ride')return;if(a==='camera'&&G.quad)return tiltOn();if(a==='camera'){G.cam=(G.cam+1)%6;G.fresh=true;store.set('view',G.cam);G.lent=false;G.fly=0;drone();glass();toast(NAMES[G.cam]+(seen.look?'':'\nUpper half: drag to look around, pinch to zoom'),seen.look?1.2:3);if(!seen.look){seen.look=1;store.set('seen',seen)}}else if(a==='release'&&G.me){const on=!G.me.released;release(on);toast(on?'Kite released':'Kite connected. Hold the bar to one side',2.4)}}
   // board gone: one tap and it is on his feet again, the kite overhead. Not in the lesson's step that teaches the way back to it
   const refit=()=>{const m=G.me;if(mode!=='ride'||!m?.lost||$('boardBtn').hidden)return;release(false);rules.reset(m);grips.cancel();G.fresh=true};$('boardBtn').onclick=refit;
   // the safety release, as on a real bar: pushed and swiped up it opens; a tap only says how. A tap hooks the kite in again
