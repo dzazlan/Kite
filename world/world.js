@@ -1,6 +1,6 @@
 import {SHORE,createShore,uniforms as shoreUniforms} from './shore.js';
 import {createPace} from './pace.js';import {gauge} from './gauge.js';
-import {SITE,PROFILES,onSite,sample,onFlat,facing,arriving} from './reef.js';
+import {SITE,PROFILES,onSite,sample,onFlat,arriving} from './reef.js';import {openWater,seaOver,read as reachAt,takes,REACH} from './reach.js';
 // Shaviyani Atoll as a 3D world of our own, with Funadhoo and Farukolhu drawn in full. Places are the game's own metres (X east, Z south).
 // It knows nothing of kites: ../world.js puts the riders into it.
 import * as THREE from './lib/three.module.min.js';
@@ -35,7 +35,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   const [tWaves,tLight,tGround,tCrowns,tClouds]=[...await Promise.all([wavesB,lightB,groundB,crownsB,cloudsB].map(b=>tex(b,{wrap:true})))];
   const v=x=>({value:x}),U={...(waves&&shoreUniforms()),tShape:v(tShape),tLook:v(tLook),tKind:v(tKind),tWaves:v(tWaves),tLight:v(tLight),tGround:v(tGround),tCrowns:v(tCrowns),tClouds:v(tClouds),tShade:v(null),
     uWin:v(LEVELS.map(m=>new THREE.Vector4(0,0,1,1/(N*m)))),uOff:v(LEVELS.map(()=>new THREE.Vector2())),uCam:v(new THREE.Vector3()),uSun:v(new THREE.Vector3(.4,.75,.5)),uSunC:v(new THREE.Vector3()),uZen:v(new THREE.Vector3()),uHor:v(new THREE.Vector3()),uAmb:v(new THREE.Vector3()),
-    uWdir:v(new THREE.Vector2(-1,0)),uTime:v(40),uWind:v(7),uGust:v(new THREE.Vector4()),uBasin:v(info.basin),uTide:v(0),uExpo:v(1),uNight:v(0),uGlow:v(1),uDusk:v(0),uWest:v(new THREE.Vector3(-1,0,0)),uCloud:v(new THREE.Vector4(0,0,.3,0)),uInv:v(new THREE.Matrix4()),tWake:v(null),tUnder:v(null),uUnder:v(new THREE.Vector3()),uWakeBox:v(new THREE.Vector3()),uNear:v(new THREE.Vector4(1e9,0,0,0)),uFan:v(new THREE.Vector2(1,0)),uYaw:v(0),tLeaf:v(null),uSwellD:v(new THREE.Vector2(-.94,-.34)),uSwellH:v(1.6),uPeriod:v(12),uReefAt:v(new THREE.Vector4(SITE.X-CX,SITE.Z-CZ,...SITE.out)),uReefE:v(new Float32Array(7)),uReefD:v(new Float32Array(7)),uReefS:v(new THREE.Vector2()),uDrift:v(new THREE.Vector2()),tCoral:v(await tex(coralB,{wrap:true})),tStones:v(await tex(stonesB,{wrap:true})),tSand:v(await tex(sandB,{wrap:true})),uRip:v([new THREE.Vector4(),new THREE.Vector4()]),tSky:v(null),tEnv:v(null),uRaw:v(0),tShotA:v(null),tShotB:v(null),uBall:v([]),tTown:v(null),uTown:v(new THREE.Vector4()),
+    uWdir:v(new THREE.Vector2(-1,0)),uTime:v(40),uWind:v(7),uGust:v(new THREE.Vector4()),uBasin:v(info.basin),uTide:v(0),uExpo:v(1),uNight:v(0),uGlow:v(1),uDusk:v(0),uWest:v(new THREE.Vector3(-1,0,0)),uCloud:v(new THREE.Vector4(0,0,.3,0)),uInv:v(new THREE.Matrix4()),tWake:v(null),tUnder:v(null),uUnder:v(new THREE.Vector3()),uWakeBox:v(new THREE.Vector3()),uNear:v(new THREE.Vector4(1e9,0,0,0)),uFan:v(new THREE.Vector2(1,0)),uYaw:v(0),tLeaf:v(null),uSwellD:v(new THREE.Vector2(-.94,-.34)),uSwellH:v(1.6),tReach:v(null),uReach:v(new THREE.Vector4()),uPeriod:v(12),uReefAt:v(new THREE.Vector4(SITE.X-CX,SITE.Z-CZ,...SITE.out)),uReefE:v(new Float32Array(7)),uReefD:v(new Float32Array(7)),uReefS:v(new THREE.Vector2()),uDrift:v(new THREE.Vector2()),tCoral:v(await tex(coralB,{wrap:true})),tStones:v(await tex(stonesB,{wrap:true})),tSand:v(await tex(sandB,{wrap:true})),uRip:v([new THREE.Vector4(),new THREE.Vector4()]),tSky:v(null),tEnv:v(null),uRaw:v(0),tShotA:v(null),tShotB:v(null),uBall:v([]),tTown:v(null),uTown:v(new THREE.Vector4()),
     uRun:v(new THREE.Vector4(-26925.4-CX,-217341.8-CZ,-26714.6-CX,-218521.4-CZ))};
   const mat=(s,o={})=>new THREE.ShaderMaterial({uniforms:U,vertexShader:s.vert,fragmentShader:s.frag,defines:{...(lite&&{LITE:1}),...(!waves&&{NOSHORE:1})},...o});
   const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,1,.3,120000);cam.rotation.order='YXZ';
@@ -116,7 +116,13 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   {const A=240,B=14,P=[],I=[];for(let k=0;k<4;k++){const o=P.length/3;for(let j=0;j<=B;j++)for(let i=0;i<=A;i++){P.push(i/A*2-1,j/B,k);if(i<A&&j<B){const a=o+j*(A+1)+i,b=a+A+1;I.push(a,a+1,b,a+1,b+1,b)}}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);const m=new THREE.Mesh(g,mat(LIP,{transparent:true,side:THREE.DoubleSide}));m.frustumCulled=false;m.renderOrder=2.5;scene.add(m)}
   // the atoll lies between two oceans' worth of swell: which one counts is told by where one looks from. It changes over in the middle of the basin, where neither reaches
-  const MIDST=-38000;let seas=null,side=0;const facingSea=()=>{const k=view.X<MIDST-(side<0?-400:400)?-1:1;if(k===side)return;side=k;if(seas)setSwell(k<0&&seas.west||seas)},setSea=s=>{seas=s;side=0;facingSea()};
+  const MIDST=-38000;let seas=null,side=0;const facingSea=()=>{const k=view.X<MIDST-(side<0?-400:400)?-1:1;if(k===side)return;side=k;if(seas)setSwell(k<0&&seas.west||seas)},setSea=s=>{seas=s;side=0;facingSea();stale=true};
+  // what of it reaches each reef: worked out anew when the sea or the wind has changed, but not at every turn of a dial (reach.js). In the picture tReach, and here for arrives()
+  const atollMap=openWater(map.over,O);let stale=true,reached=-9,told=[0,0];const tReach=new THREE.DataTexture(new Uint8Array(atollMap.nx*atollMap.nz*4),atollMap.nx,atollMap.nz);tReach.minFilter=tReach.magFilter=THREE.LinearFilter;tReach.needsUpdate=true;U.tReach.value=tReach;
+  U.uReach.value.set(atollMap.X0-CX,atollMap.Z0-CZ,1/(atollMap.nx*atollMap.cell),1/(atollMap.nz*atollMap.cell));
+  const reachAll=()=>{const w=U.uWdir.value,ms=U.uWind.value,from=Math.atan2(-w.x,w.y),now=performance.now();if(!stale&&Math.abs(ms-told[1])<.8&&Math.cos(from-told[0])>.996||now-reached<350)return;
+    const own={m:U.uSwellH.value,from:Math.atan2(-U.uSwellD.value.x,U.uSwellD.value.y)},east=seas||own;tReach.image.data.set(seaOver(atollMap,{east,west:east.west||east,wind:{from,ms},mid:MIDST}));tReach.needsUpdate=true;stale=false;told=[from,ms];reached=performance.now()};
+  const near_={},arrives=(X,Z,nx,nz)=>{const w=U.uWdir.value;return takes(reachAt(atollMap,tReach.image.data,X+nx*REACH.out,Z+nz*REACH.out,near_),nx,nz,w.x,w.y)};
   const setSwell=({from,m,T})=>{if(T!==undefined)U.uPeriod.value=T;if(from!==undefined)U.uSwellD.value.set(-Math.sin(from),Math.cos(from));if(m!==undefined)U.uSwellH.value=m};
   const view={X:CX,Y:60,Z:CZ,yaw:0,pitch:-.3,fov:55};
   const look=o=>Object.assign(view,o);
@@ -134,16 +140,16 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   const noise=createSampler(await numbers(cloudsB),512),out=(X,Z)=>{const d=34,e=(x,z)=>at(x,z).e,x=e(X-d,Z)-e(X+d,Z),z=e(X,Z-d)-e(X,Z+d),l=Math.max(Math.hypot(x,z)/510,.02);return[x/510/l,z/510/l]};
   // land between a place and the open sea, as wayOut() in shaders.js looks for it
   const wayOut=(X,Z,nx,nz,e)=>{let o=1;if(e<30)return o;const L=Math.min(e+20,320);for(let i=0;i<10&&o>.02;i++){const d=L*(i+.5)/10;o*=1-sst(-4,5,at(X+nx*d,Z+nz*d).sd)}return o};
-  const roll=u=>u<.5?Math.exp(-u*6.5):sst(.945,1,u),wash=(X,Z,g,w)=>{const c=sea(),none={y:0,dx:0,dz:0};if(g.e<=-240||g.e>=320)return none;const[nx,nz]=out(X,Z),d=U.uSwellD.value,meet=-(d.x*nx+d.y*nz);
-    const b=breaker(noise,X-CX,Z-CZ,{e:g.e,open:g.open,meet,t:U.uTime.value,tide:c.tide,swell:c.m,T:c.T}),lee=wayOut(X,Z,nx,nz,g.e),k=(1-w)*lee;let y=b.y*k;
-    if(g.e>50&&g.e<300&&g.sd<-4){const clean=(U.uWdir.value.x*nx+U.uWdir.value.y*nz)*Math.min(1,U.uWind.value/8),F=onFlat(g.e,{H0:c.m*facing(meet),tide:c.tide,clean});if(w<.5)y+=F*lee*1.3*(roll(b.u)-.2)*sst(-4,-30,g.sd)}
+  const roll=u=>u<.5?Math.exp(-u*6.5):sst(.945,1,u),wash=(X,Z,g,w)=>{const c=sea(),none={y:0,dx:0,dz:0};if(g.e<=-240||g.e>=320)return none;const[nx,nz]=out(X,Z),d=U.uSwellD.value,H0=arrives(X,Z,nx,nz);
+    const b=breaker(noise,X-CX,Z-CZ,{e:g.e,t:U.uTime.value,tide:c.tide,swell:H0,T:c.T}),lee=wayOut(X,Z,nx,nz,g.e),k=(1-w)*lee;let y=b.y*k;
+    if(g.e>50&&g.e<300&&g.sd<-4){const clean=(U.uWdir.value.x*nx+U.uWdir.value.y*nz)*Math.min(1,U.uWind.value/8),F=onFlat(g.e,{H0,tide:c.tide,clean});if(w<.5)y+=F*lee*1.3*(roll(b.u)-.2)*sst(-4,-30,g.sd)}
     return{y,dx:-nx*b.push*k,dz:-nz*b.push*k}};
   // the water is carried sideways as well as up: look for the drop of water that is now over (X,Z)
   const height=(X,Z,g=at(X,Z))=>{const k=shore?.lift(X-CX,Z-CZ,g);if(!k)return calmHeight(X,Z,g);return(calmHeight(X,Z,g)+k.add)*(1-k.W)+(U.uTide.value+k.y)*k.W};
   const calmHeight=(X,Z,g)=>{let x=X,z=Z,h=g,v;for(let i=0;i<3;i++){const q=onSite(x,z);v=wash(x,z,h,q.w);if(q.w){const r=surf(x,z),f=r.u<.5?Math.exp(-r.u*6.5):sst(1-.57/U.uPeriod.value,1,r.u),m=r.H*(mix(.5+.5*Math.cos(6.28318*r.u),f,r.steep))**3*r.steep*(.5+.9*PROFILES[reef].hollow)*q.w*sst(130,60,q.e);v.dx+=SITE.out[0]*-m;v.dz+=SITE.out[1]*-m}
       if(i===2||Math.hypot(v.dx,v.dz)<.05)break;x+=(X-v.dx-x)*.7;z+=(Z-v.dz-z)*.7;h=at(x,z)}
     const q=onSite(x,z);if(!q.w)return ocean(X,Z,g)+v.y;const r=surf(x,z),k=q.w*sst(-150,-60,q.e);return ocean(X,Z,g)*(1-k)+U.uTide.value*k+r.y+v.y};
-  const ocean=(X,Z,g)=>{const o=(1-sst(-90,45,g.e))*mix(.45,1,g.open);if(o<.01)return U.uTide.value;const t=U.uTime.value,A=.021*U.uWind.value+.01,G=.64*mix(.08,1,g.open)*U.uSwellH.value/1.6*(1-sst(-190,-60,g.e)),px=X-CX,pz=Z-CZ;let mx=0,mz=0,y=0;
+  const ocean=(X,Z,g)=>{const o=(1-sst(-90,45,g.e))*mix(.45,1,g.open);if(o<.01)return U.uTide.value;const t=U.uTime.value,A=.021*U.uWind.value+.01,G=.64*reachAt(atollMap,tReach.image.data,X,Z,near_).m/1.6*(1-sst(-190,-60,g.e)),px=X-CX,pz=Z-CZ;let mx=0,mz=0,y=0;
     for(let n=0;n<2;n++){const x=px-mx*o,z=pz-mz*o;mx=mz=y=0;for(const[wind,a,L,h]of WAVES){const d=(wind?U.uWdir:U.uSwellD).value,c=Math.cos(a),s=Math.sin(a),dx=c*d.x-s*d.y,dz=s*d.x+c*d.y,Lk=wind?L:L*U.uPeriod.value**2/144,k=6.2831853/Lk,p=(dx*x+dz*z)*k-Math.sqrt(9.81*k)*t+Lk,q=h*(wind?A:G);y+=Math.sin(p)*q;mx+=dx*Math.cos(p)*q*.85;mz+=dz*Math.cos(p)*q*.85}}return U.uTide.value+y*o};
   // the lagoon's short waves as SEA draws them near by
   const short=createChop(await numbers(wavesB),512),chop=(X,Z)=>{const g=at(X,Z),k=sst(.10,.90,g.depth);return k&&k*(shore?shore.open(X-CX,Z-CZ)[2]:1)*short(X-CX,Z-CZ,U.uTime.value,U.uWind.value,U.uWdir.value.toArray())};
@@ -157,7 +163,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   let slow=0;const pace=dt=>{const ms=clock.step(dt);if(ms>42&&waves&&!SHORE.light){if(++slow>2)SHORE.light=true}else if(ms)slow=0};
   const advance=dt=>wake.step(dt,[...movers].map(m=>({...m,x:m.X-CX,z:m.Z-CZ})),cam.position);
   const inv=new THREE.Matrix4(),rot=new THREE.Matrix4();
-  const render=dt=>{follow();facingSea();U.uTime.value=(U.uTime.value+dt)%7200;U.uDrift.value.addScaledVector(U.uWdir.value,U.uWind.value*dt);cam.position.set(view.X-CX,view.Y,view.Z-CZ);cam.rotation.set(view.pitch,-view.yaw,view.roll||0);const near=view.near||clamp(view.Y*.12,.12,20);if(cam.fov!==view.fov||cam.near!==near){cam.fov=view.fov;cam.near=near;cam.updateProjectionMatrix()}
+  const render=dt=>{follow();facingSea();reachAll();U.uTime.value=(U.uTime.value+dt)%7200;U.uDrift.value.addScaledVector(U.uWdir.value,U.uWind.value*dt);cam.position.set(view.X-CX,view.Y,view.Z-CZ);cam.rotation.set(view.pitch,-view.yaw,view.roll||0);const near=view.near||clamp(view.Y*.12,.12,20);if(cam.fov!==view.fov||cam.near!==near){cam.fov=view.fov;cam.near=near;cam.updateProjectionMatrix()}
     U.uCam.value.copy(cam.position);inv.copy(cam.projectionMatrixInverse);rot.makeRotationFromEuler(cam.rotation);U.uInv.value.multiplyMatrices(rot,inv);
     // how wide the sea has to open: all round when one looks down
     const half=view.fov/114.6,wide=Math.atan(Math.tan(half)*cam.aspect),low=-view.pitch+half;U.uYaw.value=view.yaw;U.uFan.value.x=low>1.30||view.pitch>1?Math.PI:Math.min(Math.PI,wide/Math.max(.25,Math.cos(Math.min(1.35,Math.max(0,low))))+.14);water.geometry=fans[+(U.uFan.value.x<.70)];

@@ -7,7 +7,7 @@ test('the steep reef throws it all at once, the gradual one spills over a wider 
 test('the channel does not break, even with a big swell at low tide',()=>assert.equal(breaksAt(PROFILES.channel,{...swell,m:3},-.5),null));
 test('low tide and a bigger swell break further out',()=>{const p=PROFILES.gradual;assert.ok(breaksAt(p,swell,-.5)<breaksAt(p,swell,.5));assert.ok(breaksAt(p,{...swell,m:2.6})<breaksAt(p,{...swell,m:1}))});
 test('a broken wave is never higher than the water lets it be',()=>{const a=arriving({...swell,m:3});for(const d of[.3,.8,2])assert.ok(wave(d,a).H<=.8*d+.1+1e-9)});
-test('swell from behind the island does not reach the reef',()=>assert.ok(arriving({...swell,from:east+Math.PI}).H0<.01));
+test('swell from behind the island bends round it: less than half as high, but the reef is never flat',()=>{const k=arriving({...swell,from:east+Math.PI}).H0/arriving(swell).H0;assert.ok(k>.3&&k<.55,`${k}`)});
 test('the crest breaks at one end of the reef first, so it peels',()=>{const p=PROFILES.gradual,a=arriving(swell),at=s=>wave(depthAt(p,-10-ledge(p,s)),a).broken;assert.ok(at(-80)>.9&&at(80)<.3,`${at(-80)} ${at(80)}`)});
 test('the site lies where it says and ends at its sides',()=>{assert.ok(Math.abs(onSite(SITE.X,SITE.Z).w-1)<1e-9);assert.equal(onSite(SITE.X,SITE.Z+400).w,0);assert.ok(sample(PROFILES.steep,SITE.X,SITE.Z,3,swell).H>.5)});
 test('more gets over the reef at high tide, with more swell and with wind from the sea',()=>{const c={H0:1.6,tide:0};assert.ok(through({...c,tide:-.5})<through(c)&&through(c)<through({...c,tide:.5}));assert.ok(through({...c,H0:.6})<through(c));assert.ok(through({...c,clean:-1})>through(c)&&through({...c,clean:1})<through(c))});

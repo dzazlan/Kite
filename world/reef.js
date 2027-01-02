@@ -19,7 +19,7 @@ const fray=e=>24*Math.sin(e*.043)+11*Math.sin(e*.117+2);
 /** where a place lies on the site: e, s, and w, how much the site counts there (0 away from it) */
 export function onSite(X,Z){const x=X-SITE.X,z=Z-SITE.Z,[nx,nz]=SITE.out,e=-(x*nx+z*nz),s=-x*nz+z*nx;return{e,s,w:sst(SITE.half,SITE.half-150,Math.abs(s+fray(e)))*sst(-230,-170,e)*sst(235,185,e)}}
 /** the swell that reaches this reef: m its height in the open sea, from radians (0 north, clockwise), T seconds */
-export function arriving({m,from,T}){const meet=Math.sin(from)*SITE.out[0]-Math.cos(from)*SITE.out[1],H0=m*sst(-.45,1.4,meet)*clamp(Math.sqrt(T/12),.7,1.35);return{H0,Hs:H0*1.35}}
+export function arriving({m,from,T}){const meet=Math.sin(from)*SITE.out[0]-Math.cos(from)*SITE.out[1],H0=m*wrap(sst(-.45,1.4,meet))*clamp(Math.sqrt(T/12),.7,1.35);return{H0,Hs:H0*1.35}}
 /** how high the wave is and how far it has broken, in d metres of water. It breaks where the water is shallower than 1.3 times its height */
 export function wave(d,{H0,Hs}){const grow=mix(H0,Hs,sst(14,1.3*Hs+.2,d));return{H:Math.min(grow,.8*d+.1),broken:Hs>.05?sst(1.45*Hs,1.05*Hs,d):0,steep:Hs>.05?sst(3.4*Hs+1,1.3*Hs,d):0}}
 /** 0 at the crest, growing behind it, near 1 on the face in front */
@@ -30,6 +30,9 @@ const roll=u=>u<.5?Math.exp(-u*6.5):sst(.885,1,u);
 export const through=({H0,tide=0,clean=0,gap=0})=>mix(Math.min((.40+.25*tide)*H0,.5*Math.max(0,.62+tide+.15*H0)),.65*H0,gap)*(1-.35*clean);
 /** how much of the swell a side of the reef takes, by how squarely it faces it: slant() of lagoon.js, which REEF3D was asked for. meet: cosine, 1 head on */
 export const facing=meet=>Math.max(0,.06+.94*meet)**.8;
+/** a swell is never all from one side: it comes spread out over many directions, and bends round an atoll and its reefs to the far side. So a reef that looks away from it is quieter, but not flat.
+ *  Measured round an island in the Maldives (Kench and others 2009): much the same height reached the reefs on both sides, and at the beaches up to twice the energy, that is 1.4 times the height, on the windward one. For the outer rim, which is larger, LEE of the height is taken. f: facing() */
+export const LEE=.42,wrap=f=>Math.sqrt(f*f+LEE*LEE*(1-f*f));
 /** that wave e metres in from the edge: it starts where the breaker ends and dies away across the flat, sooner at low tide */
 export const onFlat=(e,c)=>through(c)*Math.exp(-Math.max(0,e-60)/mix(150+130*clamp((c.tide??0)+.5),350,c.gap??0))*sst(300,210,e)*sst(50,120,e);
 /** all there is to know of the water at a place: y metres above still water, H, broken, steep, hollow, u, depth */

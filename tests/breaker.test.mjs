@@ -7,5 +7,5 @@ test('the rolling wave lifts and drops the water by a good half metre at the ree
   assert.ok(hi-lo>.4,`${hi-lo}`);assert.ok(Math.abs(breaker(flat,0,0,{...o,t:3}).u-breaker(flat,0,0,{...o,t:15}).u)<1e-9);assert.ok(Math.abs(breaker(flat,0,0,{...o,t:3,T:10}).u-breaker(flat,0,0,{...o,t:13,T:10}).u)<1e-9)});
 test('none far out, none deep inside',()=>{for(const e of[-260,200])assert.equal(breaker(flat,0,0,{...o,e}).y,0)});
 import {broken} from '../world/breaker.js';
-test('a wave breaks where the water is shallow for it, and rolls on whole where it is deeper; what faces away gets nearly nothing',()=>{assert.equal(broken(.3,1.4),0);assert.equal(broken(.3,.35),1);assert.ok(broken(1.4,2.2)>.3);
-  const top=m=>{let h=0;for(let t=0;t<120;t+=.1)h=Math.max(h,breaker(flat,0,0,{...o,swell:1.37,meet:m,t}).y);return h};assert.ok(top(.9)>top(.3)*1.5&&top(-.5)<.02,`${top(.9)} ${top(.3)} ${top(-.5)}`)});
+test('a wave breaks where the water is shallow for it, and rolls on whole where it is deeper; what faces away is quieter, but never flat',()=>{assert.equal(broken(.3,1.4),0);assert.equal(broken(.3,.35),1);assert.ok(broken(1.4,2.2)>.3);
+  const top=swell=>{let h=0;for(let t=0;t<120;t+=.1)h=Math.max(h,breaker(flat,0,0,{...o,swell,t}).y);return h};assert.ok(top(1.2)>top(.5)*1.5&&top(.5)>.3&&top(0)<.01,`${top(1.2)} ${top(.5)}`)});

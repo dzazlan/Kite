@@ -18,7 +18,7 @@ export const slant=cos=>max(0,.06+.94*cos)**SLANT;
 /** swell: height outside, m. T: seconds. meet: how squarely it runs at the reef (slant). open: 1 ocean side, 0 inside the atoll. wind: m/s, on: 1 when it blows straight in from the reef.
  *  gives the heights 20 m behind the edge, over how many metres coral (to 130 m) and sand wear them down, and the water that the breakers pile up */
 export function reefOf({swell,T=12,tide=0,meet=1,open=1,wind=7,on=1}){
-  const H=max(.05,swell)*mix(.25,1,open),s=slant(meet),t=T/12,h=(H/1.5);
+  const H=max(.05,swell)*mix(.25,1,open),s=Math.sqrt(slant(meet)**2+.1764*(1-slant(meet)**2)),t=T/12,h=(H/1.5);
   const sea=min(1.6,.0125*wind*wind)*mix(.45,1,open)*sst(-.35,.8,on),coral=135*h**.17*t**-.19*exp(.365*tide);
   return{swell:H*s*min(.9,KEEP*h**-.18*t**.81*exp(.545*tide)),wind:.30*sea,coral,sand:600*exp(-.29*tide),pile:PILE*H*s}}
 /** the waves that the wind raises on the lagoon itself: [height m, seconds], for U m/s over F metres of open water, d deep. Measured on Lake George, much like a lagoon in depth (Young and Verhagen 1996). Over less than some 400 m they are only the ripples that the sea has anyway */

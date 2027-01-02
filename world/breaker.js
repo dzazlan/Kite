@@ -9,13 +9,13 @@ export function createSampler(rgba,size){const mips=[{n:size,d:[0,1,2].map(c=>Fl
   return(u,v,level,c)=>{const l=clamp(level,0,mips.length-1),i=floor(l),f=l-i;return f?mix(one(i,u,v,c),one(i+1,u,v,c),f):one(i,u,v,c)}}
 
 const travel=e=>{const x=clamp(e+80,0,80),y=clamp(e,0,80);return min(e+80,0)*.095+.135*x+.00038125*x*x+.196*y+.0010875*y*y+max(e-80,0)*.37};
-/** the wave at (x,z), metres from the middle of the map. e, open: as at() gives them; meet: how squarely this side faces the swell.
+/** the wave at (x,z), metres from the middle of the map. e: as at() gives it; swell: the height (m) that arrives at this side of this reef (reach.js).
     u: where in the wave (0 at the crest), y: metres it lifts the water, push: metres it carries the water inwards */
 /** a broken wave, by its height against the water it runs in: 0 whole, 1 breaking along all its front */
 export const broken=(H,depth)=>sst(.40,.72,H/max(.3,depth));
-export function breaker(noise,x,z,{e,open,meet,t,tide,swell,T=12},out={}){
+export function breaker(noise,x,z,{e,t,tide,swell,T=12},out={}){
   const high=clamp(tide/.9+.5),along=noise(x/1700,z/1700,3.5,0)*2.6+noise(x/420,z/420,4.2,1)*.35,part=sst(.22,.70,noise(x/760+t*.0016,z/760+t*.0016,3,0)),
-    sets=.64+.36*Math.sin(t*.05235988+noise(x/2600,z/2600,4,0)*9+z*.0011),hard=min(swell*max(0,.06+.94*meet)**.8*mix(.16,1,open)*sets*1.53*(.70+.45*part),3),es=e-(high-.5)*36+clamp((hard-1.2)*12,-10,16);
+    sets=.64+.36*Math.sin(t*.05235988+noise(x/2600,z/2600,4,0)*9+z*.0011),hard=min(swell*sets*1.53*clamp(sqrt(T/11.5),.85,1.2)*(.70+.45*part),3),es=e-(high-.5)*36+clamp((hard-1.2)*12,-10,16);
   let u=(t-travel(e))/T+along*2;u-=floor(u);
   const sh=sst(-55,8,es),pass=exp(-max(es-80,0)/mix(60,190,high)),shelf=mix(.15,.28,high);
   const H=hard*(es<80?mix(sst(-190,8,es)*.98,shelf,sst(14,80,es)):pass*shelf)*sst(130,60,es);
