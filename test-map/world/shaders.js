@@ -463,11 +463,21 @@ void main(){
   float on=line(ac,15.,w)*line(al,hl,w);if(on>0.){float n=texture(tGround,p/7.).r,b=texture(tClouds,p/160.).g;vec3 t=vec3(.040,.041,.044)*(.8+.4*n)*(.85+.3*b);float end=hl-abs(al);
     float m=line(ac,.45,w)*step(fract(al/50.),.6)*step(60.,end);m=max(m,line(abs(ac)-14.,.45,w));m=max(m,step(6.,end)*step(end,36.)*line(fract(ac/3.6+.5)-.5,.25,w/3.6)*step(abs(ac),12.5)*step(1.8,abs(ac)));
     m=max(m,line(end-300.,22.,w)*line(abs(ac)-7.,2.2,w));m*=.72+.28*n;a=mix(a,mix(t,vec3(.56),m*min(1.,.9/w)),on);}
-  // ---- Funadhoo's streets of pressed coral sand, the paved harbour front, the football pitch
-  vec2 tu=(p-uTown.xy)*uTown.zw;float paved=0.;if(tu.x>0.&&tu.y>0.&&tu.x<1.&&tu.y<1.){vec3 t=(texture(tTown,tu).rgb*255.-128.)/8.;float e=max(px,.10),w1=texture(tClouds,p/19.).g,w2=texture(tGround,p/5.).b;
-    float s=smoothstep(-e,e,t.r+(w1-.5)*.5),q=smoothstep(-e,e,t.g),f=smoothstep(-e,e,t.b);
-    a*=1.+(w2-.5)*.4*(1.-s)*smoothstep(-14.,-4.,t.r);vec3 road=vec3(.285,.262,.215)*(.84+.22*w1+.22*(w2-.5));road*=1.-.14*smoothstep(.5,.0,abs(abs(t.r-2.)-.75))*smoothstep(3.,.4,px);road=mix(road,road*.80,smoothstep(.7,.0,t.r)*.6);
-    a=mix(a,road,s);a=mix(a,vec3(.215,.21,.198)*(.85+.25*w1+.2*(w2-.5))*(1.-.26*(1.-smoothstep(.03,.25,px))*smoothstep(.05+px,.02,min(1.5-abs(fract(turn(p,-.17).x/3.)-.5)*3.,1.5-abs(fract(turn(p,-.17).y/3.)-.5)*3.))),q);if(f>0.){vec3 gr=mix(vec3(.075,.15,.035),vec3(.13,.20,.055),w1)*(.8+.4*w2)*(1.+.10*sign(sin((p.y+p.x*.17)*.55)));float ln=smoothstep(.12+e,.12,abs(t.b-2.5));a=mix(a,mix(gr,vec3(.55),ln*min(1.,.2/e)),f);}paved=max(max(s,q),f);}
+  // ---- Funadhoo's streets: asphalt with a kerb and a paved sidewalk on both sides, the harbour front, the football pitch, sand paths to the beach north of the town
+  // t.r: metres inside the edge of a street; t.g: inside the quay; t.b: inside the pitch, and north of the town inside a path
+  vec2 tu=(p-uTown.xy)*uTown.zw;float paved=0.;if(tu.x>0.&&tu.y>0.&&tu.x<1.&&tu.y<1.){vec3 t=(texture(tTown,tu).rgb*255.-128.)/8.;float e=max(px,.05),w1=texture(tClouds,p/19.).g,w2=texture(tGround,p/5.).b,w3=texture(tGround,p/1.3).r,b0=step(tu.y,.325),qy=step(tu.x,.277)*step(.516,tu.y)*step(tu.y,.657);
+    float path=smoothstep(-e,e,t.b+(w1-.5)*.5)*b0,track=smoothstep(-.3,.9,t.g+(w1-.5)*1.3+(w2-.5)*.6)*(1.-qy),q=smoothstep(-e,e,t.g)*qy,f=smoothstep(-e,e,t.b)*(1.-b0),walk=smoothstep(-.9-e,-.9+e,t.r),s=smoothstep(.75-e,.75+e,t.r);
+    a*=1.+(w2-.5)*.4*(1.-walk)*smoothstep(-14.,-4.,t.r);a=mix(a,vec3(.285,.262,.215)*(.84+.22*w1+.22*(w2-.5)),path);
+    // tracks that are not paved: pressed pale sand, two ruts, a little green between them
+    {vec3 tk=vec3(.335,.305,.250)*(.84+.24*w1+.24*(w2-.5));tk*=1.-.16*smoothstep(.45,.0,abs(t.g-1.6))*smoothstep(3.,.4,px);tk=mix(tk,vec3(.17,.19,.09),smoothstep(2.3,3.0,t.g)*smoothstep(.55,.75,w2)*.35);a=mix(a,tk,track);}
+    a=mix(a,vec3(.215,.21,.198)*(.85+.25*w1+.2*(w2-.5))*(1.-.26*(1.-smoothstep(.03,.25,px))*smoothstep(.05+px,.02,min(1.5-abs(fract(turn(p,-.17).x/3.)-.5)*3.,1.5-abs(fract(turn(p,-.17).y/3.)-.5)*3.))),q);
+    if(walk>0.){vec2 b=turn(p,-.17)/vec2(.42,.21);b.x+=.5*step(1.,mod(b.y,2.));vec2 j=abs(fract(b)-.5),c=floor(b);float n1=fract(sin(dot(c,vec2(12.99,78.23)))*437.5),cl=1.-smoothstep(.012,.07,px),jt=max(smoothstep(.455,.495,j.x),smoothstep(.41,.49,j.y));
+      vec3 pv=mix(vec3(.262,.250,.228),vec3(.300,.268,.232),step(.78,n1)*cl)*(.84+.24*w1+.20*(w2-.5))*(1.+(n1-.5)*.16*cl)*(1.-.34*jt*cl);
+      // the kerb: a pale stone edge, its shadow in the gutter, a joint every metre
+      float kb=smoothstep(.52-e,.52+e,t.r);pv=mix(pv,vec3(.37,.365,.35)*(.88+.2*w2),kb*min(1.,.23/e));a=mix(a,pv,walk);
+      vec3 as=vec3(.046,.047,.050)*(.80+.34*w1)*(1.+(w3-.5)*.55*exp(-dist/35.))*(.90+.22*w2);as*=1.+.16*smoothstep(.55,.72,texture(tClouds,p/47.+.3).b);as=mix(as,vec3(.135,.125,.105),smoothstep(1.45,.80,t.r)*(.22+.5*smoothstep(.45,.75,w2)));as*=1.-.45*smoothstep(1.02,.80,t.r)*smoothstep(.35,.06,px);
+      a=mix(a,as,s);}
+    f*=1.-step(.8,tu.y)*smoothstep(.30,.52,w1*.7+.5-(tu.y-.855)*9.);if(f>0.){vec3 gr=mix(vec3(.075,.15,.035),vec3(.13,.20,.055),w1)*(.8+.4*w2)*(1.+.10*sign(sin((p.y+p.x*.17)*.55)));float ln=smoothstep(.12+e,.12,abs(t.b-2.5));a=mix(a,mix(gr,vec3(.55),ln*min(1.,.2/e)),f);}paved=max(max(max(walk,q),f),max(path,track));}
   // the airport: taxiways, apron, the way to the fire station; on the land side two roads with a turning loop, and the car park
   if(abs(al+178.)<150.&&ac>10.&&ac<232.){vec2 q=vec2(al,ac);
     float t1=bx(q,vec2(-182.,72.),vec2(8.5,58.)),t2=bx(q,vec2(-108.,72.),vec2(8.5,58.)),t3=bx(q,vec2(-232.,82.),vec2(4.6,68.)),ap=bx(q,vec2(-124.,133.),vec2(72.,20.)),co=bx(q,vec2(-218.,142.),vec2(30.,8.)),d=su(su(su(su(ap,t1,9.),t2,9.),co,6.),t3,6.);

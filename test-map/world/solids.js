@@ -13,7 +13,7 @@ export function createSolids({plants=()=>[],town=()=>null,ground=()=>1.5,boats=(
   const house=(X,Y,Z)=>{const d=town();if(!d)return false;if(d!==from)sort(d);
     for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const[x,z,a,w,l,kind,floors]of cells.get(key(X+i*S,Z+j*S))||[]){const dx=X-x,dz=Z-z,c=cos(a),s=sin(a),u=abs(c*dx+s*dz)-w/2-.35,v=abs(c*dz-s*dx)-l/2-.35;if(u>0||v>0)continue;
       // a flat roof has a low wall round it; the others rise from the walls to a ridge
-      const g=ground(x,z)+.35+(kind===5?7:floors*3.05);if(Y<g+(kind===3?1.2:min(-u,-v)*.45+.25))return true}
+      const g=ground(x,z)+.35+(kind===5?7:kind===8?6:kind===9?3.4:kind>9?5:floors*3.05);if(Y<g+(kind===3||kind===6?1.2:min(-u,-v)*.45+.25))return true}
     return(d.masts||[]).some(([x,z,h])=>Y<1.5+h&&hypot(X-x,Z-z)<(h>40?2.6:1.5)*(1-Y/h*.8)+.3)};
   return{/** what stands there: 'tree', 'house', 'boat' or null */
     hit(X,Y,Z){if(Y>62)return null;if(Y<20){if(!at||hypot(X-at[0],Z-at[1])>9){at=[X,Z];near=plants(X,Z,18)}for(const p of near)if(inPlant(p,X,Y,Z))return'tree'}return house(X,Y,Z)?'house':boats(X,Y,Z)?'boat':null},

@@ -16,7 +16,7 @@ import {openMap,ground,plants,stones,drops,LEVELS,CELL,N,EDGE} from './cells.js'
 // the swell() of shaders.js: with the wind or with the ocean's swell, angle to it, length, height
 const WAVES=[[0,0,248,.50],[0,.16,210,.34],[0,-.21,189,.26],[1,.27,78,1],[1,-.45,52,.68],[1,.75,36,.46],[1,-.7,14,.20],[1,.2,8.9,.12]];
 const sst=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)},clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t;
-const file=async(name,on)=>{const r=await fetch(new URL((/^((tiles|atoll)\.(json|webp)|home\/(shape|mask|kind|trees|rocks)\.png|home\/look\.webp)$/.test(name)&&name!=='atoll.json'?'world/own/':'../world/data/')+name,document.baseURI));if(!r.ok)throw new Error(name+': '+r.status);const b=await r.blob();on?.(name,b.size);return b};
+const file=async(name,on)=>{const r=await fetch(new URL((/^((tiles|atoll)\.(json|webp)|home\/(shape|mask|kind|trees|rocks|town)\.png|home\/town\.json|home\/look\.webp)$/.test(name)&&name!=='atoll.json'?'world/own/':'../world/data/')+name,document.baseURI));if(!r.ok)throw new Error(name+': '+r.status);const b=await r.blob();on?.(name,b.size);return b};
 const picture=b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'});
 const numbers=async b=>{const i=await picture(b),c=Object.assign(document.createElement('canvas'),{width:i.width,height:i.height}),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const d=x.getImageData(0,0,i.width,i.height).data;c.width=c.height=0;i.close?.();return d};
 

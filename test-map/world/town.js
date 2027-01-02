@@ -1,4 +1,4 @@
-// Funadhoo: its houses, walls, lamps, quay and moored boats. Placed by tools/make_town.py (data/town.json), built here once when the page starts.
+// Funadhoo: its houses, walls, gates, public buildings, lamps, quay and moored boats. Plots and blocks as on the island council's plan of 2022 (data/town.json), built here once when the page starts.
 import * as THREE from './lib/three.module.min.js';
 import {TOWN,TOWNSHADE,MOORED,SOCK} from './shaders.js';
 const {sin,cos,PI,max,min,hypot,atan2,floor,sqrt,abs}=Math;
@@ -23,7 +23,7 @@ const PAINT=[[0.50,0.50,0.47],[0.53,0.50,0.42],[0.40,0.48,0.49],[0.50,0.42,0.35]
 function house(B,S,h,ox,oz,Y){
   const [X,Z,a,w,d,kind,floors,ro,wa,sd]=h,r=rnd(sd*7919+13),x=X-ox,z=Z-oz,C=cos(a),Q=sin(a),P=(i,y,j)=>[x+C*i-Q*j,y,z+Q*i+C*j],roof=house.roof[ro].map(c=>c*(.88+.24*r())),wall=PAINT[wa].map(c=>c*(.86+.2*r())),seed=.05+.9*(sd%97)/97;
   const y0=Y,foot=Y+.35,H=3.05,y1=foot+floors*H,W=w/2,D=d/2;
-  if(kind===5)return mosque(B,S,x,z,a,w,d,Y);
+  if(kind===5)return ro?hall(B,S,x,z,a,w,d,Y,house.roof[ro]):mosque(B,S,x,z,a,w,d,Y);if(kind>=6)return civic(B,S,h,ox,oz,Y);
   B.box(x,z,a,w+.3,d+.3,y0-.4,foot,GREY,CONCRETE);
   const E=[[-W,D],[W,D],[W,-D],[-W,-D]];for(let k=0;k<4;k++){const A=E[k],G=E[(k+1)%4],l=k%2?d:w;B.face(P(A[0],foot,A[1]),P(G[0],foot,G[1]),P(G[0],y1,G[1]),P(A[0],y1,A[1]),wall,WALL,[[0,0],[l,0],[l,y1-foot],[0,y1-foot]],seed)}
   if(kind===3){ // flat concrete roof: a slab that juts out, a low wall round it, the head of the stairs, a tank
@@ -42,6 +42,37 @@ function house(B,S,h,ox,oz,Y){
   if(kind<3&&floors===1&&w>7&&r()<.62){const e=2.1,l=w*.8,v0=foot+2.45,v1=foot+2.95,p1=P(-l/2,v0,D+e),p2=P(l/2,v0,D+e),q1=P(-l/2,v1,D+.02),q2=P(l/2,v1,D+.02);B.face(p1,p2,q2,q1,roof,TIN,[[0,2.2],[l,2.2],[l,0],[0,0]],seed);for(const i of[-l/2+.15,0,l/2-.15]){const c=P(i,0,D+e-.15);S.box(c[0],c[2],a,.12,.12,y0,v0+.03,TRIM)}const m=P(0,0,D+e/2);B.box(m[0],m[2],a,l,e,y0-.2,foot-.12,[.27,.26,.24],CONCRETE)}
   if(r()<.42){const c=P((r()<.5?-1:1)*(W-1),0,-D-1.0);S.pole(c[0],c[2],y0,y0+.5,.8,GREY,CONCRETE,8);S.pole(c[0],c[2],y0+.5,y0+2.1,.66,r()<.6?[.055,.06,.065]:[.62,.64,.64],PLAIN,10)}
   if(r()<.12){const c=P(W*.4,0,0),y=ridge;S.pole(c[0],c[2],y-1,y+2.6,.03,[.4,.4,.4],PLAIN,4)}}
+// ---------- what is not a dwelling: 6 office, 7 school, 8 tin hall, 9 open shelter, 10 stand, 11 tanks and chimneys. Simple bodies of our own, told apart by shape and colour
+// a roof of four slopes over a box of half the size W by D, from height y
+function hipped(B,P,W,D,y,pitch,col,seed){const along=W>=D,a=max(W,D),b=min(W,D),k=a-b,r=y+b*pitch,l=hypot(b,r-y),c=[P(-W,y,D),P(W,y,D),P(W,y,-D),P(-W,y,-D)],e=along?[P(k,r,0),P(-k,r,0)]:[P(0,r,k),P(0,r,-k)],uv=m=>[[-m,l],[m,l],[m-b,0],[b-m,0]],tr=[[-b,l],[b,l],[0,0]];
+  if(along){B.face(c[0],c[1],e[0],e[1],col,TIN,uv(a),seed);B.face(c[2],c[3],e[1],e[0],col,TIN,uv(a),seed);B.face(c[1],c[2],e[0],null,col,TIN,tr,seed);B.face(c[3],c[0],e[1],null,col,TIN,tr,seed)}else{B.face(c[1],c[2],e[1],e[0],col,TIN,uv(a),seed);B.face(c[3],c[0],e[0],e[1],col,TIN,uv(a),seed);B.face(c[0],c[1],e[0],null,col,TIN,tr,seed);B.face(c[2],c[3],e[1],null,col,TIN,tr,seed)}}
+// the mosques of Funadhoo as seen from above: a square hall under one tall roof of four slopes, a lantern on top, one minaret
+function hall(B,S,x,z,a,w,d,Y,roof){const C=cos(a),Q=sin(a),P=(i,y,j)=>[x+C*i-Q*j,y,z+Q*i+C*j],WH=[.62,.62,.60],W=w/2,D=d/2,h=w>18?5.2:4;B.box(x,z,a,w+1.6,d+1.6,Y-.3,Y+.45,[.58,.57,.54],CONCRETE);B.box(x,z,a,w-3.6,d-3.6,Y+.45,Y+h,WH,WALL,CONCRETE,WH,.5);const n=Math.round(w/4);
+  for(let i=0;i<=n;i++)for(const s of[1,-1])for(const[p,q]of[[-W+.4+i*(w-.8)/n,s*(D-.4)],[s*(W-.4),-D+.4+i*(d-.8)/n]]){const c=P(p,0,q);B.pole(c[0],c[2],Y+.45,Y+h,.17,WH,PLAIN,8)}hipped(B,P,W+.7,D+.7,Y+h,.52,roof,.5);B.box(x,z,a,w+1.5,d+1.5,Y+h-.25,Y+h,TRIM);
+  const r=Y+h+(min(W,D)+.7)*.52;B.pole(x,z,r-.5,r+.5,.5,WH,PLAIN,8);B.pole(x,z,r+.5,r+1.9,.07,[.62,.42,.10],PLAIN,5);const m=P(W+2.4,0,-D+1),t=w>18?17:12;B.pole(m[0],m[2],Y-.3,Y+t,1.05,WH,PLAIN,12,.85);B.pole(m[0],m[2],Y+t,Y+t+.45,1.65,WH,PLAIN,12);B.pole(m[0],m[2],Y+t+.45,Y+t+2.6,.7,WH,PLAIN,10);B.pole(m[0],m[2],Y+t+2.6,Y+t+4.4,.95,roof,PLAIN,10,.02)}
+const CIVIC=[[[.58,.59,.56],[.10,.34,.20]],[[.56,.59,.62],[.05,.13,.34]],[[.60,.54,.43],[.30,.17,.09]],[[.60,.60,.58],[.30,.33,.36]],[[.60,.61,.62],[.05,.30,.52]],[[.64,.66,.65],[.04,.40,.38]]];
+function civic(B,S,h,ox,oz,Y){const [X,Z,a,w,d,kind,floors,ro,wa,sd]=h,x=X-ox,z=Z-oz,C=cos(a),Q=sin(a),P=(i,y,j)=>[x+C*i-Q*j,y,z+Q*i+C*j],W=w/2,D=d/2,H=3.05,foot=Y+.35,y1=foot+floors*H,seed=.05+.9*(sd%97)/97,GL=[.03,.06,.07];
+  const bx=(i,j,ww,dd,y0,y1,c,m=PLAIN,t=m,tc=c,T=B)=>{const p=P(i,0,j);T.box(p[0],p[2],a,ww,dd,y0,y1,c,m,t,tc,seed)},po=(i,j,y0,y1,r,c,m=PLAIN,T=S,n=8,r1=r)=>{const p=P(i,0,j);T.pole(p[0],p[2],y0,y1,r,c,m,n,r1)};
+  if(kind===6){const[wall,trim]=CIVIC[wa]||CIVIC[0];bx(0,0,w+.5,d+.5,Y-.4,foot,GREY,CONCRETE);
+    const E=[[-W,D],[W,D],[W,-D],[-W,-D]];for(let k=0;k<4;k++){const A=E[k],G=E[(k+1)%4],l=k%2?d:w;B.face(P(A[0],foot,A[1]),P(G[0],foot,G[1]),P(G[0],y1,G[1]),P(A[0],y1,A[1]),wall,WALL,[[0,0],[l,0],[l,y1-foot],[0,y1-foot]],seed)}
+    for(let f=1;f<=floors;f++)bx(0,0,w+.9,d+.9,foot+f*H-.16,foot+f*H+.14,f===floors?trim:TRIM,PLAIN,CONCRETE,[.27,.27,.265]);           // a band round every floor, the topmost in the colour of the house
+    if(ro)hipped(B,P,W+.6,D+.6,y1+.14,.42,house.roof[ro],seed);else for(const[i,j,ww,dd]of[[0,D+.32,w+.9,.2],[0,-D-.32,w+.9,.2],[W+.32,0,.2,d+.9],[-W-.32,0,.2,d+.9]])bx(i,j,ww,dd,y1+.14,y1+1.0,wall);
+    if(floors>1)for(let i=-W+2.9;i<W-1;i+=5.8)if(abs(i)>3.4)bx(i,D+.28,.28,.56,foot,y1,trim,PLAIN,PLAIN,trim,S);                         // upright fins
+    bx(0,D+.06,5.6,.12,foot,foot+2.6,GL,PLAIN);for(const i of[-2.8,-1.4,0,1.4,2.8])bx(i,D+.13,.09,.06,foot,foot+2.6,TRIM,PLAIN,PLAIN,TRIM,S);                                            // glass doors
+    bx(0,D+1.9,8,3.8,foot+2.75,foot+3.25,trim,PLAIN,CONCRETE,[.30,.30,.29]);bx(0,D+1.9,7.4,3.6,Y-.2,foot-.06,[.34,.33,.31],CONCRETE);for(const i of[-3.5,3.5])for(const j of[D+3.4])po(i,j,foot-.1,foot+2.75,.17,[.62,.62,.60]);   // the roof over the entrance
+    if(floors>1&&!ro)bx(-W+2.4,-D+2.4,3.4,3.6,y1+.14,y1+2.5,wall,CONCRETE);if(!ro)for(let i=0;i<min(7,w/5);i++)bx(-W+6.5+i*3.1,-D+1.6,1,.5,y1+.14,y1+1.0,[.62,.63,.63],PLAIN,PLAIN,[.3,.3,.3],S);
+    if(wa<3&&w>15){const p=P(W-1.5,0,D+4.6),u=[C,Q];S.pole(p[0],p[2],Y,Y+9.2,.06,[.66,.66,.66],PLAIN,6,.04);const f=(s,t,h0,h1,c)=>S.box(p[0]+u[0]*(s+t)/2,p[2]+u[1]*(s+t)/2,a,t-s,.03,Y+h0,Y+h1,c);f(.05,2.15,7.6,9.0,[.52,.03,.05]);f(.5,1.7,7.95,8.65,[.01,.30,.13])}   // the flag: red with a green field
+    return}
+  if(kind===7){house(B,S,[X,Z,a,w,d,4,floors,ro,wa,sd],ox,oz,Y);const g=2.3;for(let f=1;f<=floors;f++)bx(0,D+g/2,w+.4,g,foot+f*H-.18,foot+f*H-.02,TRIM,PLAIN,CONCRETE,[.30,.30,.29]);bx(0,D+g/2,w,g,Y-.2,foot-.02,[.33,.32,.30],CONCRETE);   // galleries along the class rooms
+    for(let i=-W+.3;i<=W;i+=(w-.6)/max(1,Math.round(w/4.2)))po(i,D+g-.15,Y,foot+floors*H-.1,.11,[.58,.58,.56],PLAIN,B,6);for(let f=1;f<floors;f++)bx(0,D+g-.1,w,.07,foot+f*H-.02,foot+f*H+.98,wa===1?[.10,.34,.44]:[.16,.38,.27]);return}
+  if(kind===8){const wall=[.50,.51,.50],roof=house.roof[ro],e=foot+(floors>1?6.2:4.4),k=.20,r=e+(D+.6)*k;bx(0,0,w,d,Y-.4,Y+1.2,GREY,CONCRETE);bx(0,0,w-.1,d-.1,Y+1.2,e,wall,TIN);
+    const a1=P(-W-.6,e,D+.6),a2=P(W+.6,e,D+.6),b1=P(-W-.6,e,-D-.6),b2=P(W+.6,e,-D-.6),r1=P(-W-.6,r,0),r2=P(W+.6,r,0),l=hypot(D+.6,r-e);B.face(a1,a2,r2,r1,roof,TIN,[[0,l],[w,l],[w,0],[0,0]],seed);B.face(b2,b1,r1,r2,roof,TIN,[[0,l],[w,l],[w,0],[0,0]],seed);for(const s of[1,-1])B.face(P(s*W,e,s*D),P(s*W,e,-s*D),P(s*W,e+D*k,0),null,wall,CONCRETE);
+    bx(0,D,min(5,w*.4),.12,Y+.1,Y+3.9,[.09,.20,.28]);for(let i=-W+2;i<W-1;i+=3.4)if(abs(i)>3.6)bx(i,D,1.6,.1,Y+2.6,Y+3.5,GL,PLAIN,PLAIN,GL,S);return}
+  if(kind===9){const e=Y+3.1,r=e+D*.34,roof=[.50,.52,.53];for(let i=-W+.5;i<=W;i+=(w-1)/max(1,Math.round(w/5)))for(const j of[-D+.5,D-.5])po(i,j,Y,e+.1,.10,[.60,.61,.61],PLAIN,B,6);B.face(P(-W,e,D),P(W,e,D),P(W,r,0),P(-W,r,0),roof,TIN);B.face(P(W,e,-D),P(-W,e,-D),P(-W,r,0),P(W,r,0),roof,TIN);bx(0,0,w,d,Y-.3,Y+.14,[.34,.33,.31],CONCRETE);
+    for(let i=-W+3;i<W-2;i+=4)bx(i,0,2.2,.6,Y+.14,Y+.58,[.10,.26,.42],PLAIN,PLAIN,[.10,.26,.42],S);if(w>40)bx(W-5,0,8,d-2,Y+.14,e-.1,[.58,.59,.58],WALL,CONCRETE);return}
+  if(kind===10){for(let k=0;k<5;k++)bx(0,D-.65-k*1.3,w,1.3,Y-.3,Y+.45+k*.42,[.36,.36,.35],CONCRETE,PLAIN,k%2?[.08,.28,.46]:[.46,.47,.47]);for(let i=-W+.4;i<=W;i+=(w-.8)/6)po(i,-D+.3,Y,Y+5.6,.13,[.60,.61,.61],PLAIN,B,6);B.face(P(-W,Y+5.0,D+.4),P(W,Y+5.0,D+.4),P(W,Y+5.7,-D),P(-W,Y+5.7,-D),[.44,.47,.48],TIN);return}
+  if(w>12)for(let i=0;i<3;i++){po(-W+2+i*3,0,Y,Y+13,.55,[.50,.50,.49],PLAIN,B,10,.45);po(-W+2+i*3,0,Y+11,Y+12.2,.58,[.50,.06,.04],PLAIN,B,10)}
+  for(let i=0;i<3;i++)po((w>12?3:-3)+i*4.1-(w>12?0:1),w>12?4:0,Y,Y+4.6,1.85,[.60,.61,.60],CONCRETE,B,14)}
 // white, with a golden dome and one minaret: our own drawing, not the real one
 function mosque(B,S,x,z,a,w,d,Y){const WH=[.62,.62,.60],GO=[.62,.42,.10],C=cos(a),Q=sin(a),P=(i,j)=>[x+C*i-Q*j,z+Q*i+C*j];B.box(x,z,a,w+3,d+3,Y-.3,Y+.5,[.60,.59,.56],CONCRETE);B.box(x,z,a,w,d,Y+.5,Y+5.6,WH,WALL,CONCRETE,[.70,.70,.68],.5);B.box(x,z,a,w+1.2,d+1.2,Y+5.6,Y+6,WH);B.box(x,z,a,w*.5,w*.5,Y+6,Y+7.8,WH);B.pole(x,z,Y+7.8,Y+8.8,3.5,WH,PLAIN,12);B.dome(x,z,Y+8.8,3.7,GO);B.pole(x,z,Y+12.7,Y+14,.09,GO,PLAIN,5);
   for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const c=P(i*(w/2-.6),j*(d/2-.6));S.dome(c[0],c[1],Y+6,.75,GO)}for(let i=-2;i<=2;i++){const c=P(i*3.4,d/2+1.9);B.pole(c[0],c[1],Y+.5,Y+4.2,.22,WH,PLAIN,8)}{const c=P(0,d/2+1.2);B.box(c[0],c[1],a,w,2.4,Y+4.2,Y+4.6,WH)}
@@ -90,6 +121,8 @@ export function createTown({R,U,scene,world,data,tex,origin}){
   const parts=new Map(),part=(X,Z)=>{const k=floor(Z/180)*10+(X>-26560?1:0);let q=parts.get(k);if(!q)parts.set(k,q={B:new Build(),S:new Build()});return q};
   for(const h of data.houses){const q=part(h[0],h[1]);house(q.B,q.S,h,ox,oz,h[1]<-217500?max(.8,world.at(h[0],h[1]).y):G)}
   const WC=[[.34,.33,.31],[.40,.385,.34],[.27,.265,.25],[.44,.44,.42],[.30,.35,.35],[.38,.30,.25]];for(const[x0,z0,x1,z1,c]of data.walls){const q=part(x0,z0);q.S.box((x0+x1)/2-ox,(z0+z1)/2-oz,atan2(z1-z0,x1-x0),hypot(x1-x0,z1-z0),.15,G-.2,G+1.25+.35*((c*7)%3)/2,WC[c],CONCRETE)}
+  // a gate in the wall of every plot: two posts and a leaf of painted iron, shut; a wide one has two leaves
+  const GC=[[.12,.22,.30],[.10,.28,.20],[.34,.10,.07],[.40,.41,.41],[.06,.07,.08]];for(const[X,Z,a,w,c]of data.gates??[]){const{S}=part(X,Z),x=X-ox,z=Z-oz,C=cos(a),Q=sin(a),b=(i,ww,dd,y0,y1,k,m=PLAIN)=>S.box(x+C*i,z+Q*i,a,ww,dd,y0,y1,k,m);for(const s of[-1,1])b(s*(w/2+.14),.32,.32,G-.2,G+1.95,[.42,.41,.39],CONCRETE);if(w<3){b(0,w-.1,.05,G+.12,G+1.7,GC[c]);if(w>2)b(0,.06,.09,G+.12,G+1.74,[.3,.3,.3])}}
   for(const[X,Z,a]of data.lamps){const{S}=part(X,Z),x=X-ox,z=Z-oz,dx=-cos(a),dz=-sin(a);S.pole(x,z,G-.2,G+6.2,.075,[.42,.44,.44],PLAIN,5,.05);S.box(x+dx*.7,z+dz*.7,a,1.5,.09,G+6.1,G+6.2,[.42,.44,.44]);S.box(x+dx*1.4,z+dz*1.4,a,.6,.22,G+6.02,G+6.14,[.75,.75,.70])}
   // ---------- the harbour: quay and arms of concrete, a crest on the stone wall, bollards, tyres
   const H=new Build(),K=new Build(),top=1.42,loc=p=>[p[0]-ox,p[1]-oz],CON=[.27,.262,.245];
@@ -106,6 +139,8 @@ export function createTown({R,U,scene,world,data,tex,origin}){
   const T=new Build();for(const[mx,mz,ht]of data.masts??[]){const[x,z]=loc([mx,mz]),big=ht>40,n=big?11:7,w0=big?2.6:1.5,w1=big?.55:.42,W=t=>w0*(1-t)+w1*t,q=[[1,1],[1,-1],[-1,-1],[-1,1]],e=big?.26:.17,b0=e/2;for(let i=0;i<n;i++){const y0=G+ht*i/n,y1=G+ht*(i+1)/n,a=W(i/n),b=W((i+1)/n),c=i%2?[.62,.62,.60]:[.46,.075,.02];for(let k=0;k<4;k++){const p=q[k],r=q[(k+1)%4],A=[x+p[0]*a,y0,z+p[1]*a],B=[x+p[0]*b,y1,z+p[1]*b],C=[x+r[0]*a,y0,z+r[1]*a],D=[x+r[0]*b,y1,z+r[1]*b];T.strut(A,B,e,c);T.strut(A,D,b0,c);T.strut(C,B,b0,c);T.strut(B,D,b0,c)}}
     for(const[f,a,r]of big?[[.79,.4,1.1],[.71,2.6,1.3],[.64,4.2,.9],[.86,3.4,.8]]:[[.70,.6,.75],[.58,3.3,.6]]){const cx=x+cos(a)*(W(f)+.9),cz=z+sin(a)*(W(f)+.9),y=f*ht;T.box(cx,cz,a+PI/2,r*1.7,.35,G+y-r*.85,G+y+r*.85,[.60,.61,.61])}for(let k=0;k<3;k++){const a=k*2.094+.3;T.box(x+cos(a)*(w1+.65),z+sin(a)*(w1+.65),a+PI/2,.35,.18,G+ht-(big?4:2.6),G+ht-(big?1:.3),[.62,.62,.60])}T.pole(x,z,G+ht-(big?0:1.2),G+ht+(big?4:0),.05,[.5,.5,.5],PLAIN,5);T.box(x+(big?6:4),z+1,.17,big?4:3,big?3:2.4,G-.2,G+2.7,[.42,.43,.42],WALL,CONCRETE,GREY,.4)}
   if(data.airport)airport(H,K,T,data.airport,ox,oz,world);
+  // four masts with lights at the football ground
+  for(const[X,Z,a]of data.flood??[]){const x=X-ox,z=Z-oz;K.pole(x,z,G-.2,G+15,.2,[.55,.56,.56],PLAIN,8,.12);K.box(x+cos(a)*.3,z+sin(a)*.3,a+PI/2,2.6,.3,G+14,G+15.4,[.72,.73,.72])}
   // goals on the pitch
   {const p=data.pitch.map(loc),m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];for(const[a,b,o]of[[p[0],p[1],p[2]],[p[3],p[2],p[1]]]){const c=m(a,b),t=[b[0]-a[0],b[1]-a[1]],l=hypot(...t),u=[t[0]/l,t[1]/l],v=[o[0]-b[0],o[1]-b[1]],e=hypot(...v),x=c[0]+v[0]/e*4,z=c[1]+v[1]/e*4;for(const s of[-3.66,3.66])K.pole(x+u[0]*s,z+u[1]*s,G,G+2.44,.06,[.8,.8,.8],PLAIN,5);K.box(x,z,atan2(u[1],u[0]),7.4,.12,G+2.38,G+2.5,[.8,.8,.8])}}
   const rows=[];const put=(b,near,sh)=>{if(!b.p.length)return;const g=b.geometry(),free=function(){this.array=null},m=new THREE.Mesh(g,big);for(const a in g.attributes)g.attributes[a].onUpload(free);g.index.onUpload(free);m.renderOrder=.8;scene.add(m);let s=null;if(sh){s=new THREE.Mesh(g,shade);s.renderOrder=1.25;s.frustumCulled=false;scene.add(s)}rows.push({m,s,near,c:g.boundingSphere.center,r:g.boundingSphere.radius})};
