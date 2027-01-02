@@ -25,6 +25,10 @@ export const above=q=>q.depth>0?0:q.over??Math.max(0,q.y??9);
 export const LIFT={still:.68,swing:.46,dive:.76,carry:.40,thin:.23,fast:5.0,far:9.5};
 export const afloat=(prop,depth,swim=0)=>{const limp=(1-prop)*(1-swim),rest=-.40-.35*limp-.36*swim,y=depth<STAND?rest+(-depth-rest)*limp:rest;return Math.max(y,-depth)};
 
+/** LANDINGS THAT ARE NOT CLEAN. Nobody always comes down straight. He saves what can be saved: the board across, it skids round under him; down blind, he rides it like that and swings back; tipped over, he goes deep, a hand on the water,
+ *  and stands up again. Angles in radians from a clean landing, speeds in m/s. clean: nobody sees it; tip: tipped over further than this he falls, less at speed (each m/s over calm takes tipFast off); across: board square to the way, he catches an edge only above this speed;
+ *  blind: turned further than this he rides on turned round; hard: coming down faster than this his legs give way; time: how long it takes him (s), least and most; cost: how much speed the worst costs */
+export const SAVE={clean:.16,tip:1.75,tipFast:.085,calm:7,across:12.5,square:.85,blind:2.15,hard:8.2,time:[.45,1.15],cost:.45};
 /** hand: takes a hand off the bar. rx, ry: turns him forward or back, or about himself */
 export const TRICKS={front:{name:'Front roll',pts:120,rx:1},back:{name:'Back roll',pts:120,rx:-1},spin:{name:'Spin',pts:90,ry:1},indy:{name:'Indy grab',pts:60,hand:1,grab:1},melon:{name:'Melon grab',pts:70,hand:1,grab:1},mute:{name:'Mute grab',pts:75,hand:1,grab:1},tail:{name:'Tail grab',pts:80,hand:1,grab:1},stale:{name:'Stalefish',pts:90,hand:1,grab:1},nose:{name:'Nose grab',pts:100,hand:1,grab:1},onefoot:{name:'One-footer',pts:130,hand:1},grab:{name:'Indy grab',pts:60,hand:1},one:{name:'One hand off',pts:40,hand:1},board:{name:'Board off',pts:200,hand:1},loop:{name:'Kite loop',pts:240}};
 const G=4.7,TURN=5.6,LOOP=1.4,BOARD=1.7,DIVE=[.3,.95];   // fall under a kite overhead (m/s2), how fast a body goes round (rad/s), seconds for a kite loop and for board off and on again, seconds before the water in which a dive is right
@@ -220,7 +224,7 @@ export function createRules(t){
     if(want&&!r.kd&&!r.lost&&abs(r.ka)>.5&&r.ka*want>0){if(deep>.2&&near(r.X,r.Z)){r.mode='sit';r.t=.2;r.side=want;r.clear=9;r.off=0;r.u=0;r.hold=0;say(r,'launch')}else if((r.ask+=dt)>.8){r.ask=-6;say(r,'wade')}}else r.ask=min(r.ask+dt,0);
     return o}
   /** what he does now. o holds the usual values of the body and the kite and is changed and given back */
-  function pilot(r,dt,gust,vh,vel,o){fresh(r);if(ob.look(r,dt)){if(r.mode!=='air')return caught(r,dt,o);const q=fly_(r,dt,gust,vh,vel,o);return r.snag?caught(r,dt,q):q}return fly_(r,dt,gust,vh,vel,o)}
+  function pilot(r,dt,gust,vh,vel,o){fresh(r);if(ob.look(r,dt)){if(r.mode!=='air')return caught(r,dt,o);const q=fly_(r,dt,gust,vh,vel,o);return r.snag?caught(r,dt,q):q}return saving(r,dt,fly_(r,dt,gust,vh,vel,o))}
   function fly_(r,dt,gust,vh,vel,o){{const w=untwist(r,dt);if(w)say(r,w==='start'?'untwist':'untwisted')}
     const I=r.in,easy=r.easy,[to,wind]=t.wind();if(r.mode==='walk')return walk(r,dt,o,to,wind);team.idle(r,dt);r.kept=0;r.speed=vh;r.KD=r.KF=null;
     // his kite lies on the beach and he stands in the shallows before it: he wades ashore to it
@@ -388,14 +392,24 @@ export function createRules(t){
     if(abs(f)<.4||r.lp||still&&T<.5||r.push&&r.push!==ax){if(r.push){const k=r.push,a=k==='x'?r.rx:r.ry,v=k==='x'?r.wx:r.wy,d=sign(v)||1,goal=d*Math.ceil(a*d/TAU-.35)*TAU;r[k==='x'?'gx':'gy']=goal;r.push=null}return false}
     if(!r.push)r.rounds=Math.round(at/TAU);r.push=ax;const v=w+(f*lim-w)*min(1,dt*(f*w<0?2.5:6)),to=at+v*dt,o=ax==='x'?'y':'x';r['r'+ax]=r['g'+ax]=to;r['w'+ax]=v;r['g'+o]=Math.round(r['r'+o]/TAU)*TAU;r['r'+o]+=(r['g'+o]-r['r'+o])*min(1,dt*6);return true}
   const rounds=r=>{for(const k of['x','y']){const a=r['r'+k],n=Math.trunc(a/TAU+sign(a)*.3),was=r['n'+k]||0;if(n!==was&&abs(n)>abs(was)){const name=k==='x'?n>0?'front':'back':'spin';if((r.asked=r.asked||0)>0)r.asked--;else{r.done.push(name);say(r,'trick',{t:name,name:TRICKS[name].name})}r['n'+k]=n}}};
+  /** the landing was not clean: he puts it right. ex: tipped over, ey: turned round, hard: how hard he came down */
+  function save(r,ex,ey,hard){const blind=abs(ey)>SAVE.blind;if(blind){r.th=-sign(ey);r.tb=0;r.tt=.65;r.back=false;ey-=sign(ey)*PI}
+    const k=clamp(max(abs(ex)/1.5,abs(sin(ey))*.9,blind?.35:0,(hard-5)/3.5));r.save={t:0,T:mix(...SAVE.time,k),k,x:ex,y:ey,w:sign(ex||ey||1)};r.rx=ex;r.ry=ey}
+  /** the next second: the board skids round, his body comes upright a little too far and back, knees deep, one hand off the bar for balance */
+  function saving(r,dt,o){const s=r.save;if(!s)return o;if(r.mode==='air'||r.mode==='wipe'||r.mode==='walk'||r.mode==='sit'){if(r.mode!=='wipe'&&r.mode!=='air')r.rx=r.ry=0;r.save=null;r.sag=0;return o}
+    s.t+=dt;const f=clamp(s.t/s.T),c=1-sst(0,.72,f),swing=-.16*sin(PI*clamp((f-.55)/.45))*(1-f);r.rx=s.x*(c+swing);r.ry=s.y*(c+swing*.8);r.sag=.95*(1-cos(r.rx));   // tipped over he is low, hip or hand at the water
+    const a=s.k*(1-sst(.45,1,f));o.hp=mix(o.hp,.40,a);o.lean+=.16*a*sin(s.t*13)*(1-f);o.edge=mix(o.edge,.05,a);o.look*=1-a;if(a>.25)o.free=1;
+    if(c>.08&&(s.b=(s.b||0)-dt)<0){s.b=.05;t.burst([r.X,0,r.Z],4+12*s.k|0,.4+.5*s.k,[r.vx*.7,0,r.vz*.7])}   // water thrown up by a board that runs sideways
+    if(f>=1){r.rx=r.ry=0;r.save=null;r.sag=0;say(r,'steady')}return o}
   /** back on the water: true if he stands */
   function touch(r){fresh(r);r.leap=0;const beach=r.beach;r.beach=false;if(beach)r.clear=9;const e=max(abs(wrap(r.rx)),abs(wrap(r.ry))),sink=-r.vy,hard=sink*(1-(r.dive==='good'?.58:.40)*r.redirect)/(r.board?.stable||1)**.5,p=r.lp?r.lp.t/LOOP:9,land=t.at(r.X,r.Z),dry=r.school?!t.wet(r.X,r.Z):above(land)>SHORE.wet&&hypot(r.vx,r.vz)>SHORE.fast;   // on wet sand and in the shallows he lands as on water
     counted(r,r.done.filter((k,i,a)=>k==='loop'&&!(r.lp&&r.lp.t<LOOP*.5&&i===a.lastIndexOf('loop'))).length);
-    const why=dry?'beach':r.boT>.12||r.footT>.12?'board':e>.95?(abs(wrap(r.ry))>.95?'spin':'flip'):p>.08&&p<.8?'loop':hard>7.2?'hard':null;r.bo=0;
+    const ex=wrap(r.rx),ey=wrap(r.ry),v0=hypot(r.vx,r.vz),tip=min(SAVE.tip,SAVE.tip-(v0-SAVE.calm)*SAVE.tipFast);
+    const why=dry?'beach':r.boT>.12||r.footT>.12?'board':abs(ex)>tip?'flip':v0>SAVE.across&&abs(sin(ey))>SAVE.square?'spin':p>.2&&p<.65?'loop':hard>SAVE.hard?'hard':null;r.bo=0;
     if(why){r.rx=wrap(r.rx);r.ry=wrap(r.ry);t.burst([r.X,0,r.Z],80,1.25,[r.vx,0,r.vz]);wipe(r,why,why==='loop'?max(8,sink):sink);r.u*=.35;if(dry)[r.X,r.Z]=r.safe;return false}
-    const turn=r.in.real&&!beach&&r.ka*r.side<-.2,rough=e>.45||hard>5.4,soft=!rough&&r.dive==='good';r.cue=false;r.rx=r.ry=0;r.lp=null;r.kv=0;r.grabT=r.oneT=r.boT=r.footT=0;if(rough)r.u*=.55;else if(soft)r.u*=1.2;if(turn){r.side=-r.side;r.u=r.side*max(abs(r.u),soft?4.5:2.5)}
+    const turn=r.in.real&&!beach&&r.ka*r.side<-.2,rough=e>.45||hard>5.4,soft=!rough&&r.dive==='good',saved=e>.45?abs(ex)>.45&&abs(ex)>=abs(sin(ey))?'tipped':abs(ey)>SAVE.blind?'blind':'across':hard>7.2?'deep':null;r.cue=false;r.rx=r.ry=0;r.lp=null;r.kv=0;r.grabT=r.oneT=r.boT=r.footT=0;if(saved||e>SAVE.clean)save(r,ex,ey,hard);if(rough)r.u*=saved?1-SAVE.cost*r.save.k:.7;else if(soft)r.u*=1.2;if(turn){r.side=-r.side;r.u=r.side*max(abs(r.u),soft?4.5:2.5)}
     const n={};for(const k of r.done)n[k]=(n[k]||0)+1;let s=r.top*22+r.long*18;for(const k in n)for(let i=0;i<n[k];i++)s+=TRICKS[k].pts*(k==='loop'?clamp((r.wind0||8)/8,.8,1.6):1)*(1+.35*i);s*=1+.25*max(0,Object.keys(n).length-1);if(r.perfect)s*=1.1;if(soft)s*=1.2;if(rough)s*=.5;
-    if(r.top>2.2)t.burst([r.X,0,r.Z],30,.9+.05*r.top,[r.vx,0,r.vz]);say(r,'land',{tricks:comboNames(n,r.top),height:r.top,secs:r.long,pts:Math.round(s/5)*5,sink,rough,soft,dive:r.dive,take:r.take,perfect:r.perfect,beach});return true}
+    if(r.top>2.2)t.burst([r.X,0,r.Z],30,.9+.05*r.top,[r.vx,0,r.vz]);say(r,'land',{tricks:comboNames(n,r.top),height:r.top,secs:r.long,pts:Math.round(s/5)*5,sink,rough,soft,saved,dive:r.dive,take:r.take,perfect:r.perfect,beach});return true}
 
   /** begins a trick; says why when it cannot be */
   function trick(r,k){if(k==='grab')k='indy';const T=TRICKS[k];if(!T||!r)return false;if(r.mode!=='air'){say(r,'ground');return false}

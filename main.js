@@ -1,7 +1,7 @@
 // The page: start screen, controls, points and camera. The rules of riding, tricks and crashes are in rider.js, the wind in wind.js, the buoy course in course.js.
 // The look and the kite bar are Jazlan's UI kit (ui/). The rider's body and kite and the camera behind him began in Lyzal Air.
 // shown in the main menu, so that it can be seen which version a phone is running. Raise it with every push
-const VERSION='4.44';
+const VERSION='4.45';
 import {createWorld,START,BOUNDS} from './world.js';
 import {createMaps} from './map.js';
 import {TIDE,moving,springs,tideWords} from './world/lagoon.js';
@@ -390,6 +390,7 @@ try{
   // ---------- what a new player hears, once and only when it fits. Kept in the browser
   const seen=store.get('seen',{}),once=(k,text,secs)=>{if(seen[k]||G.toast>0||!+S.tips)return;seen[k]=1;store.set('seen',seen);toast(text,secs);G.hint=G.time+7};
   $('coachSkip').onclick=()=>{const L=G.lesson;if(!L)return;L.skip();store.set('lesson',L.over?0:L.at);if(L.over){G.me.school=null;card(null)}};
+  const SAVED={across:'Landed across, saved it',blind:'Landed blind, saved it',tipped:'Nearly fell, saved it',deep:'Hard landing, saved it'};
   const teach=m=>{if(G.lesson||G.time<G.hint||G.cam===4)return;if(m.mode==='walk'&&m.can?.hop&&!m.lost&&!m.kd&&m.t>5)once('beachjump',real()?'Jump start: fly the kite to one side and stand still.\nSend it up quickly, and pull both ends in when it is overhead':'Jump start: stand still here, hold JUMP and let go\nwhen the button lights up',5.5);if(m.mode==='ride'&&m.speed>6&&G.time>9)once('stay','Let go: the kite stays there and keeps pulling\nBoth thumbs down: more power',4);if(real()&&m.mode==='ride'&&m.speed>5&&G.time>6&&G.stick.y>.6)once('lock','Pull the board stick past its rim and let go:\nit stays there till you touch it again',4);if(m.mode==='ride'&&m.speed>6.5&&G.time>14)once('stick','The small stick is your board. Down: lean back for power\nSideways: turn it. Up: flat board, downwind',5);if(m.mode==='ride'&&m.speed>7&&G.time>24&&!G.high)once('jump','To jump: fly the kite up fast,\nthen pull both thumbs down when it is overhead',5);if(m.mode==='ride'&&G.time>60)once('beach','You can ride right up to a beach,\nstep off, walk along and launch somewhere else',4.5);if(m.mode==='air'&&m.y>1.5)once('trick','Hold the board stick down: back flip\nLet go before you are round',2.4)};
   // ---------- one picture's worth of riding
   const step=dt=>{if(G.quad)return pilot(dt);if(G.ski)return drive(dt);if(G.tow)return pulled(dt);const m=G.me;bar.dig=G.edge?m.side:0;const b=bar.step(dt);G.time+=dt;G.fast=Math.max(G.fast,m.speed||0);G.dist+=(m.speed||0)*dt;
@@ -420,7 +421,7 @@ try{
       else if(e.k==='rescue'){ride({course:!!G.course,lesson:!!G.lesson,keep:true,said:'A boat brought you back to the wind'});return}
       else if(e.k==='untwist'){sound.gear('board');once('twist','Your lines are twisted from the turn\nHe spins the bar to clear them',3.2)}else if(e.k==='trick')pop(e.name+'!','',1);else if(e.k==='slid'){G.pts+=e.pts;scored(e.pts);pop(e.name+'!','+'+e.pts+' · '+e.secs.toFixed(1)+' s',2)}else if(e.k==='wipe'){landed(e);pop(e.sink>7?'Slam!':'Splash!',(e.why==='hard'&&real()?'Too hard. Fly the kite forward just before you land':WHY[e.why])||'',2.4);sound.splash(e.sink)}
       else if(e.k==='land'){landed(e);G.pts+=e.pts;scored(e.pts);G.high=Math.max(G.high,e.height);if(e.height>G.top){G.top=e.height;store.set('high',e.height)}sound.land(e.sink,e.height);const best=e.pts>G.best&&e.pts>=40;if(best){G.best=e.pts;store.set('best',e.pts)}
-        if(e.tricks.length||e.height>1.5)pop('+'+e.pts+(best?'  New best!':''),[e.rough?'Rough landing, half points':e.soft?'Soft landing':'',e.tricks.join(' + '),e.height.toFixed(1)+' m high',e.secs.toFixed(1)+' s'].filter(Boolean).join(' · '),2.6);const t=+S.tips&&tip(e,real());if(t)toast(t,3)}}
+        if(e.tricks.length||e.height>1.5||e.saved)pop('+'+e.pts+(best?'  New best!':''),[e.saved?SAVED[e.saved]+', half points':e.rough?'Rough landing, half points':e.soft?'Soft landing':'',e.tricks.join(' + '),e.height.toFixed(1)+' m high',e.secs.toFixed(1)+' s'].filter(Boolean).join(' · '),2.6);const t=+S.tips&&tip(e,real());if(t)toast(t,3)}}
     // the lesson; and in a free ride the same teacher helps when the kite is in the water or the board is gone
     const L=G.lesson,w0=kites.wind[0];if(L&&!L.over){L.step(dt,m,w0,rules);const did=L.take();if(did){store.set('lesson',L.over?0:L.at);pop('Well done!',did,1.8);if(L.over){m.school=null;m.easy=!!+S.easy;toast('You can kite now! Ride on as long as you like',5)}}card(L.over?null:L.hint)}
     else card(m.aid?launchHint(m):!+S.tips||m.released?null:m.kd&&m.mode!=='wipe'&&!(m.mode==='walk'&&m.kd<2.4)?relaunchHint(m):m.lost&&m.mode==='sit'?dragHint(m,w0):null);
