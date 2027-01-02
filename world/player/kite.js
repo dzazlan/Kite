@@ -34,7 +34,7 @@ const K=WING,R=K.radius,chord=a=>mix(K.chord.middle,K.chord.tip,abs(a)**2.6),lea
 /** how far round the bow a is: flatter in the middle, curling down at the tips */
 const round=a=>K.arch*(.72*a+.28*a*a*a);
 /** the way out from the middle of the bow at a */
-const out=a=>[sin(round(a)),cos(round(a)),0];
+export const out=a=>[sin(round(a)),cos(round(a)),0];
 /** 0 at the struts and tips, 1 half way between two of them */
 const bay=a=>{const x=abs(a),r=K.struts[2];return x<r?sin(PI*x/r):sin(PI*min(1,(x-r)/(1-r)))};
 /** a point of the cloth. Its back edge is cut in scallops between the struts */
@@ -58,26 +58,38 @@ export function buildKite(){const P=[],N=[],T=[],M=[],I=[],NA=72,NC=12,e=.004;
   for(const a of K.struts)pipe([0,.08,.2,.34,.5,.66,.8,.9,.95].map(c=>add(at(a,c),out(a),-K.strut*(1.14-c*.6))),i=>[1,1.04,1,.9,.8,.68,.52,.36,.04][i]*K.strut,2,10);
   return{P,N,T,M,I}}
 
+/** the two designs to choose from (gear.js, KITE_LOOKS). tube: the front tube and its edge, thread: the thin line behind it, band: its bands, struts, ink: reinforcements */
+export const LOOKS={
+  teal:{tube:'#1d2730',thread:'#7ff0e6',band:'#37d6cf',struts:'#263440',ink:'#141b22',light:'#3fe0d8',body:'#14b3b8',low:'#0c8793',slate:'#2b3a47',dark:'#1a252f',foam:'#d9fffb'},
+  blue:{tube:K.navy,thread:K.red,band:K.white,struts:'#eef3f6',ink:K.ink}};
+/** Teal: a lagoon with three swells that run in from the back edge, each a little darker, and rise towards one side */
+function swells(g,L,W,H){const f=g.createLinearGradient(0,0,0,H);f.addColorStop(0,L.light);f.addColorStop(.5,L.body);f.addColorStop(1,L.low);g.fillStyle=f;g.fillRect(0,0,W,H);
+  const crest=(x,i)=>{const t=x/W;return H*(1.02-i*-.13-.62*(.28+.72*t*t*(3-2*t))-.085*Math.sin(t*PI*5.2+i*1.15)-.035*Math.sin(t*PI*11+i*2.1))};
+  [[L.low,.55],[L.slate,1],[L.dark,1]].forEach(([c,o],i)=>{const line=()=>{g.beginPath();for(let x=-20;x<=W+20;x+=8)x<0?g.moveTo(x,crest(x,i)):g.lineTo(x,crest(x,i))};
+    line();g.lineTo(W+20,H+20);g.lineTo(-20,H+20);g.closePath();g.globalAlpha=o;g.fillStyle=c;g.fill();g.globalAlpha=1;line();g.strokeStyle=i===1?L.foam:L.light;g.lineWidth=i===1?9:4;g.stroke()})}
+
 /** The print. Across: from tip to tip; down: from the front to the back edge. Under it two strips: the front tube and the struts */
 const WIDE=2048,HIGH=512,STRIP=16,ALL=HIGH+STRIP*2,TIP=.545,SEAMS=7.6;
-export function art(size){const c=document.createElement('canvas');c.width=WIDE;c.height=ALL;const g=c.getContext('2d'),W=WIDE,H=HIGH,poly=(f,...p)=>{g.fillStyle=f;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()},X=a=>(a*.5+.5)*W;
+export function art(size,look='teal'){const L=LOOKS[look]??LOOKS.teal;const c=document.createElement('canvas');c.width=WIDE;c.height=ALL;const g=c.getContext('2d'),W=WIDE,H=HIGH,poly=(f,...p)=>{g.fillStyle=f;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()},X=a=>(a*.5+.5)*W;
+  if(L.body)swells(g,L,W,H);else{
   // the middle: a clear blue, light at the front tube and deep at the back edge
   const fade=g.createLinearGradient(0,0,0,H);fade.addColorStop(0,K.sky);fade.addColorStop(.45,K.blue);fade.addColorStop(1,K.deep);g.fillStyle=fade;g.fillRect(0,0,W,H);
   // dark tips with one thin white line beside them; nothing else but the logo in one bay and the size, small, in the other
   for(const s of[0,1]){g.save();if(s){g.translate(W,0);g.scale(-1,1)}const t=X(-TIP);poly(K.navy,[0,0],[t+70,0],[t-70,H],[0,H]);poly(K.white,[t+82,0],[t+96,0],[t-44,H],[t-58,H]);g.restore()}
-  logo(g,X(-.25),H*.49,H*.76);
-  g.textAlign='center';g.textBaseline='middle';g.fillStyle=K.white;g.font='400 46px Anton,Impact,"Arial Black",sans-serif';g.fillText(size+' m\u00b2',X(.25),H*.70,200);
+  }
+  logo(g,X(-.25),H*(L.body?.44:.49),H*(L.body?.70:.76));
+  g.textAlign='center';g.textBaseline='middle';g.fillStyle=K.white;g.font='400 46px Anton,Impact,"Arial Black",sans-serif';g.fillText(size+' m\u00b2',X(.25),H*(L.body?.34:.70),200);
   // the inflation valve by the middle strut, and reinforcements where the tips take the knocks
-  g.fillStyle=K.ink;g.beginPath();g.arc(X(.035),H*.10,13,0,7);g.fill();g.fillStyle=K.red;g.beginPath();g.arc(X(.035),H*.10,6,0,7);g.fill();
-  for(const x of[0,W]){const d=x?-1:1;poly(K.ink,[x,0],[x+d*56,0],[x,H*.34]);poly(K.ink,[x,H],[x+d*56,H],[x,H*.66])}
+  g.fillStyle=L.ink;g.beginPath();g.arc(X(.035),H*.10,13,0,7);g.fill();g.fillStyle=L.thread;g.beginPath();g.arc(X(.035),H*.10,6,0,7);g.fill();
+  for(const x of[0,W]){const d=x?-1:1;poly(L.ink,[x,0],[x+d*56,0],[x,H*.34]);poly(L.ink,[x,H],[x+d*56,H],[x,H*.66])}
   // cloth is never one even colour: each panel is a little lighter or darker than the next
   for(let i=-8;i<8;i++){g.fillStyle=i&1?'#ffffff0d':'#0000000b';g.fillRect(X(i/SEAMS),0,W/2/SEAMS,H)}
   // the seams, sewn twice, the patches over the struts and the hem
   for(let i=-7;i<8;i++){const x=X(i/SEAMS);g.fillStyle='#00000030';g.fillRect(x-4,0,8,H);g.strokeStyle='#ffffff40';g.lineWidth=1.2;g.setLineDash([7,5]);for(const d of[-2.4,2.4]){g.beginPath();g.moveTo(x+d,0);g.lineTo(x+d,H);g.stroke()}g.setLineDash([])}
-  for(const a of K.ribs){g.fillStyle=K.ink;g.fillRect(X(a)-9,0,18,H);g.beginPath();g.moveTo(X(a)-34,H);g.lineTo(X(a),H*.86);g.lineTo(X(a)+34,H);g.fill()}g.fillStyle=K.ink;g.fillRect(0,H-8,W,8);
-  g.fillStyle=K.navy;g.fillRect(0,0,W,H*.06);g.fillStyle=K.red;g.fillRect(0,H*.06,W,3);   // the front edge is wrapped round the tube
+  for(const a of K.ribs){g.fillStyle=L.ink;g.fillRect(X(a)-9,0,18,H);g.beginPath();g.moveTo(X(a)-34,H);g.lineTo(X(a),H*.86);g.lineTo(X(a)+34,H);g.fill()}g.fillStyle=L.ink;g.fillRect(0,H-8,W,8);
+  g.fillStyle=L.tube;g.fillRect(0,0,W,H*.06);g.fillStyle=L.thread;g.fillRect(0,H*.06,W,3);   // the front edge is wrapped round the tube
   // the front tube with its white bands, and the struts: white, dark at both ends
-  g.fillStyle=K.navy;g.fillRect(0,H,W,STRIP);g.fillStyle='#eef3f6';g.fillRect(0,H+STRIP,W,STRIP);g.fillStyle=K.white;for(let i=-7;i<8;i++){g.fillRect(X(i/SEAMS)-4,0,8,H*.06);g.fillRect(X(i/SEAMS)-5,H,10,STRIP)}
+  g.fillStyle=L.tube;g.fillRect(0,H,W,STRIP);g.fillStyle=L.struts;g.fillRect(0,H+STRIP,W,STRIP);g.fillStyle=L.band;for(let i=-7;i<8;i++){g.fillRect(X(i/SEAMS)-4,0,8,H*.06);g.fillRect(X(i/SEAMS)-5,H,10,STRIP)}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.flipY=false;return t}
 
 /** the cloth without wind in it, for a point p of the wing at a (-1 to 1 from tip to tip) and c (0 front to 1 back). The same is in the shader, so that the knots stay on the wing */
@@ -113,7 +125,7 @@ export async function createKite(ctx){const q=buildKite();q.ties=bridles();
     fglow:`{vec3 ng=normalize(cross(dFdx(vWorld),dFdy(vWorld)));float s=dot(ng,uSun),e=dot(ng,normalize(uCam-vWorld));if(s*e<0.)totalEmissiveRadiance+=diffuseColor.rgb*uSunC*cloudShade(vWorld.xz)*abs(s)*${K.glow.toFixed(2)}*vec3(1.12,.95,.80)*(vPart<${(HIGH/ALL).toFixed(4)}?through():0.);}`}),mesh=new THREE.Mesh(g,m);
   mesh.name='Kite_wing';mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.visible=false;ctx.scene.add(mesh);const shade=castShadow(ctx,mesh,{dark:K.shadow,lift:.12});
   const feet=[];for(let i=0;i<n;i+=7)if(q.M[i]===1)feet.push(q.P.slice(i*3,i*3+3));
-  let painted=9;return{mesh,ties:q.ties,feet,/** the size (m²) that is printed on it */size(v){v=Math.round(v);if(v!==painted){painted=v;m.map.dispose();m.map=art(v)}},/** height of the water or land where its shadow falls */set ground(y){shade.ground=y},/** limp and luff 0 to 1, twist -1 to 1 */cloth(l,f,t,time){uLimp.value.set(l,f,t,time%1000)},get visible(){return mesh.visible},set visible(v){mesh.visible=v},triangles:q.I.length/3}}
+  let painted=9,look='teal';const paint=()=>{m.map.dispose();m.map=art(painted,look)};return{mesh,ties:q.ties,feet,/** the size (m²) that is printed on it */size(v){v=Math.round(v);if(v!==painted){painted=v;paint()}},/** its design, see LOOKS */look(v){if(v!==look&&LOOKS[v]){look=v;paint()}},/** height of the water or land where its shadow falls */set ground(y){shade.ground=y},/** limp and luff 0 to 1, twist -1 to 1 */cloth(l,f,t,time){uLimp.value.set(l,f,t,time%1000)},get visible(){return mesh.visible},set visible(v){mesh.visible=v},triangles:q.I.length/3}}
 
 /**
  * The wing and its four lines together. now is filled by kitesurfers.js before each picture (what is in it: flight.js), then updateKiteAndLines(delta) moves everything.
