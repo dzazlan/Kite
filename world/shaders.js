@@ -19,6 +19,13 @@ const float FIELD=16000.,BASE=1150.;
 const float PI=3.14159265;
 float sat(float x){return clamp(x,0.,1.);}
 vec2 turn(vec2 p,float a){float s=sin(a),c=cos(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
+// Glowing plankton. The colours, from deep blue over cyan to white, and how a flash fades into an afterglow, are taken from "Glowing Plankton" by Lumaris (MIT, see lib/glowing-plankton-LICENSE). g: 0 dark, .5 blue, 1 bright, 2 white
+vec3 plankton(float g){g/=1.+g*.16;return uNight*uGlow*min(1.,1.5/uExpo)*(vec3(.004,.235,.98)*g*.85+vec3(.02,.50,1.08)*g*g*.50+vec3(.55,.85,1.)*g*g*g*.17);}
+// bright threads with dark gaps between them, as currents comb it
+float threads(vec2 p){vec2 w=vec2(texture(tClouds,p/7.3+uTime*.004).r,texture(tClouds,p/6.1+.4).g)-.5;float a=texture(tClouds,(p+w*3.)/4.7+vec2(uTime*.006,0.)).r,b=texture(tClouds,turn(p-w*2.,.9)/2.3-vec2(0.,uTime*.008)).g;a=1.-sat(abs(a-.5)*7.);b=1.-sat(abs(b-.5)*6.);return sat(a*a*.85+b*b*.45*(.35+a));}
+// single cells: points of light in three sizes that flash by themselves. px: how far the eye is, on: how many of them, 0 to 1
+float sparks(vec2 p,float px,float on){float pt=0.,k=9.;for(int n=0;n<3;n++){vec2 q=p*k+float(n)*7.3,i=floor(q);float h=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),g=fract(h*57.31),big=.10+.24*g*g,w=px*k;vec2 o=vec2(fract(h*91.7),fract(h*37.9))*.5+.25;
+  pt+=step(mix(.985,.52,on),h)*smoothstep(big+w*.5,big*.25,length(q-i-o))*(.35+.65*pow(.5+.5*sin(uTime*(2.+5.*g)+h*60.),2.))*smoothstep(1.2,.3,w);k*=2.1;}return min(pt,1.5);}
 // beyond the last ring there is open sea: its outermost dots go on
 vec2 hold(vec2 p,int l){return l<2?p:clamp(p,uWin[2].xy-uWin[2].z+120.,uWin[2].xy+uWin[2].z-120.);}
 // which ring a place is in, and how far into the next one it already is
@@ -400,18 +407,19 @@ void main(){
     if(lcap>.02){vec2 q=turn(p,-atan(uWdir.y,uWdir.x));float torn=texture(tLight,q*vec2(1.7,.55)/3.1-vec2(uTime*.35,0.)).b*.6+texture(tLight,q*vec2(1.3,.8)/1.3).b*.55;fa=max(fa,lcap*smoothstep(.60,.90,torn)*.60/(1.+px*.8));}fa=max(fa,rf*mix(.35,smoothstep(.55,1.0,lc+.3*rf),1./(1.+px)));
     fa=max(fa,mix(sat(wf*.5),smoothstep(1.02-wf*.9,1.55-wf*.75,lc+.15),1./(1.+px*.7))*step(.02,wf));fa=sat(fa);
     float puffy=.70+.38*(n3-.4)+.22*n1;vec3 white=whiteWater(uAmb*.85+sunC*(uSun.y*.55+.30*max(dot(N,uSun),0.)),-V.xz)*puffy;col=mix(col,white,fa*.95);}
-  // plankton that glows at night where the water is stirred: in a wake, and above all where a wave runs up the beach, as in Jazlan's photo: nearly white along the front, streaks of blue behind it, and points, many along the streaks and some by themselves
-  if(uNight>.01){float wet=shW>.5?h0.w:max(lvl-S.x,0.),run_=smoothstep(-7.,-1.2,S.y)*(1.-still)*smoothstep(.42,.06,wet)*sat(max(run,shW)*3.),st=sat(wf*1.25),front=run_*smoothstep(.085,.012,wet)*smoothstep(.0,.006,wet),near=1./(1.+px*3.);
-    if(st>.01||run_>.01){float w1=texture(tLight,turn(p,.35)/vec2(1.5,2.6)+vec2(uTime*.022,-uTime*.016)).r,w2=texture(tLight,turn(p,-.5)/vec2(3.1,1.7)-vec2(uTime*.017,uTime*.02)).g,web=smoothstep(.06,.24,min(w1,w2))*.8,
-        stir=run_*(.06+.94*smoothstep(.25,.75,texture(tClouds,p/19.+uTime*.011).g+.35*fa)),pt=0.;
-      for(int k=0;k<2;k++){vec2 q=p*(k==0?8.:17.)+float(k)*7.3,i=floor(q);float h_=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),g_=fract(h_*57.31),big=.14+.26*g_*g_;vec2 o_=vec2(fract(h_*91.7),fract(h_*37.9))*.5+.25;float w_=px*(k==0?8.:17.);
-        float some=mix(.93,.55,max(web,max(front,st*.8)));pt+=step(some,h_)*smoothstep(big+w_*.5,big*.35,length(q-i-o_))*(.55+.45*sin(uTime*(2.+4.*g_)+h_*60.))*smoothstep(1.1,.3,w_)*(k==0?1.:.7);}
-      float all_=max(st,stir),soft=st*st*.55+stir*(.10+.75*web)+front*(1.3+.8*web);
-      col=col*(1.-.62*uNight*sat(all_+front))+uNight*uGlow*(vec3(.006,.105,.52)*soft+vec3(.30,.52,.72)*front*front*(.55+.45*web)+vec3(.34,.80,1.55)*min(pt,1.5)*smoothstep(.04,.30,max(all_,front)));}}
+  // plankton that glows at night where the water is stirred: in a wake, where a wave breaks, and above all where one runs up the beach, as in Jazlan's photo: nearly white along the front, streaks of blue behind it, and points.
+  // The glow also lights the sand under it
+  vec3 lit_=vec3(0.);
+  if(uNight>.01){float wet=shW>.5?h0.w:max(lvl-S.x,0.),run_=smoothstep(-7.,-1.2,S.y)*(1.-still)*smoothstep(.42,.06,wet)*sat(max(run,shW)*3.),st=sat(wf*1.1),front=run_*smoothstep(.085,.012,wet)*smoothstep(.0,.006,wet),brk=sat(fa*1.3)*sat(max(max(zone,surf*.7),max(lip_,rf)))*(1.-run_),
+      // the simulated waves: the lip where it pitches over shines through, and the white water it leaves glows as it is torn and carried along
+      curl=shSteep,torn=shF.x*(.45+.55*shF.z),wade=sat(uRip[0].z*1.4)*exp(-dot(p-uRip[0].xy,p-uRip[0].xy)*1.1);
+    brk=max(brk,wade*.8);if(st>.01||run_>.01||brk>.01||curl>.01||torn>.01){float web=threads(p),pt=sparks(p,px,max(front*.7,max(st*st*.25,max(max(brk,torn)*.35,web*.35)))),stir=run_*(.06+.94*smoothstep(.25,.75,texture(tClouds,p/19.+uTime*.011).g+.35*fa)),wk=st*st,all_=max(max(st,torn),max(max(stir,brk),curl));
+      float g=wk*(.07+.22*web)+stir*(.12+.85*web)+front*(.95+.60*web)+brk*(.20+.95*web)+curl*(.45+.80*web)+torn*(.28+1.15*web);
+      col*=1.-.55*uNight*sat(all_+front);lit_=plankton(g)+uNight*uGlow*(fl*exp(-d2*.5)*vec3(.005,.20,.70)*(wk*.55+stir*.45+(brk+curl+torn)*.35)+vec3(.10,.42,.85)*pt*smoothstep(.04,.40,max(all_,front)));}}
   float alpha=max(smoothstep(.0,.13,lvl-S.x),fa);
-  if(shF.x>.002){float inc_=sat(.75*dot(N,uSun)+.55*shF.y);vec3 w_=whiteWater(uAmb*.70*clamp(1.+.9*shF.y,.45,1.1)+sunC*(.08+.42*inc_),-V.xz);col=mix(col,mix(col*.5+w_*.5,w_,.35+.65*shF.z),shF.x*.95);}
+  if(shF.x>.002){float inc_=sat(.75*dot(N,uSun)+.55*shF.y);vec3 w_=whiteWater(uAmb*.70*clamp(1.+.9*shF.y,.45,1.1)+sunC*(.08+.42*inc_),-V.xz)*(1.-.72*uNight);col=mix(col,mix(col*.5+w_*.5,w_,.35+.65*shF.z),shF.x*.95);}
   if(shW>0.)alpha=mix(alpha,max(smoothstep(.002,.05,h0.w),shF.x),shW);
-  gl_FragColor=vec4(finishSea(haze(col,P)),alpha);
+  gl_FragColor=vec4(finishSea(haze(col+lit_,P)),alpha);
 #ifdef APART
   gl_FragColor.rgb*=gl_FragColor.a;
 #endif
@@ -617,5 +625,5 @@ void main(){float sa=position.x*${SITE.half}.,v=position.y,k=position.z,L=${SITE
  frag:'#define FRAG\n'+COMMON+/*glsl*/`varying vec2 vU;varying vec3 P,vN;varying float vA;
 void main(){vec3 V=normalize(uCam-P),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=max(dot(N,V),.04),F=.02+.98*pow(1.-nv,5.),n=texture(tClouds,vec2(vU.x/11.,vU.y*.8-uTime*.9)).b,m=texture(tClouds,vec2(vU.x/3.1,vU.y*2.2-uTime*1.7)).g;
   vec3 light=uSunC*uSun.y*.96+uAmb,col=mix(vec3(.004,.055,.075),vec3(.03,.27,.24),smoothstep(.1,.8,vU.y))*light*(.8+.45*m)+air(reflect(-V,N))*min(F,.22);
-  float white=smoothstep(.55,.85,vU.y+(n-.5)*.7+(m-.5)*.4);col=mix(col,whiteWater(uAmb*.85+uSunC*.5,-V.xz)*(.8+.3*m),white);
+  float white=smoothstep(.55,.85,vU.y+(n-.5)*.7+(m-.5)*.4);col=mix(col,whiteWater(uAmb*.85+uSunC*.5,-V.xz)*(.8+.3*m)*(1.-.7*uNight),white)+plankton(.25*m+white*(.35+.9*n));
   gl_FragColor=vec4(finishSea(haze(col,P)),vA*mix(.93,.7,white*smoothstep(.85,1.,vU.y)));}`};

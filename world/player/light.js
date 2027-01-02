@@ -15,7 +15,10 @@ const SHADE=[.50,.58,.64];              // how dark a shadow on the water is: wh
 
 /** takes one function out of the world's shader text, so that there is only one version of it */
 const part=name=>{const i=COMMON.search(new RegExp(`(?:float|vec3) ${name}\\(`));let j=COMMON.indexOf('{',i),n=0;do{n+=COMMON[j]==='{'?1:COMMON[j]==='}'?-1:0;j++}while(n);return COMMON.slice(i,j)};
-const DAY=`uniform vec3 uCam,uSun,uSunC,uZen,uHor;uniform float uExpo,uDusk;uniform vec3 uWest;uniform vec4 uCloud;uniform sampler2D tShade;const float FIELD=16000.,BASE=1150.;varying vec3 vWorld;\n`+['cloudShade','glow','air','haze','finish'].map(part).join('\n')+'\n';
+const DAY=`uniform vec3 uCam,uSun,uSunC,uZen,uHor;uniform float uExpo,uDusk;uniform vec3 uWest;uniform vec4 uCloud,uLamp;uniform sampler2D tShade;const float FIELD=16000.,BASE=1150.;varying vec3 vWorld;\n`+['cloudShade','glow','air','haze','finish'].map(part).join('\n')+'\n';
+
+// at night the plankton in the board's wake shines up at whatever is close above it (trail.js sets uLamp)
+const LAMP=`if(uLamp.w>.01){vec3 l_=uLamp.xyz-vWorld,n_=inverseTransformDirection(normal,viewMatrix);float d_=dot(l_,l_);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.01,.34,1.)*uLamp.w*(.25+.75*clamp(dot(n_,l_)/sqrt(d_+.01)*.7-n_.y*.3,0.,1.))*2.6/(1.+d_*1.1);}`;
 
 /**
  * Makes a MeshStandardMaterial (or MeshPhysicalMaterial) part of this world.
@@ -31,7 +34,7 @@ export function daylight(ctx,material,more={}){
       .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>\n${more.fcolor||''}`)
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>\n${more.frough||''}`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\n${more.fnormal||''}`)
-      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n${more.fglow||''}`)
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n${more.fglow||''}\n${LAMP}`)
       .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );directLight.color*=cloudShade(vWorld.xz);'))
       .replace('#include <tonemapping_fragment>','').replace('#include <colorspace_fragment>','gl_FragColor.rgb=finish(haze(gl_FragColor.rgb,vWorld));')};
   material.customProgramCacheKey=()=>JSON.stringify([more.vhead,more.vnormal,more.vmove,more.vmain,more.fhead,more.fcolor,more.fnormal,more.frough,more.fglow]);

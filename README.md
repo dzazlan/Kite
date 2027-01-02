@@ -160,7 +160,7 @@ These are always there, at the same places, near the eye:
 | Sea cucumber (lollyfish) | Beside the dark patches in the lagoon |
 | Schools of convict surgeonfish, powder blue surgeonfish, bluestripe snapper and fusiliers; Moorish idols and parrotfish in ones to threes | Reef; over the dark heads of the lagoon now and then some convicts. They swim aside when one comes near |
 
-At night plankton glows in the wake of a board and where the waves run up the beach.
+At night plankton glows in the wake of a board and where the waves run up the beach. Colours and the way a flash fades into an afterglow are taken from [Glowing Plankton](https://github.com/Aureliengmz/Glowing-plankton) by Lumaris (MIT, `world/lib/glowing-plankton-LICENSE`).
 
 They get out of the way of boards and jet skis. What the places follow: [dolphins](https://journal.iwc.int/index.php/jcrm/article/download/745/468), [turtles](https://www.mdpi.com/2076-2615/16/2/307), [mantas](https://pmc.ncbi.nlm.nih.gov/articles/PMC8221513), [eagle rays](https://resortlife.travel/marine-life/spotted-eagle-ray), [whiprays](https://en.wikipedia.org/wiki/Pink_whipray), [corals](https://peerj.com/articles/16071), [more corals](https://pmc.ncbi.nlm.nih.gov/articles/PMC5046149), [coral kinds](https://cococollection.com/news/post/identifying-types-of-corals-at-coco-bodu-hithi), [sharks](https://www.floridamuseum.ufl.edu/fish/discover/species-profiles/carcharhinus-melanopterus), [flying fish](https://en.wikipedia.org/wiki/Flyingfish), [reef fish](https://www.dreamingofmaldives.com/10-common-fishes-you-will-meet-while-snorkeling-in-maldives/), [sea cucumbers](https://www.fao.org/4/X5623E/x5623e0n.htm), [clams](https://www.fao.org/4/ae451e/ae451e00.htm). How often one meets them is a choice for the game.
 

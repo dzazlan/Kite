@@ -60,8 +60,11 @@ float back=pow(max(dot(-V,normalize(vec3(uSun.x,.2,uSun.z))),0.),2.);vec3 glass=
 vec3 foam=whiteWater(uAmb*.9+sun*(.40+.42*max(dot(N,uSun),0.)),vP.xz-uCam.xz),pale=vec3(.20,.62,.60)*(uAmb*.9+sun*.78);
 float wave=max(rise(.03,.42,w)*.74,min(.5,abs(cos(ph))*k*3.2)),slick=core*.16*rise(2.,6.,age)*exp(-age/20.);vec3 col=glass;float al=max(wave,slick);
 float am=milk*.38;col=mix(col,pale,am/max(am+al*(1.-am),.001));al=am+al*(1.-am);col=mix(col,foam,white);al=max(al,white*.95);
-al*=on*rise(0.,1.1,d);if(al<.008)discard;gl_FragColor=vec4(finish(haze(col,vP)),al);}`,
-    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}));m.name='Kite_wake';m.frustumCulled=false;m.renderOrder=2.5;m.visible=false;ctx.scene.add(m);
+al*=on*rise(0.,1.1,d);vec3 e=vec3(0.);
+// at night the plankton in it glows: a flash behind the jet and along the arms, then threads that fade
+if(uNight>.01){float th=threads(vP.xz),flash=exp(-age/.55),after=exp(-age/2.6),mid=exp(-pow(a/(band*1.1),2.)),arm=exp(-pow((a-c)/(.30+.05*age),2.))*rise(.03,.14,vG.z),g=mid*(flash*(.50+1.0*th)+after*(.14+1.15*th))+arm*(.18+.95*th)*exp(-age/3.)+rise(band*3.,0.,a)*after*.04;e=(plankton(g)+uNight*uGlow*vec3(.10,.42,.85)*sparks(vP.xz,px*.0012,after*max(mid,arm)*(.12+.30*th))*max(mid,arm)*sat(after*2.))*on*rise(0.,1.1,d);al*=1.-.65*uNight;}
+if(al+e.b<.008)discard;gl_FragColor=vec4(finish(haze(col,vP))*al+(e.b>0.?finish(haze(e,vP)):e),al);}`,
+    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}));m.name='Kite_wake';m.frustumCulled=false;m.renderOrder=2.5;m.visible=false;ctx.scene.add(m);
   const track=createTrack();let who=null,now=0;
   return{mesh:m,track,hide(){m.visible=false;track.clear();who=null},
     /** s: the ski. tow: true while it pulls somebody; then the first metres are the very wave that wakeboard.js lets him jump from */
