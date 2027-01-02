@@ -93,7 +93,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   // ---------- the light of the hour
   const LIGHT=[ // height of the sun in degrees, sun, zenith, horizon, light from the sky, exposure
     [-2,[.55,.17,.05],[.10,.09,.30],[.98,.36,.27],[.16,.17,.25],2.3],[6,[1.65,.70,.24],[.13,.19,.48],[1.08,.56,.34],[.27,.31,.42],1.65],[18,[2.6,1.95,1.32],[.085,.25,.66],[.68,.77,.86],[.36,.47,.66],1.22],[45,[3.3,3.0,2.55],[.014,.074,.34],[.36,.60,.88],[.40,.56,.82],.95],[80,[3.5,3.3,2.95],[.012,.068,.33],[.34,.58,.88],[.42,.60,.88],.91]];
-  const MOONLIT=[[.20,.27,.42],[.004,.010,.032],[.022,.040,.080],[.045,.068,.122],3.0];   // the moon, zenith, horizon, light from the sky, exposure
+  const MOONLIT=[[.20,.27,.42],[.004,.010,.032],[.022,.040,.080],[.045,.068,.122],2.6];   // the moon, zenith, horizon, light from the sky, exposure
   let hourNow=10.5,dec=-.36,noon=12.15;const setSun=hour=>{hourNow=hour;const t=(hour-noon)/12*Math.PI,lat=6.16*Math.PI/180,sy=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(t),e=Math.cos(dec)*-Math.sin(t),north=Math.cos(lat)*Math.sin(dec)-Math.sin(lat)*Math.cos(dec)*Math.cos(t);
     const el=Math.asin(clamp(sy,-1,1))*57.3;U.uSun.value.set(e,Math.max(sy,.012),-north).normalize();{const u=U.uSun.value,q=Math.hypot(u.x,u.z);if(q<.05){u.x=q>1e-4?u.x*.05/q:.05;u.z=q>1e-4?u.z*.05/q:0}}let i=0;   // never straight overhead: a shadow needs a direction
     // once the sun is well under, the one light is the full moon: it stands opposite the sun, so it rises as the sun sets. Kept lower than it would be, so that it is seen

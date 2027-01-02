@@ -409,13 +409,13 @@ void main(){
     float puffy=.70+.38*(n3-.4)+.22*n1;vec3 white=whiteWater(uAmb*.85+sunC*(uSun.y*.55+.30*max(dot(N,uSun),0.)),-V.xz)*puffy;col=mix(col,white,fa*.95);}
   // plankton that glows at night where the water is stirred: in a wake, where a wave breaks, and above all where one runs up the beach, as in Jazlan's photo: nearly white along the front, streaks of blue behind it, and points.
   // The glow also lights the sand under it
-  vec3 lit_=vec3(0.);
+  vec3 lit_=vec3(0.);if(uNight>0.)col*=1.-.38*uNight;
   if(uNight>.01){float wet=shW>.5?h0.w:max(lvl-S.x,0.),run_=smoothstep(-7.,-1.2,S.y)*(1.-still)*smoothstep(.42,.06,wet)*sat(max(run,shW)*3.),st=sat(wf*1.1),front=run_*smoothstep(.085,.012,wet)*smoothstep(.0,.006,wet),brk=sat(fa*1.3)*sat(max(max(zone,surf*.7),max(lip_,rf)))*(1.-run_),
       // the simulated waves: the lip where it pitches over shines through, and the white water it leaves glows as it is torn and carried along
       curl=shSteep,torn=shF.x*(.45+.55*shF.z),wade=sat(uRip[0].z*1.4)*exp(-dot(p-uRip[0].xy,p-uRip[0].xy)*1.1);
     brk=max(brk,wade*.8);if(st>.01||run_>.01||brk>.01||curl>.01||torn>.01){float web=threads(p),pt=sparks(p,px,max(front*.7,max(st*st*.25,max(max(brk,torn)*.35,web*.35)))),stir=run_*(.06+.94*smoothstep(.25,.75,texture(tClouds,p/19.+uTime*.011).g+.35*fa)),wk=st*st,all_=max(max(st,torn),max(max(stir,brk),curl));
       float g=wk*(.07+.22*web)+stir*(.12+.85*web)+front*(.95+.60*web)+brk*(.20+.95*web)+curl*(.45+.80*web)+torn*(.28+1.15*web);
-      col*=1.-.55*uNight*sat(all_+front);lit_=plankton(g)+uNight*uGlow*(fl*exp(-d2*.5)*vec3(.005,.20,.70)*(wk*.55+stir*.45+(brk+curl+torn)*.35)+vec3(.10,.42,.85)*pt*smoothstep(.04,.40,max(all_,front)));}}
+      col*=1.-.45*uNight*sat(all_+front);lit_=plankton(g)+uNight*uGlow*(fl*exp(-d2*.5)*vec3(.005,.20,.70)*(wk*.55+stir*.45+(brk+curl+torn)*.35)+vec3(.10,.42,.85)*pt*smoothstep(.04,.40,max(all_,front)));}}
   float alpha=max(smoothstep(.0,.13,lvl-S.x),fa);
   if(shF.x>.002){float inc_=sat(.75*dot(N,uSun)+.55*shF.y);vec3 w_=whiteWater(uAmb*.70*clamp(1.+.9*shF.y,.45,1.1)+sunC*(.08+.42*inc_),-V.xz)*(1.-.72*uNight);col=mix(col,mix(col*.5+w_*.5,w_,.35+.65*shF.z),shF.x*.95);}
   if(shW>0.)alpha=mix(alpha,max(smoothstep(.002,.05,h0.w),shF.x),shW);
@@ -452,7 +452,7 @@ void main(){
   float near=exp(-dist/30.),gr=texture(tGround,p/2.3).r;g+=vec2(gr-texture(tGround,(p+vec2(.03,0.))/2.3).r,gr-texture(tGround,(p+vec2(0.,.03))/2.3).r)*.8*near;
   // sand that the sea has just left is darker
   float bq_,rise_,lvl_=beach(p,S.y,S.w,bq_,rise_)*smoothstep(-26.,-3.,S.y),up_=h-uTide+.05*(texture(tClouds,p/23.).g-.5)+.02*(texture(tGround,p/5.).b-.5);
-  float wet=smoothstep(.42,.17,up_)*(1.-S.w*.45),gloss=smoothstep(.20,.04,up_-max(lvl_,0.))*(1.-S.w);{float w_=shIn(p,K.x,S.y);if(w_>0.){vec4 q=shAt((p-uShBox.xy)*uShBox.z,2.);wet=mix(wet,smoothstep(.0,.8,q.z),w_);gloss=mix(gloss,smoothstep(.72,1.,q.z)*.9,w_);}}
+  float wet=smoothstep(.42,.17,up_)*(1.-S.w*.45),gloss=smoothstep(.20,.04,up_-max(lvl_,0.))*(1.-S.w),soak=gloss*.55;{float w_=shIn(p,K.x,S.y);if(w_>0.){vec4 q=shAt((p-uShBox.xy)*uShBox.z,2.);soak=mix(soak,q.z,w_);wet=mix(wet,smoothstep(.0,.8,q.z),w_);gloss=mix(gloss,smoothstep(.72,1.,q.z)*.9,w_);}}
   float rk=K.w*max(smoothstep(.35,.5,K.y),smoothstep(-7.,-2.,S.y)),pn=texture(tClouds,p/53.).g*.55+texture(tGround,p/13.).b*.45,stone=smoothstep(.0,.22,rk*1.45-pn)*smoothstep(44.,24.,S.y)*smoothstep(-20.,-12.,S.y)*(1.-S.w),stAo=1.;
   if(stone>.01){vec2 c=p/5.6;float o=max(.0024,px/5.6);vec3 q=texture(tStones,c).rgb;float hx=texture(tStones,c+vec2(o,0.)).r-texture(tStones,c-vec2(o,0.)).r,hz=texture(tStones,c+vec2(0.,o)).r-texture(tStones,c-vec2(0.,o)).r,fd=exp(-dist/75.);
     g+=vec2(hx,hz)/(2.*o*5.6)*.13*stone*fd;stAo=mix(1.,smoothstep(.02,.62,q.r)*.80+.20,stone*exp(-dist/170.));vec3 st=mix(vec3(.23,.20,.14),vec3(.47,.425,.33),q.g)*(.72+.5*q.b);st=mix(st,st*vec3(.78,.80,.84),step(.72,q.g));float lg=smoothstep(9.,1.,S.y)*smoothstep(.28,.56,texture(tGround,p/17.).b);st=mix(st,mix(vec3(.17,.125,.08),vec3(.32,.255,.165),q.b)*(.55+.7*q.r),lg*.85);st=mix(st,vec3(.30,.31,.20),smoothstep(.66,.9,texture(tGround,p/5.).b)*.45);a=mix(a,st,stone*.94);}
@@ -500,7 +500,9 @@ void main(){
   // wet sand mirrors the sun and a little of the sky
   if(sandy>.01){float shine_=1.-rough,nh=max(dot(N,normalize(V+uSun)),0.),fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);vec3 R=reflect(-V,N);R.y=abs(R.y);
     col+=sandy*(uSunC*cloudShade(p)*pow(nh,mix(6.,140.,shine_*shine_))*shine_*shine_*.35+airSea(R)*fr*smoothstep(.4,.95,shine_)*.8);}
-  gl_FragColor=vec4(finish(haze(col,P)),1.);}`};
+  // at night the white sand is no lamp; and the plankton that a wave has left on it glows on while the water sinks in, first in streaks, then in ever fewer points, some ten seconds long
+  vec3 left_=vec3(0.);if(uNight>.01){col*=1.-uNight*mix(.28,.48,sandy);float k=smoothstep(.02,.72,soak)*sandy*smoothstep(90.,45.,dist);if(k>.01){float th=threads(p);left_=plankton(k*(.09+.85*th)*(.35+.65*k))+uNight*uGlow*vec3(.10,.44,.90)*sparks(p,px,k*(.20+.50*th))*smoothstep(0.,.25,k);}}
+  gl_FragColor=vec4(finish(haze(col+left_,P)),1.);}`};
 
 // ---------- plants
 const LEAF=/*glsl*/`
