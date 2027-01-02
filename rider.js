@@ -15,6 +15,11 @@ export const pullOf=(ms,size,pow)=>(ms/KNOT/idealFor(size))**2*(.4+pow);
 // WHERE HE SITS IN THE WATER, as the height of his feet under the surface (m). prop: how much the kite holds him up (0 to 1). With its pull he sits high; without it he settles to the chest in deep water, and where he
 // can reach the bottom he stands on it. He never goes through the sand. swim: body dragging, laid out on the surface
 export const STAND=.95;
+/** THE BEACH UNDER THE BOARD. wet: so far above the water (m) the waves have wetted the sand; that far a board slides on. fast: past it, on dry sand, he falls if he comes faster than this (m/s; 25 km/h), else he steps off.
+ *  fins: in less water than this they feel the bottom (m). slow, sand: what shallow water and wet sand take of his speed in a second. step: slower than this on the sand he steps off (m/s) */
+export const SHORE={wet:.40,fast:25/3.6,fins:.14,slow:.22,sand:.75,step:1.7};
+/** how far a place stands above the water (m), 0 in it. q: as at() gives it */
+export const above=q=>q.depth>0?0:q.over??Math.max(0,q.y??9);
 /** the kite's pull on somebody in the water, in his own weights at a pull of 1 (pullOf). still: parked; swing: moving across; dive: through the middle of the wind. carry: how much of it moves him along in the air;
  *  thin: how the lift goes with height; fast: the most he rises (m/s); far: the most he flies along (m/s) */
 export const LIFT={still:.68,swing:.46,dive:.76,carry:.40,thin:.23,fast:5.0,far:9.5};
@@ -221,8 +226,13 @@ export function createRules(t){
     // his kite lies on the beach and he stands in the shallows before it: he wades ashore to it
     if(r.mode==='sit'&&r.kd>1.3&&!r.lost&&t.at(r.X,r.Z).depth<1){const c=fetchKite(r);if(c){ashore(r);team.begin(r,c);return walk(r,dt,o,to,wind)}}r.clear=max(0,(r.clear||0)-dt);r.head0=vel;
     // on to the sand; or he lies in the shallows, nobody steers, and he gets up
-    if(!r.school&&r.mode!=='air'&&r.mode!=='wipe'){const q=t.at(r.X,r.Z);if(q.sd>-12&&(!t.wet(r.X,r.Z)||r.mode==='sit'&&q.depth<.5&&!(r.clear>0)&&r.t>1.5&&(r.kd>1||abs(I.x)<.2&&abs(r.ka)<.3))){ashore(r);return walk(r,dt,o,to,wind)}
-      if(r.mode==='ride'&&q.sd>-12&&!(r.clear>0))r.u*=1-min(.5,dt*2.6*(1-sst(.15,.6,q.depth))*sst(2.5,6,vh))}   // the fin feels the sand
+    if(!r.school&&r.mode!=='air'&&r.mode!=='wipe'){const q=t.at(r.X,r.Z);if(r.mode==='sit'&&q.sd>-12&&(!t.wet(r.X,r.Z)||q.depth<.5&&!(r.clear>0)&&r.t>1.5&&(r.kd>1||abs(I.x)<.2&&abs(r.ka)<.3))){ashore(r);return walk(r,dt,o,to,wind)}
+      // the board rides on through the shallows and up the wet sand, where it drags more and more. Past the wet sand he steps off, or falls if he comes too fast; and he steps off where the sand has stopped him
+      if(r.mode!=='sit'){const up=above(q),deep=q.depth,on=up>0||deep<.05;r.sand=on;
+        if(!(r.clear>0)||up>0){
+        if(vh>SHORE.fast&&!easy&&up>SHORE.wet){t.burst([r.X,0,r.Z],30,.6,[0,0,0]);wipe(r,'beach',vh*.8);r.u*=.15;return o}
+        if(up>SHORE.wet||on&&vh<SHORE.step&&r.t>.5){ashore(r);return walk(r,dt,o,to,wind)}
+        if(deep<SHORE.fins)r.u*=1-min(.5,dt*(on?SHORE.sand:SHORE.slow*(1-sst(.05,SHORE.fins,deep))))}}else r.sand=false}
     // in the water beside a stone he can climb: he takes hold of it and is on his feet
     if(!r.school&&r.mode==='sit'&&!r.kd&&!r.lost&&!(r.clear>0)&&r.t>.6&&!(r.hopY>0)&&abs(I.x)<.3&&(r.rockT=(r.rockT||0)-dt)<0){r.rockT=.2;const s=ob.top(r.X,r.Z,1.3);if(s!==null&&s>.1&&s<2.4){ashore(r);r.gy=max(r.gy,-.95);return walk(r,dt,o,to,wind)}}
     if(r.mode==='load')fly(r,dt,r.side*.08,1.6);else if(r.mode==='wipe')hang(r,r.side*.15);else if(r.mode!=='air'&&!r.kd)fly(r,dt,r.mode==='carve'&&abs(r.in.x)<.12?r.cs*.85:r.force?r.force*.95:undefined,r.mode==='carve'?1.35:1);
@@ -302,7 +312,7 @@ export function createRules(t){
       if(easy&&r.clear>0&&!r.school&&t.at(r.X,r.Z).sd>-25)r.offT=offFor(r.side,off_(r.side));
       else if(easy&&out&&vh>1){let u=null;for(const c of[.25,.44,-.45,-.75]){const q=head(r.side,c);if(ok(r.X+sin(q)*far,r.Z-cos(q)*far)&&ok(r.X+sin(q)*far*2,r.Z-cos(q)*far*2)){u=c;break}}
         if(u!==null&&r.t>.4)r.offT=offFor(r.side,u);else{r.force=-r.side;r.up=0;for(const c of[0,.25,-.3,.44,-.6]){const q=head(-r.side,c);if(ok(r.X+sin(q)*30,r.Z-cos(q)*30)){r.up=c;break}}r.hold=4.5;say(r,'edge')}}
-      if(vh>(r.school?1:7.5)&&!easy&&!(r.school?t.pfit:near)(r.X+sin(vel)*2.5,r.Z-cos(vel)*2.5)){t.burst([r.X,0,r.Z],30,.6,[0,0,0]);wipe(r,'beach',vh*.8);r.u*=.15;return o}
+      if(r.school&&vh>1&&!easy&&!t.pfit(r.X+sin(vel)*2.5,r.Z-cos(vel)*2.5)){t.burst([r.X,0,r.Z],30,.6,[0,0,0]);wipe(r,'beach',vh*.8);r.u*=.15;return o}
       const now=r.force||want;if(now&&now!==r.side){r.mode=vh>2?'turn':'off';if(r.mode==='off')r.side=now;r.t=0;r.ch=r.load=0;r.T=1;return o}
       if(!now&&vh<.8){if((r.idle+=dt)>.9){r.mode='sit';r.t=0;r.idle=0}}else r.idle=0;
       // over the top of a steep wave at speed the board leaves the water by itself
@@ -379,7 +389,8 @@ export function createRules(t){
     if(!r.push)r.rounds=Math.round(at/TAU);r.push=ax;const v=w+(f*lim-w)*min(1,dt*(f*w<0?2.5:6)),to=at+v*dt,o=ax==='x'?'y':'x';r['r'+ax]=r['g'+ax]=to;r['w'+ax]=v;r['g'+o]=Math.round(r['r'+o]/TAU)*TAU;r['r'+o]+=(r['g'+o]-r['r'+o])*min(1,dt*6);return true}
   const rounds=r=>{for(const k of['x','y']){const a=r['r'+k],n=Math.trunc(a/TAU+sign(a)*.3),was=r['n'+k]||0;if(n!==was&&abs(n)>abs(was)){const name=k==='x'?n>0?'front':'back':'spin';if((r.asked=r.asked||0)>0)r.asked--;else{r.done.push(name);say(r,'trick',{t:name,name:TRICKS[name].name})}r['n'+k]=n}}};
   /** back on the water: true if he stands */
-  function touch(r){fresh(r);r.leap=0;const beach=r.beach;r.beach=false;if(beach)r.clear=9;const e=max(abs(wrap(r.rx)),abs(wrap(r.ry))),sink=-r.vy,hard=sink*(1-(r.dive==='good'?.58:.40)*r.redirect)/(r.board?.stable||1)**.5,p=r.lp?r.lp.t/LOOP:9,land=t.at(r.X,r.Z),dry=!t.wet(r.X,r.Z)&&(!!r.school||land.sd<-12||land.sd>12||sink>6.5);counted(r,r.done.filter((k,i,a)=>k==='loop'&&!(r.lp&&r.lp.t<LOOP*.5&&i===a.lastIndexOf('loop'))).length);
+  function touch(r){fresh(r);r.leap=0;const beach=r.beach;r.beach=false;if(beach)r.clear=9;const e=max(abs(wrap(r.rx)),abs(wrap(r.ry))),sink=-r.vy,hard=sink*(1-(r.dive==='good'?.58:.40)*r.redirect)/(r.board?.stable||1)**.5,p=r.lp?r.lp.t/LOOP:9,land=t.at(r.X,r.Z),dry=r.school?!t.wet(r.X,r.Z):above(land)>SHORE.wet&&hypot(r.vx,r.vz)>SHORE.fast;   // on wet sand and in the shallows he lands as on water
+    counted(r,r.done.filter((k,i,a)=>k==='loop'&&!(r.lp&&r.lp.t<LOOP*.5&&i===a.lastIndexOf('loop'))).length);
     const why=dry?'beach':r.boT>.12||r.footT>.12?'board':e>.95?(abs(wrap(r.ry))>.95?'spin':'flip'):p>.08&&p<.8?'loop':hard>7.2?'hard':null;r.bo=0;
     if(why){r.rx=wrap(r.rx);r.ry=wrap(r.ry);t.burst([r.X,0,r.Z],80,1.25,[r.vx,0,r.vz]);wipe(r,why,why==='loop'?max(8,sink):sink);r.u*=.35;if(dry)[r.X,r.Z]=r.safe;return false}
     const turn=r.in.real&&!beach&&r.ka*r.side<-.2,rough=e>.45||hard>5.4,soft=!rough&&r.dive==='good';r.cue=false;r.rx=r.ry=0;r.lp=null;r.kv=0;r.grabT=r.oneT=r.boT=r.footT=0;if(rough)r.u*=.55;else if(soft)r.u*=1.2;if(turn){r.side=-r.side;r.u=r.side*max(abs(r.u),soft?4.5:2.5)}

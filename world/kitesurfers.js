@@ -203,12 +203,13 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   // carving: the board banks into the turn, the body with it
   const cv=r.od*r.u*.055;if(r.turnTo==null)edge+=clamp(cv*(r.me?1:-1),-.25,.25);lean+=clamp(abs(cv)*.6,0,.14);
   // up and down
-  const sea=ctx.m.sea?.height?.(r.X,r.Z)||0,pl=-.050+(r.me?.055:.05)*clamp(vh/6);
+  // the player rides up on to the wet sand: there the sand carries the board, not the water
+  let sea=ctx.m.sea?.height?.(r.X,r.Z)||0;const bed_=r.me&&r.mode!=='walk'?(ctx.chart.at(r.X,r.Z,ch),ch.depth<.25&&ch.y!==undefined?ch.y:-9):-9,dry_=bed_>sea-.02;if(r.mode!=='sit'&&r.mode!=='wipe')sea=max(sea,bed_+.045);const pl=-.050+(r.me?.055:.05)*clamp(vh/6);
   if(r.air){r.heaves=false;r.leap_=0;if(r.air<.01){r.vy0=r.vy;r.air=.02}   // what the last wave did to him is over: kept, it threw him up again at every landing
     r.vy-=r.g*dt;r.y+=r.vy*dt;if(r.y<sea+pl&&r.vy<0){if(r.me)(api.rules?.touch||touch)(r,sea);const k=clamp(-r.vy/5,.35,1);r.y=sea+pl;r.air=0;if(r.mode!=='wipe')r.mode='ride';r.t=0;r.sq=-1.9*k;r.u*=.80;burst([r.X,0,r.Z],70,.65+.55*k,[r.vx,0,r.vz]);ctx.m.sea?.splash?.(r.X,r.Z,.35*k)}}
-  else{const chop=(sin(r.ph*7.3+r.i)*.5+sin(r.ph*11.9)*.3+sin(r.ph*4.1)*.6)*.016*clamp(vh/6),yt=r.mode==='walk'?r.gy||0:r.mode==='wipe'?sea-.85+.5*sst(.7,1.6,r.t):r.mode==='sit'?sea+afloat(r.prop??1,r.bed??9,r.swim||0)+.46*(r.hoist||0)+(r.hopY||0):sea+mix(-.36,pl,sst(.3,3.4,vh))+(r.skim?0:chop);
+  else{const chop=(sin(r.ph*7.3+r.i)*.5+sin(r.ph*11.9)*.3+sin(r.ph*4.1)*.6)*.016*clamp(vh/6),yt=r.mode==='walk'?r.gy||0:r.mode==='wipe'?max(sea-.85+.5*sst(.7,1.6,r.t),bed_-.30):r.mode==='sit'?sea+afloat(r.prop??1,r.bed??9,r.swim||0)+.46*(r.hoist||0)+(r.hopY||0):sea+mix(-.36,pl,sst(.3,3.4,vh))+(r.skim?0:chop);
    // the player rides over every swell as it comes: lifted, light over the top, down behind it, and wet when he meets one hard
-   if(r.me&&vh>=3.4&&r.mode!=='walk'&&r.mode!=='wipe'&&r.mode!=='sit'&&!r.lost){const h=r.heave||=createHeave();if(!r.heaves)h.start(r.y);r.heaves=true;h.step(dt,yt);r.y=h.y;r.up_=h.up;r.sq-=clamp(h.a,-5,7)*dt*3.2;if(h.up>HEAVE.leap&&r.t>HEAVE.settle)r.leap_=max(1.25,h.v);
+   if(r.me&&vh>=3.4&&r.mode!=='walk'&&r.mode!=='wipe'&&r.mode!=='sit'&&!r.lost){const h=r.heave||=createHeave();if(!r.heaves)h.start(r.y);r.heaves=true;h.step(dt,yt);r.y=h.y;r.up_=h.up;r.sq-=clamp(h.a,-5,7)*dt*3.2;if(h.up>HEAVE.leap&&r.t>HEAVE.settle)r.leap_=dry_?0:max(1.25,h.v);
     if(h.top){const b=sign(r.u);burst([r.X+rt[0]*b*.55,max(0,r.y),r.Z+rt[2]*b*.55],8+16*h.top|0,.28+.25*h.top,[r.vx*.8,0,r.vz*.8]);r.ev?.push({k:'wave',hit:.10+.22*h.top})}
     if(h.hit){const k=h.hit,b=sign(r.u);r.sq-=.5+1.5*k;r.u*=1-.05*k;burst([r.X+rt[0]*b*.5,max(0,r.y),r.Z+rt[2]*b*.5],12+46*k|0,.35+.55*k,[r.vx*.85,0,r.vz*.85]);if(k>.12)ctx.m.sea?.splash?.(r.X,r.Z,.18*k);r.ev?.push({k:'wave',hit:k})}}
    else{r.heaves=false;r.up_=0;r.y+=(yt-r.y)*min(1,dt*(r.mode==='walk'?9:r.mode==='sit'?r.hopY?22:2.5+3*(r.hoist||0):vh<3.4?5:9))}r.pt=.085+.08*(1-clamp(vh/6))+(r.skim?0:chop*1.6)}
@@ -225,10 +226,10 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
    const sd=dot(r.D,dirOf(wdir+PI/2)),up=add([0,1,0],r.D,-r.D[1]),out=dirOf(wdir+PI/2),o=add(out,r.D,-dot(out,r.D)),rest=unit(add(unit(add(up,[0,1e-3,0])),unit(o),clamp(sd*1.5,-1,1)*.75)),sp=len(r.Dv),f=r.me&&r.KF||unit(lerp3(rest,sp>1e-3?unit(r.Dv):rest,sst(.12,.75,sp)*.85));r.kf=unit(lerp3(r.kf,f,min(1,dt*3.4)));r.kf=unit(add(r.kf,r.D,-dot(r.kf,r.D)))}
   // spray off the edge that is dug in, more when it bites
   const seen=r.me||hypot(r.X-o3.X-ctx.cam.position.x,r.Z-o3.Z-ctx.cam.position.z)<320;
-  if(!r.air&&vh>2.6&&seen){r.em+=dt*(16+vh*5.5)*(r.mode==='turn'?1.7:1)*(r.me?.55+2.0*(r.edg??.45)+2.4*max(0,r.lb||0)+1.2*min(1.5,abs(r.od||0)):1);const lb=r.me?max(0,r.lb||0):0;const up=dirOf(wdir+PI);{// the fan of drops off the rail: thrown out on the side he leans away from the kite, higher the harder he digs in
+  if(!r.air&&!dry_&&vh>2.6&&seen){r.em+=dt*(16+vh*5.5)*(r.mode==='turn'?1.7:1)*(r.me?.55+2.0*(r.edg??.45)+2.4*max(0,r.lb||0)+1.2*min(1.5,abs(r.od||0)):1);const lb=r.me?max(0,r.lb||0):0;const up=dirOf(wdir+PI);{// the fan of drops off the rail: thrown out on the side he leans away from the kite, higher the harder he digs in
     const c=r.me?.75*(r.skid||0)+min(1.15,.22+lb*.6+min(.5,abs(r.od||0)*.5)+.25*(r.edg??.4)):.35,out=dirOf(wdir),b0=sign(r.u);r.be=(r.be||0)+dt*(vh-2.6)*(3+20*c);while(r.be>1){r.be-=1;const q=r.me?.55+rnd()*.55:rnd()*.9-.2,z=.35+rnd(),w=c*(.5+rnd()*1.5);bead([r.X-rt[0]*q*b0*.6+out[0]*.18,.04+r.y*.5,r.Z-rt[2]*q*b0*.6+out[2]*.18],[r.vx*(.35+rnd()*.4)+out[0]*(.8+2.6*w*z),.7+1.5*w+rnd()*.9,r.vz*(.35+rnd()*.4)+out[2]*(.8+2.6*w*z)])}}
    while(r.em>1){r.em-=1;const q=r.me?.85+rnd()*.7:rnd()*.8-.15,b=sign(r.u);if(r.me&&rnd()<.45)continue;drop([r.X+rt[0]*q*b*-.6+up[0]*.16,.03+r.y*.5,r.Z+rt[2]*q*b*-.6+up[2]*.16],[r.vx*(.30+rnd()*.25)-up[0]*lb*(.6+rnd()*2.6)+up[0]*(.5+rnd()*1.7),.7+rnd()*1.5+edge*1.2+lb*rnd()*1.6,r.vz*(.30+rnd()*.25)-up[2]*lb*(.6+rnd()*2.6)+up[2]*(.5+rnd()*1.7)],.10+rnd()*(.22+.12*lb))}}
-  if(r.me&&sheet){const v=max(vh,.1),f=[r.vx/v,r.vz/v],q=clamp((vh-2.8)/5),big=!r.air&&r.mode!=='wipe'&&r.mode!=='sit'&&vh>2.8,w=dirOf(wdir),sd=sign(-f[1]*w[0]+f[0]*w[2])||1,sw=(X,Z)=>ctx.m.sea?.height?.(X,Z)||0;
+  if(r.me&&sheet){const v=max(vh,.1),f=[r.vx/v,r.vz/v],q=clamp((vh-2.8)/5),big=!r.air&&!dry_&&r.mode!=='wipe'&&r.mode!=='sit'&&vh>2.8,w=dirOf(wdir),sd=sign(-f[1]*w[0]+f[0]*w[2])||1,sw=(X,Z)=>ctx.m.sea?.height?.(X,Z)||0;
     r.gone=((r.gone||0)+vh*dt)%310;r.bend=(r.bend||0)+((atan2(sin(vel-(r.vel0??vel)),cos(vel-(r.vel0??vel)))/max(dt,1e-3)/v)-(r.bend||0))*min(1,dt*6);r.vel0=vel;
     r.skid=mix(r.skid||0,r.air?0:sst(.7,1.5,abs(r.od||0))*clamp(vh/7),1-Math.exp(-dt*6));   // a hard slide: the heel edge digs in and throws a tall fan
     sheet.forEach((m,i)=>{const s=i?1:-1,lee=s===sd,dig=clamp(abs(r.edge)*1.3+max(0,r.lb||0)*.4,0,1.2),outer=abs(r.bend)<.03?lee:s===-sign(r.bend),want=big?q*((lee?.07+.12*dig+.0045*vh:.08*(1-min(1,dig)))+(outer?SLIDE*r.skid:0)):0;m.k=(m.k||0)+(want-(m.k||0))*min(1,dt*(want?7:12));m.visible=m.k>.02;if(!m.visible)return;const u=m.material.uniforms,L=1.7+.16*vh,y=sw(r.X,r.Z);
@@ -236,9 +237,9 @@ gl_FragColor=vec4(finish(haze(mix(glass,foam,white),vP)),a*mix(.45,.82,white));}
   // how far the board stands on its edge says what it leaves: flat, a wide soft wake; dug in, a thin hard line and more spray
   const dig=r.me?clamp((r.edg??.45)+.5*max(0,r.lb||0)+.3*(r.skid||0)):.5;
   if(r.me){r.carveT=(r.carveT||0)-dt;if(!r.air&&vh>5&&abs(r.od||0)>.85&&r.carveT<0){r.carveT=.22;burst([r.X-rt[0]*sign(r.u)*.5,0,r.Z-rt[2]*sign(r.u)*.5],5+(dig*9|0),.35+.3*dig,[r.vx*.6,0,r.vz*.6])}
-   if(ctx.m.sea?.height){trail??=createTrail(ctx);const drags=r.lost&&r.mode==='sit'&&(r.swim||0)>.4&&!r.hopY&&r.speed>1.1,b=drags&&r.body?.pel;trail.update(dt,b?{X:r.X+b[0],Z:r.Z+b[2],on:true,strong:clamp((r.speed-.8)/3.4)*.85,dig:.05}:{X:r.X-rt[0]*sign(r.u)*.7,Z:r.Z-rt[2]*sign(r.u)*.7,on:!r.air&&vh>2.4&&r.mode!=='wipe'&&r.mode!=='sit'&&r.mode!=='walk'&&!r.lost,strong:clamp((vh-2.4)/6),dig},ctx.m.sea.height)}}
+   if(ctx.m.sea?.height){trail??=createTrail(ctx);const drags=r.lost&&r.mode==='sit'&&(r.swim||0)>.4&&!r.hopY&&r.speed>1.1,b=drags&&r.body?.pel;trail.update(dt,b?{X:r.X+b[0],Z:r.Z+b[2],on:true,strong:clamp((r.speed-.8)/3.4)*.85,dig:.05}:{X:r.X-rt[0]*sign(r.u)*.7,Z:r.Z-rt[2]*sign(r.u)*.7,on:!r.air&&!dry_&&vh>2.4&&r.mode!=='wipe'&&r.mode!=='sit'&&r.mode!=='walk'&&!r.lost,strong:clamp((vh-2.4)/6),dig},ctx.m.sea.height)}}
   if(r.me)soaked(r,dt,sea);
-  if(!r.air&&vh>.8)ctx.m.sea?.wake?.({X:r.X-rt[0]*sign(r.u)*.5,Z:r.Z-rt[2]*sign(r.u)*.5,hdg:vel,spd:vh*.9,wid:r.me?1.05-.55*dig:.8,push:r.me?.3+.65*dig:.8,id:'kite'+r.i+'_'+r.n%2+(r.hops||0)%2});if(r.mode==='air'&&!r.was)r.hops=(r.hops||0)+1;r.was=r.mode==='air'};
+  if(!r.air&&!dry_&&vh>.8)ctx.m.sea?.wake?.({X:r.X-rt[0]*sign(r.u)*.5,Z:r.Z-rt[2]*sign(r.u)*.5,hdg:vel,spd:vh*.9,wid:r.me?1.05-.55*dig:.8,push:r.me?.3+.65*dig:.8,id:'kite'+r.i+'_'+r.n%2+(r.hops||0)%2});if(r.mode==='air'&&!r.was)r.hops=(r.hops||0)+1;r.was=r.mode==='air'};
 
  // ---------- the body: from the numbers above to nineteen bones
  // The player's stance, to be tuned. Hands and feet are always put in their places first; elbows and knees follow (bend: two-bone inverse kinematics)
