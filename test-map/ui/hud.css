@@ -1,0 +1,79 @@
+/* The screen while riding, in the look of the loading screen and the menu: frosted glass, thin white rims, Figtree, one bright green for what is on. Colours and fonts (--m-…) come from theme.js.
+   Only the look is here, after the other sheets; where things stand and how large they are is in kit.css, game.css and film.css. */
+#hud{--go:var(--m-teal);--teal:var(--m-teal);--gold:var(--m-ink);--white:var(--m-ink);--muted:var(--m-soft);--rim:#d9fbff52;--shade:0 1px 9px #03253499;color:var(--m-ink);font-family:var(--m-font-text)}
+#hud button{font-family:inherit}
+.icon-button,.round-button,.trick,#lens button,#hud .status,#toast,#coach,#stick,#backBtn{background:var(--m-pane);border:1px solid var(--rim);box-shadow:0 8px 24px #03253429}
+.icon-button,.round-button,#lens button,#hud .status,#toast,#coach,.trick,#backBtn{-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+#hud .icon-button:hover,#hud .round-button:not(.jump,.on,.active):active,#lens button:active,.trick:active{background:color-mix(in srgb,var(--m-glass) 60%,#ffffff40)}
+.icon-button svg,#lens svg{stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#hud .vignette{background:linear-gradient(#04304a80,#0000 26%,#0000 74%,#04303f59)}
+
+/* ---- the numbers */
+#hud .speed strong{font-family:var(--m-font-display);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#fff}#hud .telemetry{text-shadow:var(--shade)}
+#hud .speed span{font-weight:650;text-transform:uppercase;letter-spacing:.03em;color:var(--m-ink)}
+#hud .secondary-metrics b{font-weight:750}#hud .secondary-metrics small{font-weight:650;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--m-ink)}
+#hud #points{font-family:var(--m-font-display);font-weight:800;color:#fff;font-variant-numeric:tabular-nums}#hud .session-progress .metric-label{font-weight:650;letter-spacing:.05em;color:var(--m-ink)}
+
+/* ---- what the game says */
+#hud .status{border-radius:18px;font-weight:650;text-shadow:none}#hud .status>span{background:var(--m-teal);box-shadow:0 0 9px #3ee6a68c}#hud .status.warning>span{background:#ffd79a;box-shadow:0 0 8px #ffc46b}#hud .status.danger>span{background:#ff8d7c;box-shadow:0 0 8px #ff7a66}
+#hud .status.good{background:linear-gradient(95deg,var(--m-sea),var(--m-teal) 65%);border-color:#ffffff8c;color:#04303a}#hud .status.good>span{background:#04303a;box-shadow:none}
+#toast{border-radius:16px;color:var(--m-ink);font-weight:650;background:color-mix(in srgb,var(--m-glass) 72%,#0000)}
+#pop b{font-family:var(--m-font-display);font-weight:800;text-transform:uppercase;letter-spacing:0;color:#fff}#pop span{font-weight:650}
+#coach{border-radius:18px;background:color-mix(in srgb,var(--m-glass) 72%,#0000)}#coach .say>div{color:var(--m-soft);font-weight:650}#coachTitle{font-weight:750;text-transform:uppercase;letter-spacing:.02em;color:var(--m-teal)}#coach .say>i{height:4px;background:#ffffff2e}#coachFill{background:var(--m-teal)}#coachSkip{color:var(--m-ink)}#coach .stk .k{fill:var(--m-teal)}
+#boardMark{font-weight:700}#boardMark b{font-weight:750}
+
+/* ---- buttons */
+.round-button span,.trick{font-weight:750;color:var(--m-ink)}.trick{text-transform:uppercase;letter-spacing:.02em}
+.real .left-control{opacity:.92}.release{color:#ffc0b4;border-color:#ffc0b48c}.release span{color:inherit}#releaseBtn .pull{background-color:color-mix(in srgb,var(--m-glass) 85%,#0000);border-color:#ffc0b4}
+.round-button.jump,#pedals #gasBtn,#boardBtn,#releaseBtn.active,#edgeBtn.on{background:linear-gradient(115deg,var(--m-sea),var(--m-teal) 65%);border-color:#ffffff8c;color:#04303a}.round-button.jump span,#pedals #gasBtn span,#boardBtn span,#releaseBtn.active span,#edgeBtn.on span{color:inherit}
+.round-button.jump.wait{background:#ffd79a}.round-button.jump.now{background:var(--m-teal);box-shadow:0 0 0 7px #3ee6a659,0 0 26px var(--m-teal)}#gasBtn.on{box-shadow:0 0 0 6px #3ee6a659}#brakeBtn.on{background:#ffd79a;color:#04303a}#brakeBtn.on span{color:inherit}
+#backBtn{border-radius:24px;font-weight:700}
+
+/* ---- the board's stick: a small compass */
+#stick{background:color-mix(in srgb,var(--m-glass) 26%,#0000);border-color:#ffffffa6}#stick::after{content:"";position:absolute;inset:5px;border-radius:50%;background:repeating-conic-gradient(from -.6deg,#fff 0 1.2deg,#0000 0 15deg);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));opacity:.42;pointer-events:none}
+#stick b{background:linear-gradient(135deg,#fff 50%,#d3e9ea 50%);border:0;box-shadow:0 2px 9px #03253466;opacity:.92}#stick.full i{background:var(--m-teal)}#stick.full b{background:var(--m-teal)}/* what can be done now: low, small, and it never takes a touch */
+#trickChip,#trickIcon{position:absolute;pointer-events:none;color:#fff;font-weight:600}
+#trickChip{left:50%;transform:translateX(-50%);bottom:232px;white-space:nowrap;font-size:13px;padding:5px 11px;border-radius:99px;background:#0a2536a6}
+#trickIcon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:21px;background:#0a2536a6;border:2px solid var(--m-teal);animation:trick-pulse 1s ease-in-out infinite}
+#trickIcon[data-at=stick]{left:max(28px,var(--sl));bottom:140px}#trickIcon[data-at=bar]{left:50%;margin-left:-20px;bottom:196px}#trickIcon[data-at=sky]{right:18px;bottom:250px}
+#trickChip[hidden],#trickIcon[hidden]{display:none}@keyframes trick-pulse{50%{transform:scale(1.14)}}
+#stick{bottom:34px}
+/* a small padlock under the stick: it shows while the thumb pushes, lights up past the rim and stays while the board is held */
+#stick.pushed::before,#stick.arm::before,#stick.locked::before{content:"";position:absolute;left:50%;bottom:-24px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#0a253699 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='1.6'%3E%3Crect x='5.5' y='9' width='9' height='6.5' rx='1.5' fill='%23fff'/%3E%3Cpath d='M7 9V7.2a3 3 0 0 1 6 0V9'/%3E%3C/svg%3E") center/100% no-repeat}
+#stick.filling::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='1.6'%3E%3Crect x='5.5' y='9' width='9' height='6.5' rx='1.5' fill='%23fff'/%3E%3Cpath d='M7 9V7.2a3 3 0 0 1 6 0V9'/%3E%3C/svg%3E"),conic-gradient(var(--m-teal) calc(var(--arm)*1turn),#0a253699 0);background-size:100%;width:26px;height:26px;margin-left:-13px;bottom:-27px}
+#stick.arm::before,#stick.locked::before{background-color:var(--m-teal)}#stick.locked{border-color:var(--m-teal);box-shadow:0 0 0 2px var(--m-teal)}
+#stick svg{stroke-width:2.4}
+
+/* ---- the bar on the screen: its words; the bar itself is drawn by ui/handbar.js */
+
+.bar-label,.bar-hint{font-weight:700;color:var(--m-ink)}.bar-label #powerValue{color:var(--m-teal)}#barControl.much #powerValue{color:#ffd79a}
+
+/* ---- the pause menu */
+#session dt{color:var(--m-soft)}#session dd{font-variant-numeric:tabular-nums}
+#pausePanel .primary{background:linear-gradient(95deg,var(--m-sea),var(--m-teal) 65%);border-color:#ffffff8c;font-weight:800;color:#04303a}
+/* lying phone: the card stands under the wind, not over it */
+@container stage (max-height:570px) and (orientation:landscape){#coach{top:calc(max(14px,var(--st)) + 98px)}}
+/* phone upright: with points or islands on the screen the state goes below them */
+@container stage (max-width:700px){#hud .status{top:calc(max(14px,var(--st)) + 158px)}#stage:not([data-hud=few],[data-hud=none]) #hud .status{top:calc(max(14px,var(--st)) + 188px)}#stage.jet #hud .status{top:calc(max(14px,var(--st)) + 148px)}}
+
+/* ---- speed as a thin line with a mark at the ride's best, and under the wind how long and how far. Bare text, no box */
+#hud .metric-track{display:block;position:relative;width:112px;height:4px;margin:3px 0 7px;overflow:visible;background:#ffffff4d;box-shadow:0 1px 5px #03202e66}#speedFill{background:linear-gradient(90deg,var(--m-sea),var(--m-teal))}
+#hud .metric-track #speedTop{position:absolute;top:-4px;width:3px;height:12px;margin-left:-1px;border-radius:2px;background:#ffb547;transition:left .2s}
+.ride-so-far{display:grid;gap:1px;margin:3px 0 4px;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums;color:#fff}.ride-so-far b{font-weight:700}
+.jet .ride-so-far,.jet #speedTop,#stage[data-hud=none] .ride-so-far{display:none}
+/* classic controls: under the bar its words, in place of the loop */
+#stage:not(.real) .hand-bar [data-p=loop],#stage:not(.real) .bar-hint{display:none}#stage:not(.real) .bar-label{position:absolute;left:14px;right:14px;bottom:4px}
+/* what only shows something, and the gaps between buttons, let the hand through to the bar */
+#hud .telemetry *,#hud .top-actions,#hud #lens,.left-control,.right-control{pointer-events:none}
+#cameraBtn svg{width:26px;height:26px;stroke-width:1.7}#cameraBtn circle{fill:currentColor;stroke:none;r:2px}
+/* the hints while riding: clear glass at the very top, in the gap between the speed and the buttons, so the kite and the water stay in sight */
+#stage.real #toast#toast{top:calc(max(14px,var(--st)) + 2px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:min(420px,88%);text-align:center;background:color-mix(in srgb,var(--m-glass) 26%,#0000);border:1px solid #ffffff5c;-webkit-backdrop-filter:blur(8px) saturate(1.3);backdrop-filter:blur(8px) saturate(1.3);box-shadow:none;text-shadow:0 1px 3px #001a26b3}
+@container stage (max-width:700px){#stage.real #toast#toast{left:132px;right:auto;transform:none;width:calc(100% - 250px);max-width:none;font-size:12px;line-height:1.3;padding:8px 7px;border-radius:14px}}
+
+/* the replay: a very small button at the top after a jump; what is round it can be touched too. While it is played all the rest of the screen is away */
+#replayBtn{position:absolute;z-index:4;left:50%;top:calc(max(14px,var(--st)) + 2px);transform:translateX(-50%);padding:1px 7px;min-height:0;border:1px solid #ffffff5c;border-radius:99px;background:#0a25368c;color:#fff;font:600 10px/15px var(--m-font,system-ui);white-space:nowrap;pointer-events:auto}
+#replayBtn::after{content:"";position:absolute;inset:-13px -12px}
+#landBtn{position:absolute;z-index:4;left:50%;transform:translateX(-50%);padding:6px 14px;min-height:0;border:1px solid #ffffff5c;border-radius:99px;background:#0a2536b8;color:#fff;font:600 13px/18px var(--m-font,system-ui);white-space:nowrap;pointer-events:auto}#landBtn{top:calc(max(14px,var(--st)) + 236px);left:12px;transform:none;background:#c8471fd9}#landBtn::after{content:"";position:absolute;inset:-9px -12px}#landBtn[hidden]{display:none}
+#replayBtn[hidden],#replayOver[hidden]{display:none}
+#hud.replay>*:not(#replayOver){display:none!important}
+#replayOver{position:absolute;inset:0;z-index:9;border:0;background:none;color:#ffffffd9;display:flex;justify-content:center;align-items:flex-start;gap:5px;padding-top:calc(max(14px,var(--st)) + 4px);font:500 11px/16px var(--m-font,system-ui);text-shadow:0 1px 3px #001a26b3;pointer-events:auto}

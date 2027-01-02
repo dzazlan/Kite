@@ -1,0 +1,9 @@
+// The see-through board on the board's stick: the board under his feet as one sees it from high above, with the wind blowing up the picture as on the dial. It turns as the board turns, gets narrow when it
+// stands on its edge, and the rail that is in the water lights up. Test: node --test tests/deck.test.mjs
+/** e: the matrix of the board by columns (x along it, y up, z to his toes), to: where the wind blows to. m: a, b, c, d of a picture's matrix; low: the rail in the water, -1 heels to 1 toes */
+export const fromAbove=(e,to)=>{const s=Math.sin(to),c=Math.cos(to),x=i=>e[i]*c+e[i+2]*s,y=i=>-(e[i]*s-e[i+2]*c);return{m:[x(0),y(0),x(8),y(8)],low:Math.max(-1,Math.min(1,-e[9]*1.7))}};
+const HULL='M-41-9C-36-12.500-20-11.500 0-11.500S36-12.500 41-9C44-5 44 5 41 9C36 12.500 20 11.500 0 11.500S-36 12.500-41 9C-44 5-44-5-41-9Z';
+const PICTURE=`<g><path d="${HULL}" fill="#fff" fill-opacity=".34" stroke="#fff" stroke-opacity=".85" stroke-width="1.6"/><path class="heel" d="M-40-10C-34-12.500-20-11.500 0-11.500S34-12.500 40-10"/><path class="toe" d="M-40 10C-34 12.500-20 11.500 0 11.500S34 12.500 40 10"/>
+ <path d="M-22-7V7M-14-7V7M14-7V7M22-7V7" stroke="#04303a" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/></g>`;
+export function deck(el){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','-50 -50 100 100');svg.setAttribute('class','deck');svg.setAttribute('aria-hidden','true');svg.innerHTML=PICTURE;el.appendChild(svg);const g=svg.firstChild,heel=g.querySelector('.heel'),toe=g.querySelector('.toe');
+  return(e,to)=>{svg.style.visibility=e?'':'hidden';if(!e)return;const{m,low}=fromAbove(e,to);g.setAttribute('transform',`matrix(${m.map(v=>v.toFixed(3)).join()},0,0)`);heel.style.opacity=Math.max(0,-low).toFixed(2);toe.style.opacity=Math.max(0,low).toFixed(2)}}

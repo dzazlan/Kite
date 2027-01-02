@@ -1,0 +1,24 @@
+// The rider's hands are modelled closed round the bar. This works out where every point of a hand goes when it opens: the fingers are rolled off the bar, from the knuckles on, until they lie flat. No picture in it. Test: node --test tests/openhand.test.mjs
+const {atan2,hypot,PI,cos,sin}=Math,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],wrap=a=>a-2*PI*Math.round(a/(2*PI));
+/** P: the points [x,y,z,...], I: the triangles, is(i): does the point belong to this hand; grip: middle of the bar in it, wrist, axis: along the bar; s: 1 left, -1 right. roll: how much of the way it opens. N: which way each point faces. Gives {move, face}: [x,y,z,...] to add to its place and to its normal, 0 for all that stay */
+export function openHand({P,N,I,is,grip,wrist,axis,s,knuckle=-1.45,radius=.031,roll=.92}){const n=P.length/3,out=new Float32Array(n*3),face=new Float32Array(n*3),l=hypot(...axis),ax=axis.map(v=>v/l);let e0=wrist.map((v,i)=>v-grip[i]);const k=dot(e0,ax);e0=e0.map((v,i)=>v-ax[i]*k);const m=hypot(...e0);e0=e0.map(v=>v/m);const e1=[ax[1]*e0[2]-ax[2]*e0[1],ax[2]*e0[0]-ax[0]*e0[2],ax[0]*e0[1]-ax[1]*e0[0]].map(v=>v*-s);
+  // points that lie on one another (seams of the picture) are one
+  const key=new Map(),id=new Int32Array(n).fill(-1),pts=[];for(let i=0;i<n;i++)if(is(i)){const q=[P[i*3],P[i*3+1],P[i*3+2]],h=q.map(v=>Math.round(v*2e4)).join();let g=key.get(h);if(g===undefined){g=pts.length;key.set(h,g);const d=q.map((v,c)=>v-grip[c]),x=dot(d,e0),y=dot(d,e1);pts.push({a:dot(d,ax),r:hypot(x,y),f:atan2(y,x),x,y,u:null,to:[]})}id[i]=g}
+  for(let t=0;t<I.length;t+=3)for(let c=0;c<3;c++){const a=id[I[t+c]],b=id[I[t+(c+1)%3]];if(a>=0&&b>=0&&a!==b){pts[a].to.push(b);pts[b].to.push(a)}}
+  // how far round the bar, counted along the skin from the wrist: a finger tip has gone nearly once round, the ball of the thumb beside it has not
+  const far=pts.map(()=>1e9),done=pts.map(()=>false);pts.forEach((p,i)=>{if(p.x>.07){far[i]=0;p.u=p.f}});for(;;){let b=-1;for(let i=0;i<pts.length;i++)if(!done[i]&&far[i]<1e8&&(b<0||far[i]<far[b]))b=i;if(b<0)break;done[b]=true;const p=pts[b];for(const j of p.to){const q=pts[j],d=far[b]+hypot(p.a-q.a,p.x-q.x,p.y-q.y);if(d<far[j]){far[j]=d;q.u=p.u+wrap(q.f-p.f)}}}
+  const f0=knuckle,E=[cos(f0),sin(f0)],T=[sin(f0),-cos(f0)];
+  for(let i=0;i<n;i++){const p=pts[id[i]];if(!p||p.u===null||p.u>f0)continue;const way=(f0-p.u),keep=(1-roll)*way,g=f0-keep,R=radius*(way-keep),Ek=[cos(g),sin(g)],x=(Ek[0]*p.r+T[0]*R),y=(Ek[1]*p.r+T[1]*R);for(let c=0;c<3;c++)out[i*3+c]=((x-p.x)*e0[c]+(y-p.y)*e1[c]);
+    if(N){const v=[N[i*3],N[i*3+1],N[i*3+2]],a=dot(v,e0),b=dot(v,e1),q=g-p.u,a1=a*cos(q)-b*sin(q),b1=a*sin(q)+b*cos(q);for(let c=0;c<3;c++)face[i*3+c]=(a1-a)*e0[c]+(b1-b)*e1[c]}}
+  return{move:out,face}}
+/** THUMB UP. The closed hand, only its thumb stretched away from the fist, to the side of the first finger. Gives how much each point goes along (w, 0 to 1), the joint it turns about, and the axis and angle of the turn.
+ * P, I, is as above; grip: middle of the bar in the hand, wrist, axis: along the bar, from the first finger to the last. reach: how far from its tip the thumb is thumb (m), soft: over how much of that it bends */
+export function thumbUp({P,I,is,grip,wrist,axis,reach=.088,soft=.030}){const n=P.length/3,key=new Map(),id=new Int32Array(n).fill(-1),Q=[],to=[],l=hypot(...axis),ax=axis.map(v=>v/l);
+  for(let i=0;i<n;i++)if(is(i)){const q=[P[i*3],P[i*3+1],P[i*3+2]],h=q.map(v=>Math.round(v*2e4)).join();let g=key.get(h);if(g===undefined){g=Q.length;key.set(h,g);Q.push(q);to.push([])}id[i]=g}
+  for(let t=0;t<I.length;t+=3)for(let c=0;c<3;c++){const a=id[I[t+c]],b=id[I[t+(c+1)%3]];if(a>=0&&b>=0&&a!==b){to[a].push(b);to[b].push(a)}}
+  let tip=0;Q.forEach((q,i)=>{if(q[1]<Q[tip][1])tip=i});   // as he is modelled, arms a little out and the fists closed, the tip of the thumb is the lowest point of the hand
+  const far=Q.map(()=>1e9),done=Q.map(()=>false);far[tip]=0;for(;;){let b=-1;for(let i=0;i<Q.length;i++)if(!done[i]&&far[i]<reach*1.2&&(b<0||far[i]<far[b]))b=i;if(b<0)break;done[b]=true;for(const j of to[b]){const d=far[b]+hypot(...Q[b].map((v,c)=>v-Q[j][c]));if(d<far[j])far[j]=d}}
+  const mean=(a,b)=>{const m=[0,0,0];let k=0;Q.forEach((q,i)=>{if(far[i]>=a&&far[i]<b){k++;for(let c=0;c<3;c++)m[c]+=q[c]}});return m.map(v=>v/(k||1))},end=mean(0,.02),joint=mean(reach-soft,reach-soft*.4),now=end.map((v,i)=>v-joint[i]),nl=hypot(...now),d=now.map(v=>v/nl),
+    back=wrist.map((v,i)=>v-grip[i]),bl=hypot(...back),goal=ax.map((v,i)=>-v+.10*back[i]/bl),gl=hypot(...goal),g=goal.map(v=>v/gl),x=[d[1]*g[2]-d[2]*g[1],d[2]*g[0]-d[0]*g[2],d[0]*g[1]-d[1]*g[0]],xl=hypot(...x);
+  const w=new Float32Array(n);for(let i=0;i<n;i++)if(id[i]>=0){const t=Math.min(1,Math.max(0,(reach-far[id[i]])/soft));w[i]=t*t*(3-2*t)}
+  return{w,joint,axis:x.map(v=>v/xl),angle:Math.acos(Math.max(-1,Math.min(1,dot(d,g))))}}

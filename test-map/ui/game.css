@@ -1,0 +1,49 @@
+/* What Kite adds to the kit (kit.css): the stage itself, tricks, points, the jump's charge, the maps and the loading screen. */
+:root{--gold:#ffe2a0;--ink:#132c41;--night:#0f2233;--t:max(8px,var(--st));--st:0px;--sr:0px;--sb:0px;--sl:0px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--night);color:var(--white);font:500 14px/1.4 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#stage{position:fixed;inset:0;overflow:hidden;container:stage/size;transform-origin:50% 50%}
+#view{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+#hud{z-index:1}
+.menu .riding,.fly .riding{display:none!important}
+.menu #cameraBtn,.menu #pauseBtn,.fly .top-actions{display:none}
+.topbar{left:max(24px,var(--sl));right:max(24px,var(--sr))}.telemetry{left:max(25px,var(--sl))}.map-wrap{right:max(25px,var(--sr))}.ride-controls{left:max(24px,var(--sl));right:max(24px,var(--sr))}
+
+.map-wrap{padding:0}
+
+#points{font-size:22px;font-weight:650;color:var(--gold);font-variant-numeric:tabular-nums}
+.wind-glyph{display:inline-block}
+.name{font-weight:650;margin-bottom:10px}
+.choice{min-height:44px}.close{width:44px;height:44px}.wide{width:100%;margin-top:8px}
+#session{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0;font-variant-numeric:tabular-nums}#session dt{color:#c4dce0}#session dd{margin:0;font-weight:700}
+#backBtn{position:absolute;left:max(24px,var(--sl));bottom:max(24px,var(--sb))}
+/* JUMP is the biggest one, at the thumb's end; the ring shows how far the kite has climbed */
+.round-button.jump{--ch:0;width:86px;height:86px;background:#bcffe8e6;color:#123b3f;border-color:#eafff8}.round-button.jump span{color:inherit;font-size:11px}
+.round-button.jump::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(var(--teal) calc(var(--ch)*360deg),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px))}
+.round-button.jump.wait{background:#ffe9b8e6;border-color:#fff6dd}.round-button.jump.now{background:#1fe07a;border-color:#fff;box-shadow:0 0 0 7px #1fe07a59,0 0 26px #1fe07a}
+.round-button.jump svg{transition:transform .2s}.round-button.jump.dive svg{transform:rotate(180deg)}.status.good{background:#0b8a4bd9}
+#edgeBtn.on,#releaseBtn.active{background:#69f0db;color:#123b3f}#edgeBtn.on span,#releaseBtn.active span{color:inherit}
+#tricks{position:absolute;right:0;bottom:176px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:226px;pointer-events:auto}
+.trick{min-height:46px;padding:0 6px;border:1px solid #c9faff66;border-radius:14px;background:#082f40cc;font-size:12px;font-weight:800;letter-spacing:.4px}.trick:active{background:#135567}.trick:last-child{grid-column:1/-1}.trick:disabled{opacity:.4}
+#barControl.much{border-color:#ffb3a8}#barControl.much #powerValue{color:#ffb0a3}
+#toast{white-space:pre-line;width:max-content}
+
+#pop{position:absolute;left:50%;top:24%;transform:translateX(-50%);width:max-content;max-width:88%;display:grid;gap:2px;text-align:center;text-shadow:0 2px 12px #02202c;pointer-events:none;animation:slide-up .35s ease-out}#pop b{font-size:38px;line-height:1.05;letter-spacing:-1px;color:var(--gold)}#pop span{font-size:15px;font-weight:650}
+@keyframes slide-up{from{opacity:0;transform:translate(-50%,14px)}}
+@container stage (max-width:700px){
+  .topbar,.ride-controls{left:max(13px,var(--sl));right:max(13px,var(--sr))}.telemetry{left:max(13px,var(--sl));top:calc(max(13px,var(--st)) + 88px)}.map-wrap{right:max(13px,var(--sr));top:calc(max(13px,var(--st)) + 92px)}.telemetry{width:140px;padding:10px 11px}.session-progress{padding-top:7px;gap:2px}.status{top:calc(max(13px,var(--st)) + 94px);left:calc(50% + 21px);max-width:128px}
+  #hud .icon-button{width:44px;height:44px}
+  .round-button{width:56px;height:56px}.round-button span{font-size:8px}.round-button.jump{width:80px;height:80px}.left-control,.right-control{gap:12px;align-items:center}
+  #barControl{width:calc(100% - 172px);max-width:none;height:138px}.bar-hint{line-height:1.3}
+  #tricks{width:100%;bottom:166px;grid-template-columns:repeat(4,1fr);gap:7px}.trick{min-height:48px;font-size:11px}.trick:last-child{grid-column:auto}
+  #toast{top:auto;bottom:calc(max(22px,var(--sb)) + 160px);width:max-content}#hud:has(#tricks:not([hidden])) #toast{bottom:calc(max(22px,var(--sb)) + 276px)}#pop{top:calc(max(13px,var(--st)) + 268px)}#pop b{font-size:32px}
+  .panel-shade{padding:12px}}
+@container stage (max-height:570px) and (orientation:landscape){
+  .topbar{top:max(10px,var(--st))}.round-button.jump{width:74px;height:74px}.right-control{gap:12px}#tricks{bottom:88px;width:214px;gap:6px}.trick{min-height:36px}.map-wrap{width:84px;height:84px}
+  /* a phone lying down is low: the bar goes to the left thumb and the numbers into one line, so that nothing stands before the rider */
+  .telemetry{display:flex;align-items:center;gap:14px;width:auto;padding:7px 14px;top:calc(max(10px,var(--st)) + 52px)}.telemetry>div{padding:0;border:0}.speed strong{font-size:26px}.speed .metric-label,.metric-track,#time{display:none}.secondary-metrics{grid-template-columns:auto auto;gap:14px;white-space:nowrap}.session-progress{display:block}#points{font-size:17px}
+  #barControl{left:0;transform:none;width:238px;height:112px}.left-control{position:absolute;left:0;bottom:120px}.right-control{margin-left:auto}.left-control .round-button{width:46px;height:46px}.left-control .round-button svg{width:15px;height:15px}.status{top:calc(max(10px,var(--st)) + 52px)}#toast{top:calc(max(10px,var(--st)) + 90px)}#pop{top:20%}#hud .icon-button{width:44px;height:44px}
+  .ride .map-wrap:has(~.ride-controls #tricks:not([hidden])){visibility:hidden}}
+
+@media (prefers-reduced-motion:reduce){#pop{animation:none!important}}

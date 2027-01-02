@@ -1,0 +1,141 @@
+/* While riding: the picture first. No boxes round the numbers, big narrow figures, orange for what one presses. Over kit.css and game.css. */
+@font-face{font-family:Anton;src:url(fonts/anton.woff2) format("woff2");font-display:swap}
+:root{--go:#ff6236}
+#hud .vignette{background:radial-gradient(120% 95% at 50% 46%,#0000 52%,#03131f94 100%),linear-gradient(180deg,#041c2e66,#0000 20%,#0000 74%,#041c2e59)}
+.speed strong,#pop b,#points{font-family:Anton,Impact,"Haettenschweiler","Arial Narrow Bold",sans-serif;font-weight:400;letter-spacing:0}
+
+.primary{background:var(--go);color:#210b03;border-radius:12px}.primary:hover{background:#ff7d57}.secondary{border-radius:12px}
+.icon-button{background:#0a2536b8}
+.ride #settingsBtn{display:none}
+#hud .telemetry{top:max(14px,var(--st));left:max(20px,var(--sl));width:auto;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;display:block;text-shadow:0 1px 10px #03202e,0 0 2px #03202e99}
+#hud .speed .metric-label,#hud .metric-track,#hud .secondary-metrics>div+div{display:none}
+#hud .speed strong{font-size:54px;line-height:1.05}#hud .speed span{font-size:16px;font-weight:700;color:#fff}
+#hud .secondary-metrics{display:block;padding:0;border:0;white-space:nowrap}#hud .secondary-metrics b{font-size:17px}#hud .secondary-metrics .metric-label{display:inline;font-size:0}#hud .wind-glyph{font-size:16px;margin-right:5px}
+#hud .session-progress{display:flex;padding:0;gap:6px;align-items:baseline}#hud .session-progress .metric-label{order:2;flex-basis:auto;color:#fff;font-size:11px}#hud #points{font-size:24px;color:#fff}#hud #time{display:none}
+.ride .map-wrap{width:92px;height:92px;top:calc(max(14px,var(--st)) + 58px)}
+.ride .topbar{top:max(12px,var(--st))}.ride .top-actions{margin-left:auto}
+#hud .status{top:max(20px,var(--st));left:50%;background:#0a2536b8;border:0;border-radius:9px;font-size:13px;max-width:none}#hud .status.good{background:#0f9d58e6}
+#toast{background:#0a2536c9;border:0;border-radius:9px;font-size:14px}
+#barControl{background:none;border-color:#0000;backdrop-filter:none}#barControl.much{border-color:#ffb3a8}
+.bar-label,.bar-hint{text-shadow:0 1px 6px #03202e}
+.round-button.jump{background:var(--go);color:#210b03;border-color:#0000}.round-button.jump.wait{background:#ffb27a;border-color:#0000}
+.round-button.jump::before{background:conic-gradient(#fff calc(var(--ch)*360deg),#0000 0)}
+.round-button{background:#0a2536b8;border-color:#ffffff40}.trick{background:#0a2536c9;border-color:#ffffff33;border-radius:11px}
+.ride .left-control .round-button{width:54px;height:54px;flex:none}.ride .left-control span{font-size:7px;letter-spacing:.4px}.ride .left-control{gap:12px}
+#boardBtn{background:#e8fffaee;color:#0b3a40;border-color:#fff}#boardBtn span{color:inherit}
+/* the release: a way to swipe shows while it is pushed, and the button goes up with the thumb */
+#releaseBtn{touch-action:none;z-index:2}#releaseBtn>:not(.pull){transform:translateY(calc(var(--up,0)*-46px))}
+#releaseBtn .pull{position:absolute;left:-1px;right:-1px;bottom:-1px;top:-47px;border-radius:30px;background:#43292cd9 linear-gradient(#e23d2b,#e23d2b) bottom/100% calc(54% + var(--up,0)*46%) no-repeat;border:1px solid #ffb3a8;z-index:-1;opacity:0;pointer-events:none}
+#releaseBtn .pull::before{content:"";position:absolute;left:50%;top:13px;width:12px;height:12px;margin-left:-6px;border:solid #fff;border-width:3px 0 0 3px;transform:rotate(45deg);opacity:calc(1 - var(--up,0))}
+#releaseBtn.pushed{color:#fff;isolation:isolate;border-color:#0000;background:none;backdrop-filter:none}#releaseBtn.pushed .pull{opacity:1}
+@container stage (max-width:700px){#hud .telemetry{left:max(16px,var(--sl))}#hud .speed strong{font-size:48px}#hud .status{top:calc(max(14px,var(--st)) + 66px)}#pop{top:23%}}
+@container stage (max-height:570px) and (orientation:landscape){.ride .map-wrap{width:78px;height:78px}#hud .speed strong{font-size:44px}}
+/* the rider's view: the bar is in his hands, so none on the screen */
+.eyes #barControl{display:none}
+@container stage (max-width:700px){.eyes #toast{left:16px;transform:none;max-width:calc(100% - 124px);text-align:left;bottom:calc(max(22px,var(--sb)) + 84px)}.eyes #hud:has(#tricks:not([hidden])) #toast{bottom:calc(max(22px,var(--sb)) + 276px)}}
+@container stage (max-height:570px) and (orientation:landscape){.eyes .left-control{position:static}}
+@container stage (max-width:700px){.eyes #tricks{right:auto;left:0;bottom:66px;width:calc(100% - 96px);grid-template-columns:repeat(3,1fr)}.eyes #hud:has(#tricks:not([hidden])) #toast{bottom:calc(max(22px,var(--sb)) + 240px)}}
+/* the real bar: no buttons for what the thumbs do */
+.real .bar-label,.real .bar-hint{display:none}.real #barControl{pointer-events:none;border:0;height:150px}
+.real .left-control{opacity:.72}
+#stage[data-hud=few] .session-progress,#stage[data-hud=none] .map-wrap,#stage[data-hud=none] .telemetry,#stage[data-hud=none] #status{visibility:hidden}#stage[data-hud=none] .top-actions{opacity:.35}
+#boardMark{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;pointer-events:none;text-shadow:0 1px 6px #03202e}#boardMark i{width:38px;height:16px;border:3px solid #ffd76b;border-radius:50%;animation:ring 1.4s ease-out infinite}#boardMark b{font-size:14px;white-space:nowrap}
+#boardMark[data-to=left] i,#boardMark[data-to=right] i{width:14px;height:14px;border-width:0 0 4px 4px;border-radius:0;transform:rotate(45deg);animation:none}#boardMark[data-to=right] i{transform:rotate(-135deg)}
+@keyframes ring{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.35);opacity:.25}}
+@media (prefers-reduced-motion:reduce){#boardMark i{animation:none}}
+#stage.real #toast{left:50%;right:auto;top:calc(var(--st,0px) + 132px);bottom:auto;transform:translateX(-50%);text-align:center;width:max-content;max-width:88%}
+/* the stick for the board: a thin ring one sees through, small, in the corner of one's choice */
+#stick{display:none;position:absolute;left:max(2px,var(--sl));bottom:2px;width:92px;height:92px;border-radius:50%;border:1px solid #ffffff8c;background:#0a253626;touch-action:none;pointer-events:auto;cursor:grab}
+.real #stick{display:block}#stick::before{content:"";position:absolute;inset:-8px}#stage[data-corner=right] #stick{left:auto;right:max(2px,var(--sr))}
+#stick svg{position:absolute;inset:0;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8;pointer-events:none}
+#stick b{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px;border-radius:50%;background:#e8eef1;border:1px solid #fff;opacity:.78;transform:translate(calc(var(--x,0)*30px),calc(var(--y,0)*30px));pointer-events:none}#stick.on b{opacity:1}
+#stick i{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(from 180deg,var(--go) calc(var(--ten,0)*360deg),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px));pointer-events:none}#stick.full i{background:#25d07d}#stick.full b{background:#8ff0c0}
+#stage.real[data-corner=left] .left-control{margin-left:auto}#stage.real[data-corner=left] .ride-controls{direction:ltr}
+#stage.real .right-control{display:none}#stage.real[data-corner=left] .left-control{position:static}#stage.real[data-corner=right] .left-control{margin-right:auto}
+/* the drone is for the scenery: only what one needs to ride stays, faintly */
+.drone .map-wrap,.drone .telemetry,.drone #status,.drone .vignette{display:none!important}.drone .ride-controls,.drone .top-actions{opacity:.5}.drone #barControl{opacity:.6}
+/* the bar as the one in his hands (ui/handbar.js), well away from the board's stick. --big: its size, --away: how far from the middle of the picture */
+.real .ride-controls{--away:62px;--big:1}.real #barControl{height:187px;left:calc(50% + var(--away))}#stage.real[data-corner=right] .ride-controls{--away:-62px}
+.hand-bar{transform:scale(var(--big,1));transform-origin:0 0;position:absolute;left:50%;top:0;width:1px;height:1px;overflow:visible;opacity:var(--see,.8);pointer-events:none;filter:drop-shadow(0 3px 5px #00121966)}
+@container stage (max-width:700px){.real .ride-controls{--away:50px;--big:.93}#stage.real[data-corner=right] .ride-controls{--away:-50px}.real #barControl{height:174px}}
+@container stage (max-height:570px) and (orientation:landscape){.real .ride-controls{--big:.74}.real #barControl{transform:translateX(-50%);height:138px}}
+@container stage (min-width:701px) and (min-height:571px){.real .ride-controls{--big:1.15}.real #barControl{height:215px}}
+/* the dial: map, kite and pull in one, drawn by map.js */
+#hud .map-wrap{width:166px;height:166px;background:none;box-shadow:none;backdrop-filter:none;border:0;border-radius:50%}
+@container stage (max-width:700px){#hud .status{white-space:nowrap;left:max(16px,var(--sl));top:calc(max(14px,var(--st)) + 104px);transform:none}#hud .map-wrap{width:146px;height:146px;right:4px;top:calc(max(14px,var(--st)) + 48px)}#stage.real #toast{top:calc(max(14px,var(--st)) + 190px)}}
+@container stage (max-height:570px) and (orientation:landscape){#hud .map-wrap{width:128px;height:128px}#stick{width:84px;height:84px}}
+/* only the bar itself on the screen, and a map one sees the water through */
+
+/* zoom, under the map */
+#lens{position:absolute;right:max(16px,var(--sr));top:calc(max(14px,var(--st)) + 226px);display:flex;gap:8px;pointer-events:auto}#lens[hidden]{display:none}
+#lens button{width:44px;height:44px;border-radius:50%;border:1px solid #ffffff2e;background:#0a2536a6;color:#fff;font:600 24px/1 system-ui;display:grid;place-items:center;padding:0;touch-action:manipulation}#lens button:active{background:#14607a}#lens button:disabled{opacity:.4}#lens svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@container stage (max-width:700px){#lens{right:8px;top:calc(max(14px,var(--st)) + 184px)}}
+@container stage (max-height:570px) and (orientation:landscape){#lens{top:calc(max(14px,var(--st)) + 172px)}#lens button{width:40px;height:40px}}
+.drone #lens{top:calc(max(14px,var(--st)) + 62px)}
+
+/* the teacher's card */
+#coach{position:absolute;left:max(24px,var(--sl));top:calc(max(14px,var(--st)) + 112px);width:min(360px,42%);display:flex;gap:12px;align-items:center;padding:11px 14px;border-radius:12px;background:#08202fd9;color:#fff;pointer-events:none}#coach[hidden]{display:none}
+#coach .say{flex:1;min-width:0}#coach .say>div{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#8fe9ff}#coach p{margin:3px 0 7px;font-size:15px;line-height:1.32}#coach .say>i{display:block;height:3px;border-radius:2px;background:#ffffff26;overflow:hidden}#coachFill{display:block;height:100%;width:0;background:#6ff0a8;transition:width .2s}
+#coachSkip{pointer-events:auto;align-self:stretch;min-width:48px;min-height:44px;border:0;border-left:1px solid #ffffff24;background:none;color:#cfe9f2;font:600 13px system-ui}
+#coach .signs{display:grid;gap:6px;justify-items:center;flex:none}#coach svg{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#coach .bar{width:64px;height:44px}#coach .lines{stroke:#ffffff70;stroke-width:1}#coach .bar g{stroke-width:6;transform-origin:32px 24px;transition:transform .25s}#coach .l{stroke:#ff7a4a}#coach .r{stroke:#b9c7cf}#coach .bar>path:not(.lines){display:none;stroke:#6ff0a8;stroke-width:3}
+#coach[data-bar=right] g{transform:rotate(16deg)}#coach[data-bar=left] g{transform:rotate(-16deg)}#coach[data-bar=right] .ar,#coach[data-bar=left] .al,#coach[data-bar=in] .al,#coach[data-bar=in] .ar,#coach[data-bar=out] .ul,#coach[data-bar=out] .ur{display:inline!important;animation:tug 1s ease-in-out infinite}@keyframes tug{50%{transform:translateY(3px)}}
+#coach .stk{width:36px;height:36px;display:none}#coach .stk .k{fill:#6ff0a8;stroke:none;transition:transform .25s}#coach:not([data-stick=""]) .stk{display:block}#coach[data-stick=lean] .k{transform:translateY(10px)}#coach[data-stick=left] .k{transform:translateX(-10px)}#coach[data-stick=right] .k{transform:translateX(10px)}
+.coached #toast{visibility:hidden}.coached #status{visibility:hidden}#releaseBtn.hint{outline:3px solid #6ff0a8;outline-offset:3px}
+@container stage (max-width:700px){#coach{left:10px;right:10px;width:auto;top:calc(max(14px,var(--st)) + 186px);padding:9px 10px}#coach p{font-size:14px}.coached #lens{top:calc(max(14px,var(--st)) + 300px)}.coached #pop{top:46%}}
+@container stage (max-height:570px) and (orientation:landscape){#coach{top:calc(max(14px,var(--st)) + 84px)}#coach p{font-size:13px;margin-bottom:5px}}
+@media (prefers-reduced-motion:reduce){#coach .bar>path{animation:none!important}}
+
+/* the jet ski: the same stick steers, gas and brake at the other thumb, no kite things */
+#pedals{display:none;pointer-events:auto;align-items:flex-end;gap:14px;margin-left:auto}.jet #pedals{display:flex}#stage[data-corner=right] #pedals{margin:0 auto 0 0;flex-direction:row-reverse}
+.jet .left-control,.jet .right-control,.jet #barControl,.jet #tricks,.jet #coach{display:none!important}.jet #stick{display:block}.jet #stick i{display:none}
+#pedals .round-button{touch-action:none}#pedals #gasBtn{width:92px;height:92px;background:#ff6236e0;color:#210b03;border-color:#0000}#gasBtn span{color:inherit;font-size:12px}#gasBtn.on{background:#ffa27f;box-shadow:0 0 0 6px #ff623659}#pedals #brakeBtn{width:66px;height:66px}#brakeBtn.on{background:#e23d2b}
+.jet .session-progress{visibility:visible!important}#stage.jet[data-hud=none] .session-progress{visibility:hidden!important}
+#stage.jet #toast{left:50%;right:auto;top:calc(max(14px,var(--st)) + 132px);bottom:auto;transform:translateX(-50%);text-align:center;width:max-content;max-width:88%}
+@container stage (max-width:700px){#stage.jet #toast{top:calc(max(14px,var(--st)) + 200px)}.jet #hud .status{top:calc(max(14px,var(--st)) + 118px)}}
+/* the safety release is the orange handle over the chicken loop: pushed up, away from him, it opens. Its words stand beside it */
+.real .left-control{position:static}.real #releaseBtn{position:absolute;left:calc(50% + var(--away));bottom:2px;width:calc(58px*var(--big));min-width:54px;height:calc(70px*var(--big));margin-left:calc(max(58px*var(--big),54px)/-2);border:0;border-radius:18px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:auto}
+#releaseBtn .loop{display:none}.real #releaseBtn svg:not(.loop){display:none}.real #releaseBtn .loop{display:block;position:absolute;left:50%;bottom:0;width:calc(56px*var(--big));height:calc(70px*var(--big));margin-left:calc(-28px*var(--big));overflow:visible;stroke-width:initial;stroke-linecap:butt;opacity:max(var(--see,.8),.5);filter:drop-shadow(0 3px 5px #00121966)}
+#releaseBtn .loop :is(rect,g,path){stroke-linejoin:round}#releaseBtn .loop rect{stroke:none}.real #releaseBtn>:not(.pull){transform:none}.real #releaseBtn .sleeve{transform:translateY(calc(var(--up,0)*-34px));transition:transform .08s}.real #releaseBtn .ring{transition:transform .25s,opacity .25s}
+.real #releaseBtn span{position:absolute;left:calc(100% - 8px);bottom:34%;font-size:9px;letter-spacing:.06em;color:#fff;text-shadow:0 1px 6px #03202e,0 0 2px #03202e;pointer-events:none}.real #releaseBtn:not(.active) span::before{content:"";display:block;width:7px;height:7px;margin:0 0 1px 2px;border:solid #ffb547;border-width:2px 0 0 2px;transform:rotate(45deg)}
+.real #releaseBtn .pull{left:50%;right:auto;width:30px;margin-left:-15px;top:-36px;bottom:30%}
+.real #releaseBtn.active .sleeve{transform:translateY(-26px)}.real #releaseBtn.active .ring{transform:translate(5px,5px) rotate(38deg);opacity:.75}
+.real #releaseBtn.active span{left:50%;bottom:4px;transform:translateX(-50%);padding:13px 15px;border-radius:24px;border:1px solid #ffffff8c;background:linear-gradient(115deg,var(--m-sea),var(--m-teal) 65%);color:#04303a;text-shadow:none;font-size:11px;pointer-events:auto}
+.real.eyes #releaseBtn.seen{left:var(--lx);top:var(--ly);bottom:auto;margin-top:calc(-35px*var(--big))}.real.eyes #releaseBtn.seen .loop{opacity:0}.real.eyes #releaseBtn.seen.active{top:auto;bottom:2px;left:calc(50% + var(--away));margin-top:0}
+/* board gone: RESET stands over the board's stick */
+.real #boardBtn{position:absolute;left:calc(max(2px,var(--sl)) + 19px);bottom:106px;pointer-events:auto}#stage.real[data-corner=right] #boardBtn{left:auto;right:calc(max(2px,var(--sr)) + 19px)}
+/* the see-through board on the stick */
+.deck{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;opacity:.8!important;filter:drop-shadow(0 1px 3px #03253466)}.deck .heel,.deck .toe{fill:none;stroke:var(--m-teal);stroke-width:4.5}.jet .deck{display:none}
+#stage.real .left-control{opacity:1}
+/* the depower trim, on the cleat over the bar; in the rider's view on the one he sees */
+#trimBtn{display:none}.real #trimBtn.seen{display:block;position:absolute;left:var(--lx);top:var(--ly);width:52px;height:58px;margin:-29px 0 0 -26px;touch-action:none;pointer-events:auto;cursor:ns-resize;outline:none;z-index:2}
+#trimBtn span{position:absolute;left:46px;top:50%;transform:translateY(-50%);display:grid;font-size:9px;letter-spacing:.06em;line-height:1.25;color:#fff;text-shadow:0 1px 6px #03202e,0 0 2px #03202e;pointer-events:none}#trimBtn b{font-weight:750}/* at rest only the drawn handle is there; button, word and number come with the finger */#trimNow{position:absolute;top:100%;font-size:15px;font-variant-numeric:tabular-nums}#trimBtn span{opacity:0;transition:opacity .15s}#trimBtn.held span,#trimBtn:focus-visible span{opacity:1}#trimBtn.on span{color:#ffb547}
+#trimBtn i{position:absolute;left:50%;top:-4px;bottom:-4px;width:30px;margin-left:-13px;border-radius:15px;border:1px solid #ffffffb0;background:#ffffff24;opacity:0;transition:opacity .15s}#trimBtn.held i,#trimBtn:focus-visible i{opacity:1}.jet #trimBtn{display:none!important}
+
+/* the drone: two sticks as on DJI's remote, between them the switch for the flight mode, home and brake */
+#quad{display:none;flex:1;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none}.quad #quad{display:flex}.quad :is(.left-control,.right-control,#barControl,#tricks,#coach,#stick,#pedals,#trimBtn){display:none!important}
+.thumb{position:relative;flex:none;width:136px;height:136px;border-radius:50%;touch-action:none;pointer-events:auto;cursor:grab;background:color-mix(in srgb,var(--m-glass) 24%,#0000);border:1px solid #ffffffa6}.thumb::before{content:"";position:absolute;inset:-12px;border-radius:50%}
+.thumb svg{position:absolute;inset:0;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8;pointer-events:none}.thumb b{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:linear-gradient(135deg,#fff 50%,#d3e9ea 50%);box-shadow:0 2px 9px #03253466;opacity:.86;transform:translate(calc(var(--x,0)*42px),calc(var(--y,0)*42px));pointer-events:none}.thumb.on b{opacity:1}
+.deckrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;pointer-events:none}.deckrow>*{pointer-events:auto}#quad .round-button{width:58px;height:58px;flex:none}#quad .round-button span{font-size:9px}#quad .round-button.on{background:linear-gradient(115deg,var(--m-sea),var(--m-teal) 65%);border-color:#ffffff8c;color:#04303a}#quad .on span{color:inherit}
+.switch{display:flex;border-radius:24px;border:1px solid var(--rim);background:var(--m-pane);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:3px}.switch button{min-width:44px;height:44px;border:0;border-radius:21px;background:none;color:var(--m-ink);font:750 15px var(--m-font-text)}.switch button[hidden]{display:none}.switch button[aria-pressed=true]{background:linear-gradient(115deg,var(--m-sea),var(--m-teal) 65%);color:#04303a}
+.quad .session-progress{visibility:visible!important}#stage.quad[data-hud=none] .session-progress{visibility:hidden!important}.quad :is(.ride-so-far,#speedTop){display:none}
+#stage.quad #toast{left:50%;right:auto;top:calc(max(14px,var(--st)) + 132px);bottom:auto;transform:translateX(-50%);text-align:center;width:max-content;max-width:88%}.fpv #lens{display:none}
+@container stage (max-width:700px){#stage.quad #toast{top:calc(max(14px,var(--st)) + 200px)}#stage.quad #hud .status{top:calc(max(14px,var(--st)) + 172px)}.quad .deckrow{position:absolute;left:0;right:0;bottom:158px;flex-wrap:nowrap}}
+@container stage (max-height:570px) and (orientation:landscape){.thumb{width:122px;height:122px}}
+
+/* wakeboarding: the jet ski's places, with BEND for the gas and the two thumbs of the driver's signals */
+#signals,#bendBtn{display:none}.tow #gasBtn,.tow #brakeBtn{display:none}.tow #bendBtn{display:flex}.tow #signals{display:flex;flex-direction:column;align-items:center;gap:6px}
+#pedals #bendBtn{width:92px;height:92px;background:linear-gradient(115deg,var(--m-sea),var(--m-teal) 65%);border-color:#ffffff8c;color:#04303a}#bendBtn span{color:inherit;font-size:12px}#bendBtn.on{box-shadow:0 0 0 6px #3ee6a659}#pedals #bendBtn.now{background:#fff;box-shadow:0 0 0 8px #3ee6a6a0,0 0 30px var(--m-teal)}
+#pedals #signals .round-button{width:46px;height:46px}#signals b{font-size:17px;line-height:1;text-align:center;color:#fff;text-shadow:0 1px 3px #0329348c}#signals small{display:block;font-size:10px;font-weight:600;opacity:.85;margin-top:2px}
+@container stage (max-height:570px) and (orientation:landscape){#stage.jet #toast,#stage.tow #toast{top:calc(max(14px,var(--st)) + 46px);max-width:52%}}   /* the jet ski and the rope stay in sight */
+#pedals #brakeBtn{width:70px;height:70px}#pedals #brakeBtn span,#quad .round-button span{font-size:10.500px;letter-spacing:.2px}
+
+/* the ranking of this session */
+#boardName{margin:0 0 4px;font-size:18px;font-weight:700;color:#fff}#boardSay{margin:0 0 10px;font-size:14px;color:#bfe0e2}#boardList{list-style:none;margin:0 0 18px;padding:0;max-height:min(230px,30vh);overflow:auto;touch-action:pan-y}#boardList:empty{display:none}#boardList li{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 10px;border-radius:10px}#boardList li.me{background:#3ee6a62b}#boardList i{flex:none;width:22px;font-style:normal;font-weight:700;color:#bfe0e2;font-variant-numeric:tabular-nums}#boardList li:first-child i{color:#3ee6a6}#boardList b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#boardList small{flex:1;color:#bfe0e2;font-size:13px}#boardList strong{font-variant-numeric:tabular-nums}
+/* online: the panel, the count, and the name over each rider */
+#onlineIdle label{display:block;margin-bottom:8px;color:#d5eeee}#onlineIdle>div{display:flex;gap:10px}#onlineIdle p{margin:14px 0 0}#onlineName{flex:1;min-width:0;height:50px;padding:0 16px;border-radius:12px;border:1px solid #ceffff6a;background:#062430;color:#fff;font-family:inherit;font-weight:700;font-size:18px}#onlineName::placeholder{color:#8fb3b8}#onlineName:focus{outline:2px solid #8df4da;outline-offset:2px}
+#onlineCount{margin:0 0 12px;font-size:18px;font-weight:700;color:#fff}#onlineList{list-style:none;margin:0;padding:0;max-height:min(270px,38vh);overflow:auto;touch-action:pan-y}#onlineList li{display:flex;align-items:center;gap:8px;min-height:52px;border-top:1px solid #b3eee72e}#onlineList span{flex:1;min-width:0}#onlineList b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#onlineList small{display:block;color:#bfe0e2;font-size:13px}#onlineList button{flex:none;min-height:40px;padding:0 13px;border-radius:10px;border:1px solid #ceffff4d;background:#0d4252;color:#f0fffb;font-weight:700;font-size:13px}
+#onlineSay:empty{display:none}#onlineSay{margin:16px 0 0}#onlineBar{position:absolute;left:max(18px,var(--sl,0px));top:calc(max(10px,var(--st,0px)) + 176px);display:flex;gap:7px;pointer-events:none}#micNow.live{background:#3ee6a6;border-color:#3ee6a6;color:#04303a}#voiceName{margin:16px 0 8px;font-size:16px;font-weight:650}#voiceWay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#voiceSay{margin:10px 0 4px;font-size:14px}#voiceCheck{list-style:none;margin:6px 0 10px;padding:0;font-size:14px}#voiceCheck:empty{display:none}#voiceCheck li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;color:#bfe0e2}#voiceCheck b{color:#fff;font-weight:650}#voiceCheck .ok span{color:#3ee6a6}#voiceCheck .no span{color:#ffd79a;text-align:right}#voiceAgain{width:100%}#voiceAgain[hidden]{display:none}
+#onlineNow,#micNow{pointer-events:auto;min-height:32px;padding:0 13px;border-radius:16px;border:1px solid #ffffff59;background:#06303f99;color:#fff;font-weight:700;font-size:13px}#onlineNow[hidden],#micNow[hidden],#hud:not(.ride) #onlineBar{display:none}
+.friend-mark{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:2px;pointer-events:none;color:#fff;text-shadow:0 1px 5px #03202e,0 0 2px #03202e}.friend-mark[hidden]{display:none}.friend-mark b{font-size:13px;font-weight:750;white-space:nowrap}.friend-mark i{width:0;height:0;border:6px solid transparent;border-top:8px solid #ffd76b;border-bottom:0}
+.friend-mark[data-to=left]{transform:translate(-20px,-50%);justify-items:start}.friend-mark[data-to=right]{transform:translate(calc(-100% + 20px),-50%);justify-items:end}.friend-mark[data-to=left] i{border:6px solid transparent;border-right:8px solid #ffd76b;border-left:0}.friend-mark[data-to=right] i{border:6px solid transparent;border-left:8px solid #ffd76b;border-right:0}
+@container stage (orientation:portrait){#onlineBar{top:calc(max(10px,var(--st,0px)) + 208px)}}   /* under the line that says what he does */
