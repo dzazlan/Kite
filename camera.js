@@ -47,12 +47,11 @@ const abs=Math.abs,inside=(e,o)=>{const k=project(e,o.aspect,o.kite),r=project(e
 /** the whole picture. heading: the way the camera looks. zoom: over 1 nearer. k: how much it had to draw back */
 export function frame(o){const{heading,far,el,fov=68,rider,zoom=1,most=3.1}=o,both=(o.both??1)*(1-fade(1.15,1.8,zoom)),at=k=>{const r=far*k/zoom,h=cos(el)*r;return aim({X:rider[0]-sin(heading)*h,Y:rider[1]+sin(el)*r,Z:rider[2]+cos(heading)*h,fov:fov+18*clamp((k-1)/1.1,0,1),yaw:0,pitch:0},{...o,both})};
   let k=1,e=at(1);if(both>.5&&zoom>=.99)while(k<most&&!inside(e,o))e=at(k+=.08);e.k=k;return e}
-/** THE ASSISTED LAUNCH has its own three shots (landlaunch.js). kite: a few metres from it, the helper comes and lifts it. rider: over his shoulder along the lines to the helper, for the thumb. fly: back and up, with the kite as it climbs.
+/** THE ASSISTED LAUNCH has its own two shots (landlaunch.js). rider: over his shoulder along the lines to the helper, for the thumb. fly: back and up, with the kite as it climbs.
  * m: the rider, a: his launch, turn, tilt, zoom: what a finger did since it began */
-export function assistShot(m,a,aspect,{turn=0,tilt=0,zoom=1,around=0}={}){const tall=aspect<.8,K=a.pose.p,wind=a.to,D=[K[0]-m.X,K[2]-m.Z],way_=atan2(D[0],-D[1])+(around||0);
-  const shot=!a.free&&(a.help==='come'||a.help==='lift'||a.help==='carry')?'kite':a.free?'fly':'rider';
-  if(shot==='kite'){const s=a.s,el=.13+tilt,q=(tall?10.4:8.8)/zoom,u=fade(.25,1,a.help==='come'?0:a.help==='lift'?a.ht/2.3:1),h0=atan2(a.F0[1][0],-a.F0[1][2]),h=h0+wrap(wind+s*1.02-h0)*(.25+.75*u)-turn+around,y=K[1]-(a.k*1.74)+1.35,foot=[K[0],0,K[2]],X=foot[0]-sin(h)*q*cos(el),Z=foot[2]+cos(h)*q*cos(el);return{shot,X,Y:max(y-.6+sin(el)*q,y+.15),Z,yaw:h,pitch:-.05-tilt*.8,fov:tall?62:48,roll:0}}
-  if(shot==='rider'){const back=(a.me==='walk'?5.6:tall?3.7:3.9)/zoom,out=tall?.62:1.25,h=way_-turn,X=m.X-sin(h)*back+cos(h)*out,Z=m.Z+cos(h)*back+sin(h)*out,Y=(m.gy||0)+1.72+max(0,sin(tilt))*back;return{shot,X,Y,Z,yaw:h-(tall?.10:.13),pitch:-.075-tilt*.8,fov:tall?50:42,roll:0}}
+export function assistShot(m,a,aspect,{turn=0,tilt=0,zoom=1,around=0}={}){const tall=aspect<.8,K=a.pose.p,D=[K[0]-m.X,K[2]-m.Z],way_=atan2(D[0],-D[1])+(around||0);
+  const shot=a.free?'fly':'rider';
+  if(shot==='rider'){const back=(tall?4.3:3.9)/zoom,out=tall?.62:1.25,h=way_-turn,X=m.X-sin(h)*back+cos(h)*out,Z=m.Z+cos(h)*back+sin(h)*out,Y=(m.gy||0)+1.85+max(0,sin(tilt))*back;return{shot,X,Y,Z,yaw:h-(tall?.10:.13),pitch:(tall?-.05:-.12)-tilt*.8,fov:tall?56:44,roll:0}}
   return{shot}}
 /** what the player's fingers did to one camera */
 export class Lens{static MIN=.4;static MAX=2.6;

@@ -8,8 +8,8 @@ export const SNAG={every:.1,tall:19,   // s between two looks; m: nothing that g
   twice:2,             // so many looks in a row have to touch: a leaf brushed in passing does not hold a kite
   fall:.9,hang:3.2,    // s until it has sunk into the branches, and until he is helped
   beach:150,water:400, // m: how far he looks for an open beach, and for water
-  climb:1.6,stone:.42,// m he gets up in one step on to a stone, and how much of his pace is left up there
-  wide:.66,top:.76};   // how far a stone reaches and how high it stands, for a size of 1 m
+  climb:3.2,stone:.42,// m he gets up in one step on to a stone, and how much of his pace is left up there
+  wide:.74,top:.76};   // how far a stone reaches and how high it stands, for a size of 1 m
 
 export function createObstacles(t,say=()=>{}){
   let kept={X:1e9,Z:0,list:[]};

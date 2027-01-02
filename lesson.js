@@ -11,6 +11,9 @@ const fly=(m,to,why='')=>{const d=to-m.ka;if(abs(d)<.2)return null;const s=sign(
 export const relaunchHint=m=>{if((m.tip||m.kdp>=.84)&&m.kds)return{title:m.mode==='walk'?'Kite on the ground':'Kite in the water',steer:-m.kds,text:`The kite stands on its tip at the edge of the wind. Now pull the ${END(-m.kds).toUpperCase()} end, the upper tip: it climbs.`,p:.8};
   if(m.kds&&m.kdp>.05)return{title:m.mode==='walk'?'Kite on the ground':'Kite in the water',steer:m.kds,text:`Keep holding the ${END(m.kds)} end. The kite turns on its tip and slides to the ${END(m.kds)}.`,p:clamp(m.kdp)*.8};
   return{title:m.mode==='walk'?'Kite on the ground':'Kite in the water',steer:m.side||1,text:`Pull the ${END(m.side||1)} end and hold it. The kite goes to the side you pull.`,p:0}};
+/** the launch with a helper (landlaunch.js): first the lines, then the bar. null while nothing is to be done */
+export const launchHint=m=>{const a=m.aid;if(a.me==='back')return{title:'Tighten the lines',steer:0,pow:.5,text:'Your helper holds the kite. Pull the board stick down and walk back until the lines are tight.',p:a.b};
+  if(a.me==='ready'||a.me==='fly')return{title:'Fly it up',steer:-a.s*.5,text:`Pull the ${END(-a.s).toUpperCase()} end of the bar gently. The kite climbs to ${HOUR(a.s)}.`,p:a.up};return null};
 /** body drag to the board: which way now, and what the arm does. m.tack remembers the way he goes */
 export const dragHint=(m,w)=>{const title='Get your board',{right,up}=boardAt(m,w),far=round(m.lost.gap||0);if(!m.tack)m.tack=sign(m.ka)||m.side||1;
   // on past the board, further the more there is to gain, then back on the other tack
