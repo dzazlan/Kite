@@ -260,7 +260,8 @@ export function createRules(t){
     if(want&&!r.kd&&!r.lost&&abs(r.ka)>.5&&r.ka*want>0){if(deep>.2&&near(r.X,r.Z)){r.mode='sit';r.t=.2;r.side=want;r.clear=9;r.off=0;r.u=0;r.hold=0;say(r,'launch')}else if((r.ask+=dt)>.8){r.ask=-6;say(r,'wade')}}else r.ask=min(r.ask+dt,0);
     return o}
   /** what he does now. o holds the usual values of the body and the kite and is changed and given back */
-  function pilot(r,dt,gust,vh,vel,o){fresh(r);if(ob.look(r,dt)){if(r.mode!=='air')return caught(r,dt,o);const q=fly_(r,dt,gust,vh,vel,o);return r.snag?caught(r,dt,q):q}return saving(r,dt,fly_(r,dt,gust,vh,vel,o))}
+  function pilot(r,dt,gust,vh,vel,o){fresh(r);if(ob.look(r,dt)){if(r.mode!=='air'&&r.mode!=='wipe')return caught(r,dt,o);   // a jump or a fall goes on to its end first
+    const q=fly_(r,dt,gust,vh,vel,o);return r.snag?caught(r,dt,q):q}return saving(r,dt,fly_(r,dt,gust,vh,vel,o))}
   function fly_(r,dt,gust,vh,vel,o){{const w=untwist(r,dt);if(w)say(r,w==='start'?'untwist':'untwisted')}
     const I=r.in,easy=r.easy,[to,wind]=t.wind();if(r.mode==='walk')return walk(r,dt,o,to,wind);team.idle(r,dt);r.kept=0;r.speed=vh;r.KD=r.KF=null;
     // his kite lies on the beach and he stands in the shallows before it: he wades ashore to it
