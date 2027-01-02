@@ -3,7 +3,7 @@
 // half a metre under mean sea level (0.46 to 0.41 m on the south of Huvadhoo) with shallow pools; then a field of low coral; then sand, which comes forward in tongues. shaders.js paints the same bands (REEFBAND). Test: node --test tests/reefs.test.mjs
 import {noise} from './noise.js';
 const {min,max}=Math,mix=(a,b,t)=>a+(b-a)*t,step=(a,b,x)=>{const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
-export const BAND={inner:30,ocean:85,top:.55};
+export const BAND={inner:30,ocean:85,top:.66};
 /** how wide the pavement is, by how open the side is (0 inside the atoll, 1 to the ocean) */
 export const pavement=open=>mix(BAND.inner,BAND.ocean,step(.15,.75,open));
 /** 1 on the back of a spur, 0 in a groove. (nx, nz): the way out to sea. Every place asks at the point of the edge it lies behind, so the ridges stand square to the reef */

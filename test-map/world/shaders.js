@@ -477,7 +477,7 @@ void main(){
       float kb=smoothstep(.52-e,.52+e,t.r);pv=mix(pv,vec3(.37,.365,.35)*(.88+.2*w2),kb*min(1.,.23/e));a=mix(a,pv,walk);
       vec3 as=vec3(.046,.047,.050)*(.80+.34*w1)*(1.+(w3-.5)*.55*exp(-dist/35.))*(.90+.22*w2);as*=1.+.16*smoothstep(.55,.72,texture(tClouds,p/47.+.3).b);as=mix(as,vec3(.135,.125,.105),smoothstep(1.45,.80,t.r)*(.22+.5*smoothstep(.45,.75,w2)));as*=1.-.45*smoothstep(1.02,.80,t.r)*smoothstep(.35,.06,px);
       a=mix(a,as,s);}
-    f*=1.-step(.8,tu.y)*smoothstep(.30,.52,w1*.7+.5-(tu.y-.855)*9.);if(f>0.){vec3 gr=mix(vec3(.075,.15,.035),vec3(.13,.20,.055),w1)*(.8+.4*w2)*(1.+.10*sign(sin((p.y+p.x*.17)*.55)));float ln=smoothstep(.12+e,.12,abs(t.b-2.5));a=mix(a,mix(gr,vec3(.55),ln*min(1.,.2/e)),f);}paved=max(max(max(walk,q),f),max(path,track));}
+    if(f>0.){vec3 gr=mix(vec3(.075,.15,.035),vec3(.13,.20,.055),w1)*(.8+.4*w2)*(1.+.10*sign(sin((p.y+p.x*.17)*.55)));float ln=smoothstep(.12+e,.12,abs(t.b-2.5));a=mix(a,mix(gr,vec3(.55),ln*min(1.,.2/e)),f);}paved=max(max(max(walk,q),f),max(path,track));}
   // the airport: taxiways, apron, the way to the fire station; on the land side two roads with a turning loop, and the car park
   if(abs(al+178.)<150.&&ac>10.&&ac<232.){vec2 q=vec2(al,ac);
     float t1=bx(q,vec2(-182.,72.),vec2(8.5,58.)),t2=bx(q,vec2(-108.,72.),vec2(8.5,58.)),t3=bx(q,vec2(-232.,82.),vec2(4.6,68.)),ap=bx(q,vec2(-124.,133.),vec2(72.,20.)),co=bx(q,vec2(-218.,142.),vec2(30.,8.)),d=su(su(su(su(ap,t1,9.),t2,9.),co,6.),t3,6.);
