@@ -85,7 +85,7 @@
           <div class="foot"><p>Tap a green point, or any lagoon for a spot of your own.</p><button class="chip" id="bestBtn" type="button">Best for the wind</button></div>
         </section>
         <section data-tab-page="boards" role="tabpanel" aria-label="Boards" hidden><div class="list" id="boards" data-set="board"></div></section>
-        <section data-tab-page="kites" role="tabpanel" aria-label="Kites" hidden><div class="list" id="kites" data-set="size"></div></section>
+        <section data-tab-page="kites" role="tabpanel" aria-label="Kites" hidden><div class="choices" id="kiteLooks" data-set="sail" role="group" aria-label="Kite design"></div><div class="list" id="kites" data-set="size"></div></section>
         <section class="weather" data-tab-page="weather" role="tabpanel" aria-label="Weather setup" hidden>
           <div class="dialside"><div class="compass" role="slider" tabindex="0" aria-label="Wind direction" aria-valuemin="0" aria-valuemax="359"></div><p>Drag the arrow to turn the wind.</p><button class="chip" type="button" data-real-wind hidden>Real wind for <span data-say="month"></span></button></div>
           <div class="sets"><h3>Month</h3><div class="choices months" id="months" data-set="month"></div>
@@ -100,7 +100,7 @@
       </div>
       <aside aria-label="Your setup">
         <button class="glass now" id="nowBoard" type="button" data-open-tab="boards"><img src="ui/art/board-funadhoo.webp" alt=""><span class="what"><strong data-say="board"></strong><small data-say="boardkind"></small><span class="bars"></span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19z"/></svg></button>
-        <button class="glass now" id="nowKite" type="button" data-open-tab="kites"><img src="ui/art/kite.webp" alt=""><span class="what"><strong data-say="kite"></strong><small data-say="kitefit"></small><span class="bars"></span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19z"/></svg></button>
+        <button class="glass now" id="nowKite" type="button" data-open-tab="kites"><img src="ui/art/kite-teal.webp" alt=""><span class="what"><strong data-say="kite"></strong><small data-say="kitefit"></small><span class="bars"></span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19z"/></svg></button>
         <div class="glass now wind"><button type="button" id="nowWind" data-open-tab="weather" aria-label="Weather setup"><span class="compass"></span><span class="what"><small>Wind speed</small><strong><span data-say="range"></span> <u>KTS</u></strong><small>From <span data-say="point"></span> · Water <span data-say="water"></span></small></span></button><button class="launch" id="launch2Btn" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h11.5a3 3 0 1 0-2.8-4M2 13h16a3 3 0 1 1-2.8 4M2 17h7.5a2.4 2.4 0 1 1-2.2 3.3"/></svg><span>Launch</span></button></div>
       </aside>
     </div>
