@@ -31,6 +31,8 @@ export const afloat=(prop,depth,swim=0)=>{const limp=(1-prop)*(1-swim),rest=-.40
  *  top: the fastest he flies along (m/s); turn: how fast the board turns to where he flies (rad/s); lean: where the kite goes by itself for the landing if nobody steers; from: so long before the water (s);
  *  low: no lower to the side does it fly while he hangs from it (rad from overhead), so that holding the bar over does not drop him; hand: sent forward by hand this long before the water it still counts as a dive in time (s); slow: it brakes his fall to this at the least, it does not throw him up again (m/s);
  *  keep: the share of his speed a landing leaves him, from as soft as soft to as hard as hard (m/s) */
+/** PUMPING (one-handed only, in.one). Too little wind to plane: the kite is worked down and up in waves and makes its own wind, which pulls with the square of its speed. from, to: how fast it has to fly for none and all of it (rad/s); gain: so much more pull; up: what the way up is worth against the way down; top: no more than this by it */
+export const PUMP={from:.25,to:1.0,gain:.95,up:.55,top:1.2};
 export const AIR={hang:.60,limp:.30,more:.08,swing:1.35,swingAt:1.9,feel:.16,behind:.5,back:1.25,drag:.058,away:[.45,1.15],top:16,turn:2.6,lean:.55,from:.9,low:.84,hand:1.5,slow:1.8,keep:[.97,.74],soft:3.6,hard:8.2};
 /** the pull on him in m/s2: [along his way across the wind, up, down the wind]. D: where the kite stands from him, in those three; E: pullOf; kr: how fast it flies over (rad/s); w: how fast he goes down the wind; wind: m/s; side: his way, 1 or -1 */
 export function linePull({D,E,kr=0,w=0,wind=8,side=1,lift=1,t=0,up=false}){const A=AIR,P=(mix(A.limp,A.hang,clamp(E/.75))+A.more*clamp((E-.9)/.9))*(1+(up?.15:1)*A.swing*sst(.3,A.swingAt,abs(kr)))*clamp(1.12-.9*w/max(4,wind),...A.away)*lift*9.8,back=D[0]*side<0?mix(A.behind,A.back,sst(.4,.9,t)):1;return[P*D[0]*back,P*D[1],P*D[2]]}
@@ -278,6 +280,7 @@ export function createRules(t){
     const want=r.kd?(abs(I.x)>.22?sign(I.x):0):abs(r.ka)>.2?sign(r.ka):0,lie=r.mode==='wipe'||r.kd||r.lp;if(!lie){place(r,o);if(r.mode==='load')o.steer=-r.side*.7;else if(r.force)o.steer=r.force*.6}
     // ---------- the kite's pull. With help the bar goes out by itself in a gust
     let E=pullOf(wind,r.size,clamp(I.pow))*bite(clamp(I.pow));if(easy)E=min(E,max(1.3,.4*pullOf(wind,r.size,.6)));E*=trimmed(r);const high_=(r.line||24)*max(0,r.KD?.[1]??r.D?.[1]??.7),still_=felt(high_,0,wind),course=(r.mode==='ride'||r.mode==='load'?felt(high_,vh*cos(vel-to),wind):still_)/still_;E*=still_*course;if(r.kd||r.released)E=0;
+    if(I.one){const down=r.kr*r.side>0,k=r.mode==='ride'||r.mode==='off'||r.mode==='turn'?sst(PUMP.from,PUMP.to,abs(r.kr))*(down?1:PUMP.up):0;r.pumped=(r.pumped||0)+(k-(r.pumped||0))*min(1,dt*(k>(r.pumped||0)?6:1.6));if(E<PUMP.top)E=min(PUMP.top,E*(1+PUMP.gain*r.pumped))}
     // SLACK LINES. The kite feels the wind less the speed he closes on it with. Ride down the wind, at the kite, with the bar out, and the lines sag and the pull goes; flying the kite about makes its own wind
     // and holds them. Edge away again and they come tight with a jerk
     {const riding=(r.mode==='ride'||r.mode==='load')&&!r.kd&&!r.released&&!r.school&&!r.lost,out=1-sst(.2,.5,clamp(I.pow)),
@@ -332,7 +335,7 @@ export function createRules(t){
       if(r.deep>(over?.10:.25)&&r.mode==='ride'&&!r.force&&!r.back&&!r.sent){const q=head(-r.side,0),w=to;if(t.pfit(r.X+sin(q)*22+sin(w)*9,r.Z-cos(q)*22-cos(w)*9)&&t.pfit(r.X+sin(w)*13,r.Z-cos(w)*13)){r.deep=0;r.mode='carve';r.t=0;r.cs=-r.side;r.tb=abs(r.th)>.5?1:0;r.turnTo=-r.side*PI;r.ten=0;say(r,'carve');carving(r,o,vh);return o}}
       const f=r.force?r.up:up,load=r.mode==='load'||!!r.sent,go=want||r.force||load;
       r.stage=vh<6.2&&r.t<2.5?'flat':'edge';o.edge=mix(.03,.62,r.edg);o.lean+=.30*(r.edg-.45)+.22*max(0,r.lb);o.hp+=-.07*(1-sst(3,6,vh))+.045*r.ten;
-      o.ut=go?r.side*top*(1+.14*sst(.4,0,r.edg))*(load?.92:.35+.65*max(sst(.15,.6,abs(r.ka)),-.8*min(0,f)))*(1+.20*r.dash)*(1+.24*max(0,r.lb))*(1-.72*max(0,f)-.10*max(0,-f)):r.side*vh*.3;o.acc=go?mix(.45,1.05,clamp(E))*(1+.9*r.dash)*(1+.3*sst(.4,.1,r.edg)+.8*max(0,r.lb)):.55;o.lean+=.12*(clamp(E,.4,1.6)-1)+.16*r.dash;
+      o.ut=go?r.side*top*(1+.14*sst(.4,0,r.edg))*(load?.92:.35+.65*max(sst(.15,.6,abs(r.ka)),-.8*min(0,f),I.one?min(1,1.3*(r.pumped||0)):0))*(1+.20*r.dash)*(1+.24*max(0,r.lb))*(1-.72*max(0,f)-.10*max(0,-f)):r.side*vh*.3;o.acc=go?mix(.45,1.05,clamp(E))*(1+.9*r.dash)*(1+.3*sst(.4,.1,r.edg)+.8*max(0,r.lb)):.55;o.lean+=.12*(clamp(E,.4,1.6)-1)+.16*r.dash;
       o.acc*=1-.6*r.slack;   // nothing pulls or brakes him: he glides on what speed he has
       // sliding: chest forward over the board, hanging from the lines, the board flat and across
       if(slid>.01){const q=r.glideK==='dark'?slid:slid*.6;o.lean=mix(o.lean,-.95,q);o.hp=mix(o.hp,.66,q);o.edge=mix(o.edge,.1,q);if(r.glide&&(r.spray=(r.spray||0)-dt)<0){r.spray=.07;t.burst([r.X,0,r.Z],7,.5,[r.vx*.6,0,r.vz*.6])}}
