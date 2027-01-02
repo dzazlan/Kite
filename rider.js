@@ -25,14 +25,33 @@ export const above=q=>q.depth>0?0:q.over??Math.max(0,q.y??9);
 export const LIFT={still:.68,swing:.46,dive:.76,carry:.40,thin:.23,fast:5.0,far:9.5};
 export const afloat=(prop,depth,swim=0)=>{const limp=(1-prop)*(1-swim),rest=-.40-.35*limp-.36*swim,y=depth<STAND?rest+(-depth-rest)*limp:rest;return Math.max(y,-depth)};
 
+/** HANGING FROM THE KITE. In the air nothing but the lines holds him: they pull him to where the kite stands, so the kite overhead carries him and the kite in front draws him along. All pulls in his own weight.
+ *  hang: the kite overhead and still, the bar in (at .52 he falls with 4.7 m/s2); limp: the bar out or a lull; more: what more pull adds, at most; swing: a kite that flies fast pulls harder, so much more at full speed (that is what makes a redirect soft);
+ *  swingAt: its speed for that (rad/s), feel: how long it takes until he feels it (s); behind: how much of its pull counts while it stands behind him, sent back for the jump, and back: how much from half a second on, to stop him and take him the other way; drag: the air against him, a share of his speed in a second; away: the lowest and highest the pull gets as he runs with the wind or the wind meets him;
+ *  top: the fastest he flies along (m/s); turn: how fast the board turns to where he flies (rad/s); lean: where the kite goes by itself for the landing if nobody steers; from: so long before the water (s);
+ *  low: no lower to the side does it fly while he hangs from it (rad from overhead), so that holding the bar over does not drop him; hand: sent forward by hand this long before the water it still counts as a dive in time (s); slow: it brakes his fall to this at the least, it does not throw him up again (m/s);
+ *  keep: the share of his speed a landing leaves him, from as soft as soft to as hard as hard (m/s) */
+export const AIR={hang:.60,limp:.30,more:.08,swing:1.35,swingAt:1.9,feel:.16,behind:.5,back:1.25,drag:.058,away:[.45,1.15],top:16,turn:2.6,lean:.55,from:.9,low:.84,hand:1.5,slow:1.8,keep:[.97,.74],soft:3.6,hard:8.2};
+/** the pull on him in m/s2: [along his way across the wind, up, down the wind]. D: where the kite stands from him, in those three; E: pullOf; kr: how fast it flies over (rad/s); w: how fast he goes down the wind; wind: m/s; side: his way, 1 or -1 */
+export function linePull({D,E,kr=0,w=0,wind=8,side=1,lift=1,t=0,up=false}){const A=AIR,P=(mix(A.limp,A.hang,clamp(E/.75))+A.more*clamp((E-.9)/.9))*(1+(up?.15:1)*A.swing*sst(.3,A.swingAt,abs(kr)))*clamp(1.12-.9*w/max(4,wind),...A.away)*lift*9.8,back=D[0]*side<0?mix(A.behind,A.back,sst(.4,.9,t)):1;return[P*D[0]*back,P*D[1],P*D[2]]}
 /** LANDINGS THAT ARE NOT CLEAN. Nobody always comes down straight. He saves what can be saved: the board across, it skids round under him; down blind, he rides it like that and swings back; tipped over, he goes deep, a hand on the water,
  *  and stands up again. Angles in radians from a clean landing, speeds in m/s. clean: nobody sees it; tip: tipped over further than this he falls, less at speed (each m/s over calm takes tipFast off); across: board square to the way, he catches an edge only above this speed;
  *  blind: turned further than this he rides on turned round; hard: coming down faster than this his legs give way; time: how long it takes him (s), least and most; cost: how much speed the worst costs */
-export const SAVE={clean:.16,tip:1.75,tipFast:.085,calm:7,across:12.5,square:.85,blind:2.15,hard:8.2,time:[.45,1.15],cost:.45};
+/** feel: so long before the water he feels that a turn will not come round (s) and brings himself upright, forward if that is quick enough and else back; quick: how much faster he turns for it */
+export const SAVE={clean:.16,tip:1.75,tipFast:.045,calm:8,across:14.6,square:.85,blind:2.15,hard:8.5,feel:.72,quick:1.4,time:[.45,1.15],cost:.45};
 /** hand: takes a hand off the bar. rx, ry: turns him forward or back, or about himself */
 export const TRICKS={front:{name:'Front roll',pts:120,rx:1},back:{name:'Back roll',pts:120,rx:-1},spin:{name:'Spin',pts:90,ry:1},blind:{name:'Pop to blind',pts:110,ry:.5},indy:{name:'Indy grab',pts:60,hand:1,grab:1},melon:{name:'Melon grab',pts:70,hand:1,grab:1},mute:{name:'Mute grab',pts:75,hand:1,grab:1},tail:{name:'Tail grab',pts:80,hand:1,grab:1},stale:{name:'Stalefish',pts:90,hand:1,grab:1},nose:{name:'Nose grab',pts:100,hand:1,grab:1},onefoot:{name:'One-footer',pts:130,hand:1},grab:{name:'Indy grab',pts:60,hand:1},one:{name:'One hand off',pts:40,hand:1},board:{name:'Board off',pts:200,hand:1},loop:{name:'Kite loop',pts:240}};
-const G=4.7,TURN=5.6,LOOP=1.4,BOARD=1.7,DIVE=[.3,.95];   // fall under a kite overhead (m/s2), how fast a body goes round (rad/s), seconds for a kite loop and for board off and on again, seconds before the water in which a dive is right
+const G=3.8,TURN=5.6,BOARD=1.7,DIVE=[.3,.95];   // fall under a kite overhead (m/s2), how fast a body goes round (rad/s), seconds for a kite loop and for board off and on again, seconds before the water in which a dive is right
 
+/** seconds a kite takes for a loop: a small one whips round, a big one takes a wide, slow turn */
+export const loopFor=size=>1.5*sqrt((size||12)/9);
+/** THE WIND THE KITE FEELS. It is not the wind of the forecast. grow: higher up there is more of it (share for each time as high; 1 is at the height ref, m); with: riding with it he takes that much of it away, against it he adds to it; least, most: what becomes of the pull by that */
+export const FELT={grow:.11,ref:15,with:.22,least:.6,most:1.22};
+/** high: metres the kite is up; down: how fast he rides down the wind (m/s, less than 0 up it). What the pull is multiplied with: it goes with the square of the wind */
+export const felt=(high,down,wind)=>clamp((max(2,high)/FELT.ref)**FELT.grow*(1-FELT.with*down/max(3,wind)),FELT.least**.5,FELT.most**.5)**2;
+/** ON LAND nothing floats him and the board does not hold him: only his feet in the sand. out: so far he lets the bar out by himself when he stands there; hold: what his heels hold, in the weight the kite leaves on them; fast: the fastest it drags him (m/s);
+ *  lift: so much of his weight up and he is off his feet; top: the most it throws him up (m/s) */
+export const LAND={out:.42,hold:.72,fast:4.5,lift:1.04,top:3.2};
 /** what the tricks of one jump are called. n: {trick: how often}, top: how high (m) */
 export function comboNames(n,top){
   n={...n};const out=[],take=(...k)=>k.forEach(q=>n[q]--),has=k=>n[k]>0;
@@ -51,8 +70,8 @@ export function createRules(t){
   const left=r=>{const h=max(0,r.y),g=r.g||G;return(r.vy+sqrt(max(0,r.vy*r.vy+2*g*h)))/g};
   const wipe=(r,why,hurt)=>{const secs=r.mode==='air'?r.t:0;r.mode='wipe';r.t=0;r.ch=0;r.load=0;r.lp=null;r.kv=0;r.wipeT=1.5+min(1.6,hurt*.17);r.drop=hurt>6.2;r.boT=r.footT=0;r.grabT=r.oneT=0;r.force=0;r.over=0;r.sent=null;r.ready=false;say(r,'wipe',{why,sink:hurt,secs});if(r.lose&&!r.lost&&why!=='beach'&&(why==='board'||hurt>5))loseBoard(r)};
   /** off the water. c: how well the edge was loaded, k: how well the kite stood overhead, late: what is left of the tension */
-  const launch=(r,{c,k,late,when,hop,snap},vh,vel,E,wind)=>{r.perfect=when==='green'&&k>.8;const hh=(r.leap?1:r.board?.pop||1)*(hop||r.leap||(1+.75*r.ten)*clamp((.35+4.8*c**1.2*k*late)*clamp(vh/9,.3,1.25)*clamp(E,.3,1.6)**.7*clamp(wind/8.2,.6,1.8)**1.4*(r.perfect?1.12:1),.2,16));r.kv=0;r.ready=false;r.sent=null;r.pop=r.ten=r.tenT=r.loopT=0;r.hop1=!!hop;
-    Object.assign(r,{mode:'air',side0:r.side,t:0,g:G,vy:sqrt(2*G*hh),air:.001,tw:0,rx:0,ry:0,gx:0,gy:0,wx:0,wy:0,done:[],grabT:0,oneT:0,boT:0,lp:null,top:0,long:0,redirect:0,dive:'',cue:false,load:0,push:null,diveTo:0,nx:0,ny:0,asked:0,wind0:wind,take:{when,speed:vh,pull:E}});say(r,'off',{h:hh,perfect:r.perfect,pop:snap});if(snap>.8)t.burst([r.X,0,r.Z],30*snap|0,.55*snap,dir(vel).map(v=>v*vh*.3));   // the tail throws water
+  const launch=(r,{c,k,late,when,hop,snap},vh,vel,E,wind)=>{r.perfect=when==='green'&&k>.8;const hh=(r.leap?1:r.board?.pop||1)*(hop||r.leap||(1+.75*r.ten)*clamp(.68*(.35+4.8*c**1.2*k*late)*clamp(vh/9,.3,1.25)*clamp(E,.3,1.6)**.7*clamp(wind/8.2,.6,1.8)**1.4*(r.perfect?1.12:1),.2,22));r.kv=0;r.ready=false;r.sent=null;r.pop=r.ten=r.tenT=r.loopT=0;r.hop1=!!hop;
+    Object.assign(r,{mode:'air',side0:r.side,t:0,g:G,vy:sqrt(2*G*hh),air:.001,tw:0,rx:0,ry:0,gx:0,gy:0,wx:0,wy:0,done:[],grabT:0,oneT:0,boT:0,lp:null,top:0,long:0,redirect:0,dive:'',cue:false,load:0,push:null,diveTo:0,nx:0,ny:0,asked:0,as:undefined,sw:0,feel_:null,wind0:wind,take:{when,speed:vh,pull:E}});say(r,'off',{h:hh,perfect:r.perfect,pop:snap});if(snap>.8)t.burst([r.X,0,r.Z],30*snap|0,.55*snap,dir(vel).map(v=>v*vh*.3));   // the tail throws water
     if(!r.leap)t.burst([r.X,0,r.Z],24+(hh*8|0),.6+.10*min(8,hh),dir(vel).map(v=>v*vh))};
   // JUMPING WITH THE BAR ALONE. The kite is sent up from its side quickly, and pulled in when it is overhead. Sent but not pulled he only turns; pulled too low it is a hop
   const sending=(r,dt,vh,vel,E,wind)=>{const I=r.in,h=r.ka*r.side;let s=r.sent;
@@ -125,7 +144,7 @@ export function createRules(t){
   // that ring, like the hand of a clock. Its nose points out to the edge when the bar is straight, so that it hangs there; r.kp is how far the bar has turned it, to -1.57 or 1.57 along the ring.
   // It always flies where its nose points, the faster the deeper it is in the wind, and the wind blows it back. So it starts slowly, dips, races through the middle and swoops up at the other end.
   // Big kites turn slower, long lines take longer. With help it stops well above the water and parks itself at 12 o'clock or at about 10 or 2. auto: where it is taken without the bar
-  const fly=(r,dt,auto,boost=1)=>{const x=abs(r.in.x)<.06?0:clamp(r.in.x,-1,1),top=r.park===false?1.56:r.easy?1.2:1.3,wind=t.wind()[1],air=clamp(wind*.95+.3*(r.speed||0),3.5,15),k=air/(r.line||24)*boost,big=clamp(sqrt(9/r.size),.75,1.12);let p;
+  const fly=(r,dt,auto,boost=1)=>{const x=abs(r.in.x)<.06?0:clamp(r.in.x,-1,1),top=r.park===false?1.56:r.mode==='air'&&!r.lp?AIR.low:r.easy?1.2:1.3,wind=t.wind()[1],air=clamp(wind*.95+.3*(r.speed||0),3.5,15),k=air/(r.line||24)*boost,big=clamp(sqrt(9/r.size),.75,1.12);let p;
     if(auto!==undefined)p=clamp((auto-r.ka)*3.4-r.kr*.7,-1.43,1.43);
     else if(r.rise>0){r.rise-=dt;p=abs(r.ka)>1?-sign(r.ka)*.95:0}
     else if(x)p=x*1.5*(x*r.ka>0&&r.park!==false?clamp((top-abs(r.ka))*3.2-r.kr*sign(x)*.45,-.5,1):1)+(r.park===false?.42*sin(r.ka):0);
@@ -167,7 +186,7 @@ export function createRules(t){
   const leapFrom=(r,want,to,wind)=>{let c=want?reach(r,want,to,wind):reach(r,r.ka>0?1:-1,to,wind)||reach(r,r.ka>0?-1:1,to,wind);
     if(!c){const o=want&&reach(r,-want,to,wind);if(o)return{why:'side',side:-want};let near_=false;for(let a=0;a<TAU&&!near_;a+=PI/8)for(let d=2;d<=LEAP.far;d+=2)if(t.wet(r.X+sin(a)*d,r.Z-cos(a)*d)){near_=true;break}return{why:near_?'wind':'far'}}
     const E=pullOf(wind,r.size,1),T=(c.d+4.5)/c.v,hop=max(.9,G*T*T/8),most=1.5+3*clamp(E-.35,0,1.4);return E<.45||hop>most?{why:'weak'}:{...c,hop:min(most,hop*1.15)}};
-  const ashore=r=>{const q=t.at(r.X,r.Z);r.gy=q.y;Object.assign(r,{mode:'walk',t:0,u:0,speed:0,off:0,th:0,tb:0,turnTo:null,back:false,swim:0,hoist:0,hopY:0,hopV:0,dx:0,dz:0,sent:null,ready:false,ten:0,tenT:0,pop:0,force:0,over:0,stall:0,calm:0,rx:0,ry:0,gait:0,ask:-4,prep:0,load:0,leap:0,can:null,armed:false,vx:0,vz:0});r.walkH=atan2(sin(r.head0??0),cos(r.head0??0));if(!r.kd&&abs(r.ka)>1.1)r.ka=sign(r.ka)*1.1;say(r,'ashore')};
+  const ashore=r=>{const q=t.at(r.X,r.Z);r.gy=q.y;Object.assign(r,{mode:'walk',t:0,u:0,loft:0,loftV:0,tug:0,brace_:0,speed:0,off:0,th:0,tb:0,turnTo:null,back:false,swim:0,hoist:0,hopY:0,hopV:0,dx:0,dz:0,sent:null,ready:false,ten:0,tenT:0,pop:0,force:0,over:0,stall:0,calm:0,rx:0,ry:0,gait:0,ask:-4,prep:0,load:0,leap:0,can:null,armed:false,vx:0,vz:0});r.walkH=atan2(sin(r.head0??0),cos(r.head0??0));if(!r.kd&&abs(r.ka)>1.1)r.ka=sign(r.ka)*1.1;say(r,'ashore')};
   // A KITE ON LAND. It does not get up by itself there: a helper comes and launches it with him (landlaunch.js). Where there is no room for that, or the kite lies in the water, it is as always
   // what is solid: trees and stones (snag.js). On foot he stands on top of a stone, and is not in the water there
   const ob=createObstacles(t,say),foot=(X,Z)=>{const q=t.at(X,Z),s=ob.top(X,Z,.12),on=s!==null&&s>(q.y??0)+.05;return{y:on?s:q.y,depth:on&&s>-.05?0:q.depth,sea:q.depth,sd:q.sd,veg:q.veg,calm:q.calm,on}};
@@ -191,6 +210,19 @@ export function createRules(t){
     // it is his again, and he takes up his board
     else{fly(r,dt,held(r));place(r,o)}a.kite=[hx+r.KD[0]*L,hy+r.KD[1]*L,hz+r.KD[2]*L];o.look=clamp(wrap(atan2(r.KD[0],-r.KD[2])-r.walkH),-1,1)*.6;
     if(now==='done'){if(a.t>90){r.ka=a.s*AID.to;r.kr=r.kp=0;r.kept=a.s*AID.to;place(r,o);say(r,'aid',{step:'done',side:a.s})}r.mate=a.helper;r.aid=null;r.calm=-2;r.ask=-4;r.free_=1;say(r,'aid',{step:'end'})}return o};
+  // THE KITE PULLS HIM ON LAND TOO. At 10 or 2 o'clock with the bar out he leans back against it and stands. Overhead it makes him light, and a gust can take him off his feet; pulled in, or flown through the middle of the wind, it drags him over the sand.
+  // He lets the bar out by himself, sits back, digs his heels in, and lands on his feet
+  function tugged(r,dt,o,to,wind,deep,go){const D=r.KD||r.D;if(!D)return;const I=r.in,pow=I.pow>.85?I.pow:min(LAND.out,clamp(I.pow??.6)),hi=(r.line||24)*max(0,D[1]);let E=pullOf(wind,r.size,pow)*bite(pow)*trimmed(r)*felt(hi,0,wind);if(r.easy||r.school)E=min(E,.9);r.E=E;
+    const P=min(2.4,E*(LIFT.still+LIFT.dive*(r.dash||0)+LIFT.swing*min(1,abs(r.kr)/1.3))),up=P*max(0,D[1]),h=hypot(D[0],D[2])||1,along=P*h,hold=LAND.hold*max(0,1-up)*(1+.5*sst(.1,.6,deep)),off=(r.loft||0)>0;
+    if(!off&&up>LAND.lift&&!r.school&&!r.easy){r.loft=.001;r.loftV=.4;if(!(r.loftT>r.ph)){r.loftT=r.ph+8;say(r,'lofted')}}
+    if(r.loft>0){r.loftV=min(LAND.top,(r.loftV||0)+(up*Math.exp(-r.loft*.5)-1)*9.8*dt-(r.loftV||0)*.5*dt);r.loft+=r.loftV*dt;if(r.loft<=0){r.sq-=min(1,-r.loftV*.25);r.loft=r.loftV=0;r.tug=min(r.tug||0,1.2)}}
+    // what his heels do not hold, pulls him along
+    const pull=along-(r.loft>0?0:hold),was=r.tug||0;r.tug=clamp(was+(pull>0?pull*9.8*.55:-5)*dt-was*.5*dt,0,LAND.fast);
+    if(r.tug>.05){const v=r.tug*dt,X=r.X+D[0]/h*v,Z=r.Z+D[2]/h*v,q=foot(X,Z);if(!t.hit(X,q.y+1,Z)&&!ob.hit(X,q.y+1,Z,[])&&q.y-r.gy<.5&&!(q.veg>.4&&!(t.at(r.X,r.Z).veg>.4))&&(q.depth<1||deep>=1)){r.X=X;r.Z=Z}else r.tug=0;
+      if(r.tug>1&&!(r.tugT>r.ph)){r.tugT=r.ph+8;say(r,'dragged')}if(r.tug>.8&&r.loft<=0&&rndy(r))t.burst([r.X,r.gy,r.Z],3,.2,[D[0],0,D[2]])}
+    // the body: turned to the kite when it pulls, sitting back against it, one foot before the other
+    const k=sst(.14,.55,along)*(go>.3?.55:1);r.brace_=(r.brace_||0)+(k-(r.brace_||0))*min(1,dt*5);const b=r.brace_;if(go<.15&&b>.3)r.walkH+=wrap(atan2(D[0],-D[2])-r.walkH)*min(1,dt*2.5*b);
+    o.lean=mix(o.lean,.16+.55*clamp(along),b);o.hp=mix(o.hp,.66-.10*clamp(along),b);if(r.tug>.3)r.gait=(r.gait||0)+dt*(2+1.6*r.tug);r.gy+=0;r.up_land=r.loft||0}
   function walk(r,dt,o,to,wind){if(r.aid){if(!(r.released&&r.aid.free))return seconded(r,dt,o,to);r.mate=r.aid.helper;r.aid=null}team.idle(r,dt);const plan_=fetchKite(r);if(plan_&&team.begin(r,plan_))return seconded(r,dt,o,to);
     const I=r.in,W=I.walk||[0,0],m=min(1,hypot(W[0],W[1])),here=foot(r.X,r.Z),deep=here.depth,y0=here.y,sd0=here.sd,veg0=here.veg;o.ut=0;o.acc=9;o.lean=.1;o.hp=.8;o.edge=0;o.look=0;o.face=0;r.u=0;r.E=r.kd||r.released?0:.45*(.6+clamp(I.pow));r.KD=r.KF=null;r.clear=0;
     if(r.released&&!r.kd){r.kd=.001;r.kdp=0;r.low=.02;say(r,'kitedown',{why:'release'})}
@@ -219,6 +251,7 @@ export function createRules(t){
       // off the last stone into the sea: he is in the water, the board on his feet
       else if(here.on&&!r.kd&&!r.lost){const q=foot(X+dx/max(v*dt,1e-4)*1.3,Z+dz/max(v*dt,1e-4)*1.3);if(!q.on&&q.depth>=1&&q.calm!==false){r.X=X+dx/(v*dt)*1.5;r.Z=Z+dz/(v*dt)*1.5;r.mode='sit';r.t=0;r.clear=5;r.off=0;r.u=0;r.hold=0;t.burst([r.X,0,r.Z],18,.5,[0,0,0]);say(r,'dropin');return o}}r.vx=(r.X-X)/max(dt,1e-3);r.vz=(r.Z-Z)/max(dt,1e-3)}else r.vx=r.vz=0;
     const go=hypot(r.vx,r.vz);r.speed+=(go-r.speed)*min(1,dt*8);const g0=r.gait||0;r.gait=g0+dt*(go>.05?2.6+1.9*go:0);if(!v)r.climbs=false;if(!r.climbs){const g=foot(r.X,r.Z);g.y=max(g.y,-.95);if(v&&r.gy>g.y+.1){const n=foot(r.X+sin(r.walkH)*.28,r.Z-cos(r.walkH)*.28);if(n.on)g.y=max(g.y,min(r.gy,n.y))}const d=g.y-(r.gy??g.y);r.gy=g.on||here.on||abs(d)>.25?(r.gy??g.y)+clamp(d,-dt*5,dt*(d>.3?2.2:4)):g.y}
+    if(free)tugged(r,dt,o,to,wind,deep,go);else r.tug=r.loft=r.loftV=0;
     if(go>.4&&deep>.04&&Math.floor(r.gait/PI)!==Math.floor(g0/PI))t.burst([r.X,0,r.Z],5,.22,[r.vx*.4,0,r.vz*.4]);
     if(r.lost&&hypot(r.lost.X-r.X,r.lost.Z-r.Z)<1.8){r.lost=null;say(r,'gotboard')}else if(r.lost)floatBoard(r,dt,to,wind);
     // knee-deep, the board on his feet, the kite flown to a side: off he goes
@@ -244,11 +277,11 @@ export function createRules(t){
     // on the water the kite says where he goes; with the kite in the water, the bar says which end he pulls
     const want=r.kd?(abs(I.x)>.22?sign(I.x):0):abs(r.ka)>.2?sign(r.ka):0,lie=r.mode==='wipe'||r.kd||r.lp;if(!lie){place(r,o);if(r.mode==='load')o.steer=-r.side*.7;else if(r.force)o.steer=r.force*.6}
     // ---------- the kite's pull. With help the bar goes out by itself in a gust
-    let E=pullOf(wind,r.size,clamp(I.pow))*bite(clamp(I.pow));if(easy)E=min(E,max(1.3,.4*pullOf(wind,r.size,.6)));E*=trimmed(r);if(r.kd||r.released)E=0;
+    let E=pullOf(wind,r.size,clamp(I.pow))*bite(clamp(I.pow));if(easy)E=min(E,max(1.3,.4*pullOf(wind,r.size,.6)));E*=trimmed(r);const high_=(r.line||24)*max(0,r.KD?.[1]??r.D?.[1]??.7),still_=felt(high_,0,wind),course=(r.mode==='ride'||r.mode==='load'?felt(high_,vh*cos(vel-to),wind):still_)/still_;E*=still_*course;if(r.kd||r.released)E=0;
     // SLACK LINES. The kite feels the wind less the speed he closes on it with. Ride down the wind, at the kite, with the bar out, and the lines sag and the pull goes; flying the kite about makes its own wind
     // and holds them. Edge away again and they come tight with a jerk
     {const riding=(r.mode==='ride'||r.mode==='load')&&!r.kd&&!r.released&&!r.school&&!r.lost,out=1-sst(.2,.5,clamp(I.pow)),
-      goal=riding?out*sst(.4,.75,vh*cos(vel-to)/max(wind,1))*(1-.7*sst(.3,1.2,abs(r.kr||0))):0;
+      goal=riding?out*sst(.35,.66,vh*cos(vel-to)/max(wind,1))*(1-.7*sst(.3,1.2,abs(r.kr||0))):0;
     r.slack=(r.slack||0)+(goal-(r.slack||0))*min(1,dt*(goal>(r.slack||0)?3:5));r.peak=max(r.peak||0,r.slack);E*=1-sst(.1,.6,r.slack);   // a slack line pulls nothing at all
     r.slackT=r.slack>.65?(r.slackT||0)+dt:max(0,(r.slackT||0)-dt*2);if(r.slackT>.3&&!r.saidSlack){r.saidSlack=true;say(r,'slack')}if(r.slack<.2)r.saidSlack=false;
     if(r.slack<.2&&r.peak>.6){if(riding){r.sq-=.45*r.peak;say(r,'snatch')}r.peak=0}
@@ -256,8 +289,8 @@ export function createRules(t){
     if(r.slackT>2.5&&!easy){r.slackT=0;kiteDown(r,'slack');E=0}}
     r.E=E;r.age=(r.age||0)+dt;r.day=(r.day||wind)+(wind-(r.day||wind))*min(1,dt/min(40,.5+r.age*.6));
     if(r.released&&!r.kd&&r.mode!=='air'&&r.mode!=='wipe')kiteDown(r,'release');
-    r.lb+=(clamp(I.lean||0,-1,1)-r.lb)*min(1,dt*10);const plane=E>.3?1:.25,top=clamp(wind*1.2*sqrt(clamp(E,0,1.5)),0,13.5)*plane*(r.board?.speed||1);
-    const high=mix(.06,.44,sst(1.5,6.2,vh))*sst(.25,.8,E),
+    r.lb+=(clamp(I.lean||0,-1,1)-r.lb)*min(1,dt*10);const plane=E>.3?1:.25,/* off the wind he has less pull, but the board no longer has to hold against it: as fast, and faster */top=clamp(wind*1.13*sqrt(clamp(E/course,0,1.5)),0,13.5)*plane*(r.board?.speed||1);
+    const high=mix(.06,.37,sst(1.5,6.2,vh))*sst(.25,.8,E),
       // the bar held hard the way he rides takes the kite low into the wind: it pulls him off downwind, until he straightens the bar
       // THE STANCE FOR A JUMP. The kite on its way up to 12 while the board runs: a rider drops on to his back heel, straightens the front leg and carves hard up the wind against it. He does that by himself,
       // unless the stick holds the board down the wind, which is how a turn begins
@@ -299,7 +332,7 @@ export function createRules(t){
       if(r.deep>(over?.10:.25)&&r.mode==='ride'&&!r.force&&!r.back&&!r.sent){const q=head(-r.side,0),w=to;if(t.pfit(r.X+sin(q)*22+sin(w)*9,r.Z-cos(q)*22-cos(w)*9)&&t.pfit(r.X+sin(w)*13,r.Z-cos(w)*13)){r.deep=0;r.mode='carve';r.t=0;r.cs=-r.side;r.tb=abs(r.th)>.5?1:0;r.turnTo=-r.side*PI;r.ten=0;say(r,'carve');carving(r,o,vh);return o}}
       const f=r.force?r.up:up,load=r.mode==='load'||!!r.sent,go=want||r.force||load;
       r.stage=vh<6.2&&r.t<2.5?'flat':'edge';o.edge=mix(.03,.62,r.edg);o.lean+=.30*(r.edg-.45)+.22*max(0,r.lb);o.hp+=-.07*(1-sst(3,6,vh))+.045*r.ten;
-      o.ut=go?r.side*top*(1+.14*sst(.4,0,r.edg))*(load?.92:.35+.65*max(sst(.15,.6,abs(r.ka)),-.8*min(0,f)))*(1+.20*r.dash)*(1+.24*max(0,r.lb))*(1-.72*max(0,f)-.20*max(0,-f)):r.side*vh*.3;o.acc=go?mix(.45,1.05,clamp(E))*(1+.9*r.dash)*(1+.3*sst(.4,.1,r.edg)+.8*max(0,r.lb)):.55;o.lean+=.12*(clamp(E,.4,1.6)-1)+.16*r.dash;
+      o.ut=go?r.side*top*(1+.14*sst(.4,0,r.edg))*(load?.92:.35+.65*max(sst(.15,.6,abs(r.ka)),-.8*min(0,f)))*(1+.20*r.dash)*(1+.24*max(0,r.lb))*(1-.72*max(0,f)-.10*max(0,-f)):r.side*vh*.3;o.acc=go?mix(.45,1.05,clamp(E))*(1+.9*r.dash)*(1+.3*sst(.4,.1,r.edg)+.8*max(0,r.lb)):.55;o.lean+=.12*(clamp(E,.4,1.6)-1)+.16*r.dash;
       o.acc*=1-.6*r.slack;   // nothing pulls or brakes him: he glides on what speed he has
       // sliding: chest forward over the board, hanging from the lines, the board flat and across
       if(slid>.01){const q=r.glideK==='dark'?slid:slid*.6;o.lean=mix(o.lean,-.95,q);o.hp=mix(o.hp,.66,q);o.edge=mix(o.edge,.1,q);if(r.glide&&(r.spray=(r.spray||0)-dt)<0){r.spray=.07;t.burst([r.X,0,r.Z],7,.5,[r.vx*.6,0,r.vz*.6])}}
@@ -363,31 +396,41 @@ export function createRules(t){
   function air(r,dt,o,to,wind,E,vh){const easy=r.easy;
     // off the beach and not far enough: he comes down on the sand on his feet
     if(r.beach&&r.vy<0){const q=t.at(r.X,r.Z);if(q.sd>-3&&r.y<q.y+.12){r.air=0;r.y=q.y;r.beach=false;r.head0=t.axis(r,0);ashore(r);say(r,'short');return}}
-    r.top=max(r.top,r.y);r.long=r.t;let g=G*mix(1.55,1,clamp(E/.75)),d=.20*wind;const I=r.in,T0=left(r);
+    r.top=max(r.top,r.y);r.long=r.t;let g=G,yank=0;const I=r.in,T0=left(r);
     // DIVE. JUMP pressed again sends the kite down in front of him: in the last second it catches him, sooner its lift is gone before he is down
     if(!I.jump)r.spent=false;else if(!r.spent&&!r.dive&&!r.lp){r.spent=true;r.dive=T0>DIVE[1]?'early':T0>DIVE[0]?'good':'late';r.dived=r.t}
-    r.cue=!r.dive&&!r.lp&&T0>DIVE[0]&&T0<=DIVE[1]&&r.vy<0;if(r.dive==='early')g*=1.25;
-    if(r.lp){const p=(r.lp.t+=dt)/LOOP,a=p*TAU,low=sst(.12,.3,p)*(1-sst(.62,.78,p)),dn=sst(.7,.85,p)*(1-sst(1.1,1.4,p));o.Kth=r.side*(.12+.80*sin(a));o.Kph=.88+.50*cos(a);r.kv=3.6;o.steer=r.side*.9;g=mix(g,8.6,low);g=mix(g,2.7,dn);d+=low*wind*.75;if(p>1.4){r.lp=null;r.kv=0;hang(r,r.side*.4);from(r)}}
+    r.cue=!r.dive&&!r.lp&&T0>DIVE[0]&&T0<=DIVE[1]&&r.vy<0;
+    if(r.lp){const p=(r.lp.t+=dt)/loopFor(r.size),a=p*TAU,low=sst(.12,.3,p)*(1-sst(.62,.78,p)),dn=sst(.7,.85,p)*(1-sst(1.1,1.4,p));o.Kth=r.side*(.12+.80*sin(a));o.Kph=.88+.50*cos(a);r.kv=3.6;o.steer=r.side*.9;g=mix(G*mix(1.55,1,clamp(E/.75)),8.6,low);g=mix(g,2.7,dn);yank=low;if(p>1.4){r.lp=null;r.kv=0;hang(r,r.side*.4);from(r)}}
     // the bar held hard on, high up: the kite goes right round
-    else if(I.real&&(r.loopT=I.x*r.side>.85?r.loopT+dt:0)>.5&&T0>LOOP*.95){r.loopT=0;trick(r,'loop')}
-    else{const own=abs(r.in.x)>.08;fly(r,dt,r.dive?(r.diveTo||r.side)*.85:own?undefined:r.hop1?r.ka:easy&&T0<1.1?r.side*.75:easy&&I.real?r.side*.08:r.ka,1.7);place(r,o);if(r.dive)o.steer=(r.diveTo||r.side)*.8;
-      // away from overhead it lifts him less: for the last second that is what turns the fall into speed
-      if(T0>1.1)g*=mix(1,1.5,sst(.35,1,abs(r.ka)));
+    else if(I.real&&(r.loopT=I.x*r.side>.85?r.loopT+dt:0)>.5&&T0>loopFor(r.size)*.95){r.loopT=0;trick(r,'loop')}
+    else{const own=abs(r.in.x)>.08;fly(r,dt,r.dive?(r.diveTo||r.side)*.85:own?undefined:r.hop1?r.ka:T0<(easy?1.1:AIR.from)&&r.vy<0?(easy?1.15:1)*AIR.lean*r.side:easy&&I.real?r.side*.08:r.ka,1.7);place(r,o);if(r.dive)o.steer=(r.diveTo||r.side)*.8;
       // flown forward by hand in the last second is a dive like the one of the button
       // to the other side too: he comes down riding the other way
-      if(!r.dive&&abs(r.in.x)>.35&&T0<DIVE[1]&&r.ka*sign(r.in.x)<.7){r.diveTo=sign(r.in.x);r.dive=T0>DIVE[0]?'good':'late';r.dived=r.t}}
-    r.g=g;drift(r,d,dt,to);const T=left(r),all=r.t+T,f=clamp(r.t/all);
+      if(!r.dive&&abs(r.in.x)>.35&&T0<AIR.hand&&r.vy<0&&r.ka*sign(r.in.x)<.7){r.diveTo=sign(r.in.x);r.dive=T0>DIVE[0]?'good':'late';r.dived=r.t}}
+    // the lines: where the kite stands is where he is drawn. Away from overhead it carries him less and pulls him along more; flown forward in the last second it does both, for a moment: that is a soft landing at speed
+    const W=dir(to),S=dir(to+PI/2);if(r.as===undefined){r.as=r.u*cos(r.off);r.aw=-r.u*sin(r.off)}
+    const K=[sin(r.kq)*sin(r.ka),sin(r.kq)*cos(r.ka),cos(r.kq)],F=linePull({D:K,E,kr:r.sw=(r.sw||0)+(hypot(r.kr,r.vq*.7)-(r.sw||0))*min(1,dt/AIR.feel),w:r.aw,wind,side:r.side,t:r.t,up:r.vy>0||r.dive==='early'});
+    if(r.lp){r.as+=yank*4*r.side*dt;r.aw+=yank*9*dt}else{const a=min(9.2,9.8-F[1]);g=max(r.vy>0?G:1.5,a*(r.dive==='early'?1.2:1));if(r.vy<-AIR.slow)r.vy=min(-AIR.slow,r.vy+(g-max(a,-7))*dt);r.as+=F[0]*dt;r.aw+=F[2]*dt}
+    const k=1-AIR.drag*dt,run=r.vy<0?.18*(1-sst(.3,.7,T0)):0;r.as*=k;r.aw*=k;const q_=hypot(r.as,r.aw);if(q_>AIR.top){r.as*=AIR.top/q_;r.aw*=AIR.top/q_}
+    // the board points where he flies, as far as it turns; what is left over carries him sideways
+    const way=r.as*r.side>.4?clamp(-Math.atan(r.aw/r.as)-r.side*run,r.side>0?-1.25:-.5,r.side>0?.5:1.25):r.off;r.off+=clamp(way-r.off,-AIR.turn*dt,AIR.turn*dt);r.offT=r.off;const vs=r.as*cos(r.off)-r.aw*sin(r.off);
+    {const rs=r.as-vs*cos(r.off),rw=r.aw+vs*sin(r.off);r.X+=(S[0]*rs+W[0]*rw)*dt;r.Z+=(S[2]*rs+W[2]*rw)*dt}r.g=g;const T=left(r),all=r.t+T,f=clamp(r.t/all);
     // coming down he points the board a little down the wind, to land running
-    r.brace=0;if(T<1&&r.vy<0)r.offT=r.side>0?-.45:.45;
+    r.brace=0;
     // coming down he sends the kite forward again: it pulls him out of the fall. That is DIVE, or the bar pulled the way he rides
     if(r.dive==='good'||r.dive==='late')r.redirect=min(1,r.redirect+dt*3.2);else if(T<1.1&&easy)r.redirect=min(1,r.redirect+dt*1.6);
-    // THE TRANSITION. The kite taken over to the other side stops him in the air and draws him back the other way
-    const back=I.real&&!r.beach&&r.ka*r.side<-.12;o.ut=back?-r.side*(r.dive?5:2):r.side*max(vh,3);o.acc=back?r.dive?2.2:.8:.2;o.lean=mix(.5,.16,sst(0,.3,f))+.16*sst(.75,1,f);o.edge=mix(.4,-.05,sst(0,.3,f));o.look=r.side*.9;
+    r.u=vs;o.ut=vs;o.acc=0;o.lean=mix(.5,.16,sst(0,.3,f))+.16*sst(.75,1,f);o.edge=mix(.4,-.05,sst(0,.3,f));o.look=r.side*.9;
     const busy=abs(r.gx-r.rx)+abs(r.gy-r.ry)>.3;o.hp=mix(.74,busy?.44:.52,sin(PI*clamp(f*1.05)));if(!busy&&T<.45)o.hp=.70;
     // a body turns as fast as it turns: tucked in a little faster, and no faster because the water comes
-    const lim=TURN*(r.grab>.5?1.15:1),turned=I.real&&turning(r,dt,lim,T);if(!turned){const go=(goal,c,w)=>{const n=goal-c,v=sign(n)*min(lim,abs(n)*7+.15);w+=(v-w)*min(1,dt*9);const s=w*dt;return abs(s)>=abs(n)?[goal,0]:[c+s,w]};[r.rx,r.wx]=go(r.gx,r.rx,r.wx);[r.ry,r.wy]=go(r.gy,r.ry,r.wy)}
+    const wake=r.vy<0&&T<SAVE.feel&&instinct(r,T),lim=TURN*(wake?SAVE.quick:r.grab>.5?1.15:1),turned=I.real&&!wake&&turning(r,dt,lim,T);if(!turned){const go=(goal,c,w)=>{const n=goal-c,v=sign(n)*min(lim,abs(n)*(wake?11:7)+.15);w+=(v-w)*min(1,dt*(wake?16:9));const s=w*dt;return abs(s)>=abs(n)?[goal,0]:[c+s,w]};[r.rx,r.wx]=go(r.gx,r.rx,r.wx);[r.ry,r.wy]=go(r.gy,r.ry,r.wy)}
     if(I.real)rounds(r);r.grabT-=dt;r.oneT-=dt;r.boT-=dt;r.footT=(r.footT||0)-dt;o.grab=r.grabT>0||r.boT>0?1:0;if(o.grab)o.hp=.42;o.free=r.oneT>0?1:0}
 
+  // HIS INSTINCT. Just above the water and not upright: he goes on round if there is time for it, or turns back to where he came from. A turn given up does not count
+  function instinct(r,T){if(r.lp)return false;const f=r.feel_||(r.feel_={});let on=false;
+    for(const k of['x','y']){if(k==='y'&&r.done.includes('blind'))continue;   // that half turn he means to land
+      const a=r['r'+k],g=r['g'+k],w=r['w'+k];if(f[k]!==g||r.push===k){const d=sign(w)||sign(g-a)||1,next=(d>0?Math.ceil(a/TAU-.03):Math.floor(a/TAU+.03))*TAU,near=Math.round(a/TAU)*TAU,goal=abs(g-a)<.1&&abs(near-a)<.1?near:abs(next-a)/(TURN*SAVE.quick)+.07<T?next:near;
+        if(r.push===k)r.push=null;else for(let n=Math.round((abs(g)-abs(goal))/TAU);n>0&&r.asked>0;n--){const i=r.done.findLastIndex(q=>TRICKS[q]&&(k==='x'?TRICKS[q].rx:TRICKS[q].ry));if(i<0)break;r.done.splice(i,1);r.asked--}
+        r['g'+k]=f[k]=goal}if(abs(f[k]-a)>.12)on=true}return on}
   // TURNING WITH THE BOARD. in.roll (1 forward, -1 back) and in.spin (1 right, -1 left): the feet throw the board round and he follows for as long as they push. Let go, he opens up: more than a third
   // of the way round he comes on to the next upright, less and he swings back. Pushed against a turn, it slows down. A round counts when most of it is done
   function turning(r,dt,lim,T){const I=r.in,q=I.roll||0,p=-(I.spin||0),ax=abs(q)>=abs(p)?'x':'y',f=ax==='x'?q:p,at=ax==='x'?r.rx:r.ry,w=ax==='x'?r.wx:r.wy,still=abs(r.rx-r.gx)+abs(r.ry-r.gy)<.2&&!r.push;
@@ -404,12 +447,12 @@ export function createRules(t){
     if(c>.08&&(s.b=(s.b||0)-dt)<0){s.b=.05;t.burst([r.X,0,r.Z],4+12*s.k|0,.4+.5*s.k,[r.vx*.7,0,r.vz*.7])}   // water thrown up by a board that runs sideways
     if(f>=1){r.rx=r.ry=0;r.save=null;r.sag=0;say(r,'steady')}return o}
   /** back on the water: true if he stands */
-  function touch(r){fresh(r);r.leap=0;if(r.done?.includes('blind')&&abs(wrap(r.ry))>PI/2){const s=sign(wrap(r.ry))||1;r.ry-=s*PI;r.gy-=s*PI;r.th=-s;r.tb=0;r.tt=-2.6;r.back=false}const beach=r.beach;r.beach=false;if(beach)r.clear=9;const e=max(abs(wrap(r.rx)),abs(wrap(r.ry))),sink=-r.vy,hard=sink*(1-(r.dive==='good'?.58:.40)*r.redirect)/(r.board?.stable||1)**.5,p=r.lp?r.lp.t/LOOP:9,land=t.at(r.X,r.Z),dry=r.school?!t.wet(r.X,r.Z):above(land)>SHORE.wet&&hypot(r.vx,r.vz)>SHORE.fast;   // on wet sand and in the shallows he lands as on water
-    counted(r,r.done.filter((k,i,a)=>k==='loop'&&!(r.lp&&r.lp.t<LOOP*.5&&i===a.lastIndexOf('loop'))).length);
+  function touch(r){fresh(r);r.leap=0;if(r.done?.includes('blind')&&abs(wrap(r.ry))>PI/2){const s=sign(wrap(r.ry))||1;r.ry-=s*PI;r.gy-=s*PI;r.th=-s;r.tb=0;r.tt=-2.6;r.back=false}const beach=r.beach;r.beach=false;if(beach)r.clear=9;const e=max(abs(wrap(r.rx)),abs(wrap(r.ry))),sink=-r.vy,hard=sink*(1-(r.dive==='good'?.58:.40)*r.redirect)*(1-.12*sst(3,9,abs(r.u)))/(r.board?.stable||1)**.5,p=r.lp?r.lp.t/loopFor(r.size):9,land=t.at(r.X,r.Z),dry=r.school?!t.wet(r.X,r.Z):above(land)>SHORE.wet&&hypot(r.vx,r.vz)>SHORE.fast;   // on wet sand and in the shallows he lands as on water
+    counted(r,r.done.filter((k,i,a)=>k==='loop'&&!(r.lp&&r.lp.t<loopFor(r.size)*.5&&i===a.lastIndexOf('loop'))).length);
     const ex=wrap(r.rx),ey=wrap(r.ry),v0=hypot(r.vx,r.vz),tip=min(SAVE.tip,SAVE.tip-(v0-SAVE.calm)*SAVE.tipFast);
     const why=dry?'beach':r.boT>.12||r.footT>.12?'board':abs(ex)>tip?'flip':v0>SAVE.across&&abs(sin(ey))>SAVE.square?'spin':p>.2&&p<.65?'loop':hard>SAVE.hard?'hard':null;r.bo=0;
     if(why){r.rx=wrap(r.rx);r.ry=wrap(r.ry);t.burst([r.X,0,r.Z],80,1.25,[r.vx,0,r.vz]);wipe(r,why,why==='loop'?max(8,sink):sink);r.u*=.35;if(dry)[r.X,r.Z]=r.safe;return false}
-    const turn=r.in.real&&!beach&&r.ka*r.side<-.2,rough=e>.45||hard>5.4,soft=!rough&&r.dive==='good',saved=e>.45?abs(ex)>.45&&abs(ex)>=abs(sin(ey))?'tipped':abs(ey)>SAVE.blind?'blind':'across':hard>7.2?'deep':null;r.cue=false;r.rx=r.ry=0;r.lp=null;r.kv=0;r.grabT=r.oneT=r.boT=r.footT=0;if(saved||e>SAVE.clean)save(r,ex,ey,hard);if(rough)r.u*=saved?1-SAVE.cost*r.save.k:.7;else if(soft)r.u*=1.2;if(turn){r.side=-r.side;r.u=r.side*max(abs(r.u),soft?4.5:2.5)}
+    const turn=r.in.real&&!beach&&r.ka*r.side<-.2&&r.u*r.side<3.2,rough=e>.45||hard>5.4,soft=!rough&&r.dive==='good',saved=e>.45?abs(ex)>.45&&abs(ex)>=abs(sin(ey))?'tipped':abs(ey)>SAVE.blind?'blind':'across':hard>7.2?'deep':null;r.cue=false;r.rx=r.ry=0;r.lp=null;r.kv=0;r.grabT=r.oneT=r.boT=r.footT=0;if(saved||e>SAVE.clean)save(r,ex,ey,hard);{const k=mix(...AIR.keep,clamp((hard-AIR.soft)/(AIR.hard-AIR.soft)));r.u*=saved?min(k,1-SAVE.cost*r.save.k):soft?1:k}if(turn){r.side=-r.side;r.u=r.side*max(abs(r.u),soft?4.5:2.5)}
     const n={};for(const k of r.done)n[k]=(n[k]||0)+1;let s=r.top*22+r.long*18;for(const k in n)for(let i=0;i<n[k];i++)s+=TRICKS[k].pts*(k==='loop'?clamp((r.wind0||8)/8,.8,1.6):1)*(1+.35*i);s*=1+.25*max(0,Object.keys(n).length-1);if(r.perfect)s*=1.1;if(soft)s*=1.2;if(rough)s*=.5;
     if(r.top>2.2)t.burst([r.X,0,r.Z],30,.9+.05*r.top,[r.vx,0,r.vz]);say(r,'land',{tricks:comboNames(n,r.top),height:r.top,secs:r.long,pts:Math.round(s/5)*5,sink,rough,soft,saved,dive:r.dive,take:r.take,perfect:r.perfect,beach});return true}
 
@@ -419,7 +462,7 @@ export function createRules(t){
     if(T_<.5)return no('late');const near_=(turn,more)=>!!r.in.one&&turn/TURN+more>T_;
     if(T.rx){if(turning&&sign(r.gx-r.rx)!==T.rx)return no('spinning');if(abs(r.gx-r.rx)>TAU*1.1)return false;if(near_(abs(r.gx-r.rx)+TAU,.12))return no('late');r.gx+=T.rx*TAU}
     else if(T.ry){if(abs(r.gy-r.ry)>TAU*1.1||k==='blind'&&r.done.includes(k))return false;if(near_(TAU*T.ry,.08))return no('late');r.gy+=r.side*TAU*T.ry}
-    else if(k==='loop'){if(r.lp)return false;if(r.in.one&&T_<2.1)return no('late');r.lp={t:0}}
+    else if(k==='loop'){if(r.lp)return false;if(r.in.one&&T_<loopFor(r.size)*1.05+.3)return no('late');r.lp={t:0}}
     else{
       // a second tap right after the grab: it was the board he wanted off
       if(k==='board'&&r.grabT>0&&TRICKS[r.done.at(-1)]?.grab&&r.t-r.grabAt<.45){r.done.pop();r.grabT=0}

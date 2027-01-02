@@ -3,7 +3,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import {lag
 const PI=Math.PI,TO=PI;   // the wind of the lagoon blows to the south
 /** a player: thumb(t) gives {x, y, jump}. The camera swings round behind him as in the game */
 async function play(o={}){const L=await lagoon({easy:true,...o}),H=new OneHand(),P={L,H,r:L.r,yaw:-PI/2,t:0,go(s,f={},until){for(let i=0;i<s*60;i++){const c=typeof f==='function'?f(i/60):f,r=L.r,h=r.speed>1.5?Math.atan2(r.vx,-r.vz):P.yaw;P.yaw+=Math.atan2(Math.sin(h-P.yaw),Math.cos(h-P.yaw))*.03;
-  Object.assign(r.in,H.step(1/60,{x:c.x||0,y:c.y||0},!!c.jump,P.yaw,r,TO,L.o.kn*KNOT));L.run(1/60);c.after?.(r);P.t+=1/60;if(until?.(r))return true}return false},
+  Object.assign(r.in,H.step(1/60,{x:c.x||0,y:c.y||0},!!c.jump,P.yaw,r,TO,L.o.kn*KNOT,o.shore?Math.max(0,-o.shore(r.X,r.Z)*.06):9));r.in.walk=H.walk;L.run(1/60);c.after?.(r);P.t+=1/60;if(until?.(r))return true}return false},
   jump(hold,act){P.go(hold,{jump:true});let did=0;P.go(1,{},r=>r.mode==='air');P.go(12,()=>({after:r=>{if(r.mode==='air'&&act)did=act(r,did)??did}}),r=>r.mode!=='air');return L.log.findLast(e=>e.k==='land'||e.k==='wipe')}};L.r.lose=false;L.r.park=true;return P}
 const north=r=>Math.cos(Math.atan2(r.vx,-r.vz));
 test('he waits for the first touch, then a push of the stick gets him going and he rides on by himself',async()=>{const P=await play();P.go(4);assert.ok(P.r.speed<1.5,`${P.r.speed}`);P.go(1,{y:-1});P.go(12);assert.equal(P.r.mode,'ride');assert.ok(P.r.speed>6,`${P.r.speed}`)});
@@ -26,3 +26,4 @@ test('the bar follows the wind',()=>{const a=barFor(7,12,1.05),b=barFor(11,12,1.
 test('on to the beach, along it and out again, with the stick alone',async()=>{const P=await play({kn:16,shore:(X,Z)=>X+26290-60});const r=P.r;   // a beach to the east, the wind along it
   let to=0;P.go(40,()=>{const a=Math.PI/2-P.yaw;return{x:Math.sin(a),y:-Math.cos(a)}},r=>r.mode==='walk');assert.equal(r.mode,'walk',`${r.mode} ${r.X+26290-60}`);P.go(3);assert.equal(r.mode,'walk');
   P.L.clear();P.go(30,()=>{const a=-Math.PI/2-P.yaw;return{x:Math.sin(a),y:-Math.cos(a)}},r=>r.mode==='ride');assert.ok(P.L.has('launch'));P.go(8);assert.equal(r.mode,'ride');assert.ok(r.speed>4,`${r.speed}`)});
+test('turned right and then pushed straight up, he goes on where he goes',async()=>{const P=await play();P.go(9,{y:-1});P.go(9,{y:1});const s=P.r.side,h=Math.atan2(P.r.vx,-P.r.vz);P.go(8,{y:-1});const d=Math.atan2(P.r.vx,-P.r.vz)-h;assert.equal(P.r.side,s);assert.ok(Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))<.6,`${d}`)});

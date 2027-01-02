@@ -1,7 +1,7 @@
 // ONE HAND. The player says where to, when to jump, and which trick. The kite, the power, the edge, take-off and landing are done for him. Pure: no screen in it. Test: node --test tests/onehand.test.mjs
 import {pullOf} from './rider.js';
 const {sin,cos,abs,sign,min,max,hypot,atan2,asin}=Math,clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,wrap=a=>atan2(sin(a),cos(a)),sst=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
-export const ONE={dead:.25,swap:.25,pull:1.05,load:1.3,down:.6};   // how far the stick has to go; how clearly to the other side before he turns round; the pull it keeps, and has for a jump, in his own weights; how far off the wind he goes at most (rider.js turns him round beyond that)
+export const ONE={anew:.45,dead:.25,swap:.25,pull:1.05,load:1.3,down:.6};   // by how much the thumb has to move to mean a new direction; how far the stick has to go; how clearly to the other side before he turns round; the pull it keeps, and has for a jump, in his own weights; how far off the wind he goes at most (rider.js turns him round beyond that)
 /** the bar that gives so much pull in this wind */
 export const barFor=(wind,size,want)=>{let a=.45,b=.9;for(let i=0;i<12;i++){const m=(a+b)/2;pullOf(wind,size,m)<want?a=m:b=m}return(a+b)/2};
 export class OneHand{
@@ -10,8 +10,8 @@ export class OneHand{
   /** s: {x, y} the stick, right and down; jump: held; yaw: where the camera looks. m: the rider; to, wind: where the wind blows to and how fast; depth: of the water where he stands */
   step(dt,s,jump,yaw,m,to,wind,depth=9){
     const l=hypot(s.x,s.y),a=atan2(s.x,-s.y),push=l>ONE.dead;
-    // The direction is meant as it looks when the thumb goes there, and stays that direction in the world while the camera swings round after him
-    if(push){if(this.dir===null)this.dir=yaw+a;else this.dir+=wrap(a-this.at);this.at=a;this.going=true}else this.dir=null;
+    // The direction is meant as it looks when the thumb goes there, and stays that direction in the world while the camera swings round after him. A thumb that moves a little corrects it; moved clearly, it means what is seen now
+    if(push){if(this.dir===null||abs(wrap(a-this.at))>ONE.anew){this.base=yaw+a;this.at=a}this.dir=this.base+wrap(a-this.at);this.going=true}else this.dir=null;
     if(jump)this.going=true;const sn=sin(yaw),cs=cos(yaw);this.walk=push?[cs*s.x-sn*s.y,sn*s.x+cs*s.y]:[0,0];
     if(!this.side||!this.going)this.side=m.side||1;
     if(push){const across=sin(this.dir-to),up=-cos(this.dir-to),want=across*this.side<-ONE.swap?sign(across):this.side;this.side=want;const o=asin(clamp(up,-1,1));this.y=clamp(o>0?o/.50:o/1.3,-ONE.down,1)}
