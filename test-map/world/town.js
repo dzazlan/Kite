@@ -3,7 +3,7 @@ import * as THREE from './lib/three.module.min.js';
 import {TOWN,TOWNSHADE,MOORED,SOCK} from './shaders.js';
 const {sin,cos,PI,max,min,hypot,atan2,floor,sqrt,abs}=Math;
 // what a face is made of, for the shader
-const PLAIN=0,WALL=1,TIN=2,CONCRETE=3,GLASS=4,PAVE=5;
+const PLAIN=0,WALL=1,TIN=2,CONCRETE=3,GLASS=4,PAVE=5,DOOR=6;
 const rnd=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 class Build{constructor(){this.p=[];this.n=[];this.c=[];this.u=[];this.i=[]}
   // a,b,c,d go round the face; its uv in metres: u along a-b, v along a-d
@@ -19,6 +19,8 @@ class Build{constructor(){this.p=[];this.n=[];this.c=[];this.u=[];this.i=[]}
   strut(a,b,w,col){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=hypot(...d),u=abs(d[1])>.9*l?[1,0,0]:[0,1,0];let s=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]];const m=hypot(...s);s=s.map(q=>q/m*w/2);const t=[(d[1]*s[2]-d[2]*s[1])/l,(d[2]*s[0]-d[0]*s[2])/l,(d[0]*s[1]-d[1]*s[0])/l];for(const o of[s,t])this.face(a.map((q,i)=>q-o[i]),a.map((q,i)=>q+o[i]),b.map((q,i)=>q+o[i]),b.map((q,i)=>q-o[i]),col,PLAIN)}
   geometry(){const g=new THREE.BufferGeometry(),n=this.p.length/3;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(this.p),3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(this.n.map(x=>Math.round(x*127))),3,true));g.setAttribute('aC',new THREE.BufferAttribute(new Float32Array(this.c),4));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(this.u),2));g.setIndex(n>65535?new THREE.BufferAttribute(new Uint32Array(this.i),1):this.i);g.computeBoundingSphere();return g}}
 
+// the wall of a house, its pillars and frame: white and grey only, as Jazlan asked; the leaves of the gate are painted
+const PAIR=[[[.58,.58,.56],[.34,.34,.335],[.03,.3,.17]],[[.6,.6,.58],[.6,.6,.58],[.05,.15,.3]],[[.52,.52,.5],[.27,.27,.265],[.24,.09,.05]],[[.34,.34,.335],[.58,.58,.56],[.06,.2,.4]],[[.42,.42,.41],[.42,.42,.41],[.3,.05,.04]],[[.47,.47,.46],[.58,.58,.56],[.52,.53,.5]],[[.58,.58,.56],[.58,.58,.56],[.22,.1,.05]],[[.27,.27,.265],[.6,.6,.58],[.04,.2,.12]],[[.6,.6,.58],[.34,.34,.335],[.1,.24,.34]],[[.42,.42,.41],[.58,.58,.56],[.2,.08,.24]],[[.52,.52,.5],[.52,.52,.5],[.33,.05,.04]],[[.22,.22,.22],[.52,.52,.5],[.5,.38,.08]],[[.34,.34,.335],[.34,.34,.335],[.05,.26,.28]],[[.6,.6,.58],[.27,.27,.265],[.36,.37,.37]],[[.58,.58,.56],[.42,.42,.41],[.08,.16,.32]],[[.47,.47,.46],[.27,.27,.265],[.04,.28,.18]]];
 const PAINT=[[0.50,0.50,0.47],[0.53,0.50,0.42],[0.40,0.48,0.49],[0.50,0.42,0.35],[0.43,0.49,0.40],[0.52,0.52,0.51],[0.48,0.43,0.45],[0.36,0.43,0.48]],GREY=[.24,.235,.225],TRIM=[.44,.44,.43],WOOD=[.20,.12,.07];
 function house(B,S,h,ox,oz,Y){
   const [X,Z,a,w,d,kind,floors,ro,wa,sd]=h,r=rnd(sd*7919+13),x=X-ox,z=Z-oz,C=cos(a),Q=sin(a),P=(i,y,j)=>[x+C*i-Q*j,y,z+Q*i+C*j],roof=house.roof[ro].map(c=>c*(.88+.24*r())),wall=PAINT[wa].map(c=>c*(.86+.2*r())),seed=.05+.9*(sd%97)/97;
@@ -120,9 +122,15 @@ export function createTown({R,U,scene,world,data,tex,origin}){
   // ---------- in stretches of 180 m from north to south: the houses, and the small things that only show near by
   const parts=new Map(),part=(X,Z)=>{const k=floor(Z/180)*10+(X>-26560?1:0);let q=parts.get(k);if(!q)parts.set(k,q={B:new Build(),S:new Build()});return q};
   for(const h of data.houses){const q=part(h[0],h[1]);house(q.B,q.S,h,ox,oz,h[1]<-217500?max(.8,world.at(h[0],h[1]).y):G)}
-  const WC=[[.34,.33,.31],[.40,.385,.34],[.27,.265,.25],[.44,.44,.42],[.30,.35,.35],[.38,.30,.25]];for(const[x0,z0,x1,z1,c]of data.walls){const q=part(x0,z0);q.S.box((x0+x1)/2-ox,(z0+z1)/2-oz,atan2(z1-z0,x1-x0),hypot(x1-x0,z1-z0),.15,G-.2,G+1.25+.35*((c*7)%3)/2,WC[c],CONCRETE)}
-  // a gate in the wall of every plot: two posts and a leaf of painted iron, shut; a wide one has two leaves
-  const GC=[[.12,.22,.30],[.10,.28,.20],[.34,.10,.07],[.40,.41,.41],[.06,.07,.08]];for(const[X,Z,a,w,c]of data.gates??[]){const{S}=part(X,Z),x=X-ox,z=Z-oz,C=cos(a),Q=sin(a),b=(i,ww,dd,y0,y1,k,m=PLAIN)=>S.box(x+C*i,z+Q*i,a,ww,dd,y0,y1,k,m);for(const s of[-1,1])b(s*(w/2+.14),.32,.32,G-.2,G+1.95,[.42,.41,.39],CONCRETE);if(w<3){b(0,w-.1,.05,G+.12,G+1.7,GC[c]);if(w>2)b(0,.06,.09,G+.12,G+1.74,[.3,.3,.3])}}
+  // the walls round the plots: six feet high and painted, towards the street with pillars and a cap in a second colour. Public grounds have plain pale ones
+  const WC=[[.34,.33,.31],[.40,.385,.34],[.27,.265,.25],[.50,.50,.48],[.30,.35,.35],[.38,.30,.25]],FT6=1.83;
+  for(const[x0,z0,x1,z1,c,street]of data.walls){const{S}=part(x0,z0),x=(x0+x1)/2-ox,z=(z0+z1)/2-oz,a=atan2(z1-z0,x1-x0),l=hypot(x1-x0,z1-z0),house=c>=10,[wall,trim]=house?PAIR[(c-10)%PAIR.length]:[WC[c],WC[c]];S.box(x,z,a,l,.15,G-.2,G+FT6-(street&&house?.1:0),wall,CONCRETE);
+    if(street&&house){S.box(x,z,a,l+.1,.24,G+FT6-.14,G+FT6,trim,CONCRETE);if(l>1.2){const n=max(1,Math.round(l/3.4));for(let i=0;i<=n;i++){const t=(i/n-.5)*(l-.1);S.box(x+cos(a)*t,z+sin(a)*t,a,.28,.27,G-.2,G+FT6+.05,trim,CONCRETE)}}}}
+  // a gate to every house: a painted frame under a concrete slab, two panelled leaves; here and there one of them stands open. A public ground has two posts and a wide gap
+  for(const[X,Z,a,w,c,open]of data.gates??[]){const{S}=part(X,Z),x=X-ox,z=Z-oz,C=cos(a),Q=sin(a),b=(i,j,ww,dd,y0,y1,k,m=PLAIN,t=a,T=m)=>S.box(x+C*i-Q*j,z+Q*i+C*j,t,ww,dd,G+y0,G+y1,k,m,T);
+    if(w>=3){for(const s of[-1,1])b(s*(w/2+.16),0,.4,.4,-.2,2.05,[.50,.50,.48],CONCRETE);continue}
+    const[wall,trim,door]=PAIR[(c-10)%PAIR.length],l=w/2;for(const s of[-1,1])b(s*(l+.17),0,.34,.36,-.2,2.2,trim);b(0,0,w+.68,.36,2.14,2.42,trim);b(0,.06,w+1.1,.86,2.42,2.54,trim,CONCRETE);b(0,.02,w,.7,-.2,.05,[.36,.35,.33],CONCRETE);
+    for(const s of[-1,1]){const o=open&&s>0?1.15:0,cx=s*l-s*cos(o)*l/2,cz=-sin(o)*l/2,t=a+(o?o:0);const P=(i,j,y)=>[x+C*i-Q*j,G+y,z+Q*i+C*j],ex=cos(o)*l/2,ez=sin(o)*l/2;for(const f of[1,-1]){const e=.025*f,p=[cx-ex,cz+(s>0?-ez:ez)+e],q=[cx+ex,cz+(s>0?ez:-ez)+e];S.face(P(p[0],p[1],.06),P(q[0],q[1],.06),P(q[0],q[1],2.14),P(p[0],p[1],2.14),door,DOOR,[[0,0],[1,0],[1,1],[0,1]],.05+.9*((c*7+3)%11)/11)}}}
   for(const[X,Z,a]of data.lamps){const{S}=part(X,Z),x=X-ox,z=Z-oz,dx=-cos(a),dz=-sin(a);S.pole(x,z,G-.2,G+6.2,.075,[.42,.44,.44],PLAIN,5,.05);S.box(x+dx*.7,z+dz*.7,a,1.5,.09,G+6.1,G+6.2,[.42,.44,.44]);S.box(x+dx*1.4,z+dz*1.4,a,.6,.22,G+6.02,G+6.14,[.75,.75,.70])}
   // ---------- the harbour: quay and arms of concrete, a crest on the stone wall, bollards, tyres
   const H=new Build(),K=new Build(),top=1.42,loc=p=>[p[0]-ox,p[1]-oz],CON=[.27,.262,.245];

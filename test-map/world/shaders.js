@@ -465,9 +465,9 @@ void main(){
     m=max(m,line(end-300.,22.,w)*line(abs(ac)-7.,2.2,w));m*=.72+.28*n;a=mix(a,mix(t,vec3(.56),m*min(1.,.9/w)),on);}
   // ---- Funadhoo's streets: asphalt with a kerb and a paved sidewalk on both sides, the harbour front, the football pitch, sand paths to the beach north of the town
   // t.r: metres inside the edge of a street; t.g: inside the quay; t.b: inside the pitch, and north of the town inside a path
-  vec2 tu=(p-uTown.xy)*uTown.zw;float paved=0.;if(tu.x>0.&&tu.y>0.&&tu.x<1.&&tu.y<1.){vec3 t=(texture(tTown,tu).rgb*255.-128.)/8.;float e=max(px,.05),w1=texture(tClouds,p/19.).g,w2=texture(tGround,p/5.).b,w3=texture(tGround,p/1.3).r,b0=step(tu.y,.325),qy=step(tu.x,.277)*step(.516,tu.y)*step(tu.y,.657);
+  vec2 tu=(p-uTown.xy)*uTown.zw;float paved=0.;if(tu.x>0.&&tu.y>0.&&tu.x<1.&&tu.y<1.){vec3 t=(texture(tTown,tu).rgb*255.-128.)/16.;float e=max(px,.05),w1=texture(tClouds,p/19.).g,w2=texture(tGround,p/5.).b,w3=texture(tGround,p/1.3).r,b0=step(tu.y,.325),qy=step(tu.x,.277)*step(.516,tu.y)*step(tu.y,.657);
     float path=smoothstep(-e,e,t.b+(w1-.5)*.5)*b0,track=smoothstep(-.3,.9,t.g+(w1-.5)*1.3+(w2-.5)*.6)*(1.-qy),q=smoothstep(-e,e,t.g)*qy,f=smoothstep(-e,e,t.b)*(1.-b0),walk=smoothstep(-.9-e,-.9+e,t.r),s=smoothstep(.75-e,.75+e,t.r);
-    a*=1.+(w2-.5)*.4*(1.-walk)*smoothstep(-14.,-4.,t.r);a=mix(a,vec3(.285,.262,.215)*(.84+.22*w1+.22*(w2-.5)),path);
+    a*=1.+(w2-.5)*.4*(1.-walk)*smoothstep(-7.5,-3.,t.r);a=mix(a,vec3(.285,.262,.215)*(.84+.22*w1+.22*(w2-.5)),path);
     // tracks that are not paved: pressed pale sand, two ruts, a little green between them
     {vec3 tk=vec3(.335,.305,.250)*(.84+.24*w1+.24*(w2-.5));tk*=1.-.16*smoothstep(.45,.0,abs(t.g-1.6))*smoothstep(3.,.4,px);tk=mix(tk,vec3(.17,.19,.09),smoothstep(2.3,3.0,t.g)*smoothstep(.55,.75,w2)*.35);a=mix(a,tk,track);}
     a=mix(a,vec3(.215,.21,.198)*(.85+.25*w1+.2*(w2-.5))*(1.-.26*(1.-smoothstep(.03,.25,px))*smoothstep(.05+px,.02,min(1.5-abs(fract(turn(p,-.17).x/3.)-.5)*3.,1.5-abs(fract(turn(p,-.17).y/3.)-.5)*3.))),q);
@@ -591,6 +591,10 @@ void main(){vec3 N=normalize(vN),V=uCam-P;float D=length(V);V/=D;if(dot(N,V)<0.)
     a*=1.-.35*smoothstep(.55,.0,3.05*ceil(vU.y/3.05+.001)-vU.y)*step(.6,1.);}
   else if(id==2.){ // tin roof: ribs down the slope, sheets, a paler ridge, streaks of rust and dust
     float rib=.5+.5*cos(vU.x*6.2832/.32),k=1.-smoothstep(.06,.20,w.x);a*=mix(.94,.78+.30*rib,k);float sh=h_(floor(vU.x/1.9)+sd*50.);a*=.90+.18*sh;float str=texture(tClouds,vec2(vU.x/2.3+sd*7.,vU.y/17.)).b;a=mix(a,a*vec3(.80,.66,.52),smoothstep(.55,.85,str)*.55*step(.35,sd));a*=.86+.26*n1;a=mix(a,vec3(.34,.34,.33),smoothstep(.17+w.y,.17,vU.y)*.6);gl=.10*(1.-smoothstep(.4,.9,n1));}
+  else if(id==6.){ // a leaf of a gate: three pairs of sunk panels in a pale colour, each with a painted line round it
+    vec2 q=vU*vec2(.86,2.08),e=max(fwidth(q),vec2(.004));float y=q.y,x=abs(q.x-.43);vec2 r=y<.80?vec2(.13,.74):y<1.10?vec2(.86,1.06):vec2(1.16,1.96);vec2 lo=vec2(.035,r.x),hi=vec2(.33,r.y),p=vec2(x,y);
+    float o=box(p,lo,hi,e),i1=box(p,lo+.022,hi-.022,e),i2=box(p,lo+.085,hi-.085,e),i3=box(p,lo+.10,hi-.10,e);vec3 pale=mix(vec3(.50,.55,.60),vec3(.56,.52,.38),step(.5,sd)),ln=mix(vec3(.26,.05,.03),vec3(.05,.10,.20),step(.7,sd));
+    vec3 base=a*(.86+.28*n2);a=mix(base,ln,o);a=mix(a,pale*(.9+.2*n1),i1);a=mix(a,ln,i2);a=mix(a,base*1.15,i3);a*=1.-.35*smoothstep(.22,.0,y)*n2;a*=1.-.6*box(q,vec2(.76,.93),vec2(.80,1.03),e);gl=.12;}
   else if(id==3.||id==5.){a*=.78+.34*n2+.16*(n1-.5);if(id==5.){vec2 g=abs(fract(vU/vec2(6.,4.8))-.5)*vec2(6.,4.8);float j=min(vU.x<0.?9.:3.-g.x,2.4-g.y);a*=1.-.30*smoothstep(.05+far,.0,j)*(1.-smoothstep(.05,.3,far));a*=.92+.16*texture(tClouds,P.xz/43.).g;}
     else a*=mix(1.,.55,smoothstep(1.0,.1,P.y-uTide)*step(P.y,1.6)*step(abs(N.y),.5));}
   float s=cloudShade(P.xz),nl=max(dot(N,uSun),0.);vec3 R=reflect(-V,N);
