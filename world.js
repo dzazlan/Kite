@@ -32,7 +32,7 @@ export async function createWorld(canvas,{start=START,on=()=>{},progress=()=>{},
     /** what one flies into at a place: 'tree', 'house', 'boat' or null */
     hit:(X,Y,Z)=>land.solids.hit(X,Y,Z)||(stage.ctx.m.isles.hit(X,Y,Z)?'boat':null),
     /** for the ears only (audio/ears.js): the plants round a place, the moored boats, the short waves, and how much it is night. It only reads */
-    near:{plants:(X,Z,r)=>land.trees.plants(X-land.origin.X,Z-land.origin.Z,r).map(p=>(p.x+=land.origin.X,p.z+=land.origin.Z,p)),boats:()=>land.boats,chop:land.chop,night:()=>land.U.uNight.value},
+    near:{stones:(X,Z,r)=>land.rocks.within(X-land.origin.X,Z-land.origin.Z,r).map(p=>(p.x+=land.origin.X,p.z+=land.origin.Z,p)),plants:(X,Z,r)=>land.trees.plants(X-land.origin.X,Z-land.origin.Z,r).map(p=>(p.x+=land.origin.X,p.z+=land.origin.Z,p)),boats:()=>land.boats,chop:land.chop,night:()=>land.U.uNight.value},
     /** how high the water stands at a place just now */
     height:land.height,
     /** the same with the short waves and the wakes on it: what a hull feels. id: whose it is */

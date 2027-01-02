@@ -73,6 +73,8 @@
 /* the replay: a very small button at the top after a jump; what is round it can be touched too. While it is played all the rest of the screen is away */
 #replayBtn{position:absolute;z-index:4;left:50%;top:calc(max(14px,var(--st)) + 2px);transform:translateX(-50%);padding:1px 7px;min-height:0;border:1px solid #ffffff5c;border-radius:99px;background:#0a25368c;color:#fff;font:600 10px/15px var(--m-font,system-ui);white-space:nowrap;pointer-events:auto}
 #replayBtn::after{content:"";position:absolute;inset:-13px -12px}
+.helped #stick,.helped #barControl,.helped .left-control,.helped .right-control,.helped #trimBtn,.helped #releaseBtn{opacity:0!important;pointer-events:none!important;transition:opacity .4s}
+#aidSkip,#landBtn{position:absolute;z-index:4;left:50%;transform:translateX(-50%);padding:6px 14px;min-height:0;border:1px solid #ffffff5c;border-radius:99px;background:#0a2536b8;color:#fff;font:600 13px/18px var(--m-font,system-ui);white-space:nowrap;pointer-events:auto}#aidSkip{bottom:calc(max(18px,var(--sb,0px)) + 22px);font-size:14px;padding:9px 20px}#landBtn{top:calc(max(14px,var(--st)) + 236px);left:12px;transform:none;background:#c8471fd9}#aidSkip::after,#landBtn::after{content:"";position:absolute;inset:-9px -12px}#aidSkip[hidden],#landBtn[hidden]{display:none}
 #replayBtn[hidden],#replayOver[hidden]{display:none}
 #hud.replay>*:not(#replayOver){display:none!important}
 #replayOver{position:absolute;inset:0;z-index:9;border:0;background:none;color:#ffffffd9;display:flex;justify-content:center;align-items:flex-start;gap:5px;padding-top:calc(max(14px,var(--st)) + 4px);font:500 11px/16px var(--m-font,system-ui);text-shadow:0 1px 3px #001a26b3;pointer-events:auto}

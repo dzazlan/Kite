@@ -73,9 +73,9 @@ export function through(W,a,b,bits=COIL.bits){const d=b.map((v,i)=>v-W.C[i]),on=
 const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
 /** the points of one line from a to b into out (3 numbers each); gives back how many pieces there are.
  * sag in metres; wind: where to it blows, length 1; loop 0 to 1: the soft bends a slack line gets near kite and bar; sea(x,z): height of the water there, on which it comes to lie; time, phase: it sways slowly */
-export function hang(out,a,b,sag,{wind=[0,0,0],loop=0,sea=null,time=0,phase=0}={}){if(sag<.004){for(let k=0;k<3;k++){out[k]=a[k];out[3+k]=b[k]}return 1}
+export function hang(out,a,b,sag,{wind=[0,0,0],loop=0,sea=null,time=0,phase=0,low=1.2}={}){if(sag<.004){for(let k=0;k<3;k++){out[k]=a[k];out[3+k]=b[k]}return 1}
   const n=loop>.05?LINE_POINTS*2:LINE_POINTS,sway=1+.10*sin(time*1.15+phase)+.05*sin(time*2.3+phase*2);
-  const hung=(y,top,x,z)=>y<1.2&&sea?max(y,min(sea(x,z),top)):y;                                                                  // on the water it lies on the waves
+  const hung=(y,top,x,z)=>y<low&&sea?max(y,min(sea(x,z),top)):y;                                                                  // on the water it lies on the waves
   for(let i=0;i<=n;i++){const t=i/n,h=4*t*(1-t),w=loop*sag*.20*sin(4*PI*t+phase)*h,s=sag*h;                                         // h: the parabola, 1 in the middle, 0 at both ends
     const x=a[0]+(b[0]-a[0])*t+wind[0]*s*DRIFT*sway-wind[2]*w,z=a[2]+(b[2]-a[2])*t+wind[2]*s*DRIFT*sway+wind[0]*w,straight=a[1]+(b[1]-a[1])*t;
     out[i*3]=x;out[i*3+1]=i===0||i===n?straight:hung(straight-s*(1+.25*loop*sin(2*PI*t+phase)*h),straight,x,z);out[i*3+2]=z}
@@ -87,7 +87,7 @@ export const ROPE={pieces:14,fall:7,air:2.2,wind:2,rounds:10,even:.25};   // fal
 export function createRope(){const N=ROPE.pieces,P=new Float32Array((N+1)*3),O=new Float32Array((N+1)*3);let live=false,left=0;
   const lay=(a,b)=>{for(let i=0;i<=N;i++)for(let k=0;k<3;k++)P[i*3+k]=O[i*3+k]=a[k]+(b[k]-a[k])*i/N;live=true;left=0},ends=(a,b)=>{const da=[0,1,2].map(k=>a[k]-P[k]),db=[0,1,2].map(k=>b[k]-P[N*3+k]);for(let i=1;i<N;i++)for(let k=0;k<3;k++){const j=i*3+k,m=da[k]+(db[k]-da[k])*i/N;P[j]+=m;O[j]+=m}   // riding along, the whole line goes with its ends
     for(let k=0;k<3;k++){P[k]=O[k]=a[k];P[N*3+k]=O[N*3+k]=b[k]}};
-  return{points:P,reset(){live=false},step(dt,a,b,sag,{wind=null,sea=null,time=0,phase=0}={}){
+  return{points:P,reset(){live=false},step(dt,a,b,sag,{wind=null,sea=null,time=0,phase=0,low=1.2}={}){
     if(!live||Math.hypot(a[0]-P[0],a[1]-P[1],a[2]-P[2])>3||Math.hypot(b[0]-P[N*3],b[1]-P[N*3+1],b[2]-P[N*3+2])>9)lay(a,b);   // the rider was set somewhere else
     const d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),piece=(d+8*sag*sag/(3*Math.max(d,1)))/N,H=1/60;left=min(left+dt,3*H);ends(a,b);   // every picture, also one too short for a step of its own
     // only the wind across the line bends it: the part along it would shove the line up into a heap at the kite
@@ -99,7 +99,7 @@ export function createRope(){const N=ROPE.pieces,P=new Float32Array((N+1)*3),O=n
           const wa=i?1:0,wb=i<N-1?1:0,c=(l-piece)/l/(wa+wb||1);P[u]+=x*c*wa;P[u+1]+=y*c*wa;P[u+2]+=z*c*wa;P[v]-=x*c*wb;P[v+1]-=y*c*wb;P[v+2]-=z*c*wb}
       // a flying line does not crumple: each point is drawn a little to the middle of its two neighbours
       for(let i=1;i<N;i++)for(let k=0;k<3;k++){const j=i*3+k,m=((P[j-3]+P[j+3])/2-P[j])*ROPE.even;P[j]+=m;O[j]+=m}
-      if(sea)for(let i=1;i<N;i++){const j=i*3;if(P[j+1]<1.2){const w=sea(P[j],P[j+2]);if(P[j+1]<w){P[j+1]=w;O[j]+=(P[j]-O[j])*.5;O[j+2]+=(P[j+2]-O[j+2])*.5}}}}
+      if(sea)for(let i=1;i<N;i++){const j=i*3;if(P[j+1]<low){const w=sea(P[j],P[j+2]);if(P[j+1]<w){P[j+1]=w;O[j]+=(P[j]-O[j])*.5;O[j+2]+=(P[j+2]-O[j+2])*.5}}}}
     // once pulled tight it is straight: what is left of the chain's own give is taken out
     if(sag<.02){const s=1-exp(-dt*14);for(let i=1;i<N;i++)for(let k=0;k<3;k++){const j=i*3+k,m=(a[k]+(b[k]-a[k])*i/N-P[j])*s;P[j]+=m;O[j]+=m}}
     // never further out of the straight way than its sag allows, however hard it was swung
@@ -134,7 +134,7 @@ export function createLines(ctx){const MOST=LINES_MOST,g=new THREE.InstancedBuff
      * more        load, deep, steer, climb, pulled, free (tensionGoal), blow: where to the wind goes, length: of the lines, sea(x,z): height of the water
      */
     updateLines(delta,kite,bar,powerFactor,isDepowered,windStrength,isCrashed,more={}){n=0;time=(time+delta)%1000;
-      const S=tension.step(delta,{...more,power:powerFactor,depowered:isDepowered,wind:windStrength,crashed:isCrashed}),o={wind:more.blow,sea:more.sea,time},bulge=1+3*clamp(more.slack||0);   // really slack it hangs in long loops
+      const S=tension.step(delta,{...more,power:powerFactor,depowered:isDepowered,wind:windStrength,crashed:isCrashed}),o={wind:more.blow,sea:more.sea,time,low:more.low||1.2},bulge=1+3*clamp(more.slack||0);   // really slack it hangs in long loops
       put(bar.split[0],0,bar.split[1],0,WHITE);
       // wound round each other: each line first goes to that place, round the others, and from there hangs to the kite as it always does
       const W=coilOf(bar.ends,[...kite.front,...kite.back].map(b=>b.knot),more.coil||0),held=mix(1,COIL.slack,sst(.15,COIL.from,Math.abs(more.coil||0))),from=(a,b,c,head)=>{if(!W)return a;const q=through(W,a,b);led(a,0,q[0],0,c,head);for(let i=1;i<q.length;i++)put(q[i-1],0,q[i],0,c);return q.at(-1)};
