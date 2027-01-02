@@ -1,0 +1,26 @@
+/* One-handed: everything for one thumb in one corner (ui/onepad.js). data-thumb says which. The rest of the picture stays free */
+#one{display:none;position:absolute;z-index:3;bottom:calc(max(26px,var(--sb)) + 22px);right:max(16px,var(--sr));pointer-events:none;align-items:flex-end;gap:14px;--joy:126px;--jmp:90px;--btn:64px;touch-action:none;-webkit-user-select:none;user-select:none}
+#stage.onehand:not(.jet,.quad) #hud:not(.menu) #one{display:flex}#stage[data-thumb=left] #one{right:auto;left:max(16px,var(--sl));flex-direction:row-reverse}
+#stage.onehand :is(.left-control,#barControl,#trickChip,#trickIcon){display:none!important}#stage.onehand:not(.jet) #stick{display:none}
+#one button,#joy{pointer-events:auto;touch-action:none;color:#fff;border:1.5px solid #ffffffb3;background:#0a3b4d6b;-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2);padding:0;min-height:0}
+#joy{position:relative;width:var(--joy);height:var(--joy);border-radius:50%;flex:none;background:#0a3b4d4d;cursor:grab}#joy::before{content:"";position:absolute;inset:-12px;border-radius:50%}#joy::after{content:"";position:absolute;inset:31%;border-radius:50%;background:#ffffff1f}
+#joy svg{position:absolute;inset:0;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.85;pointer-events:none}
+#joy b{position:absolute;z-index:1;left:50%;top:50%;width:38%;height:38%;margin:-19%;border-radius:50%;background:#eef4f5;box-shadow:0 2px 9px #03253466;opacity:.82;transform:translate(calc(var(--x,0)*94%),calc(var(--y,0)*94%));pointer-events:none}#joy.on b{opacity:1}
+#actsOne{position:relative;display:grid;grid-template-columns:var(--btn) var(--btn);gap:14px 10px;justify-items:center}
+#one .b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:50%;width:var(--btn);height:var(--btn);transition:opacity .15s,border-color .15s}
+#one .b svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#one .b span{font:750 11px/1.1 var(--m-font-text,system-ui);letter-spacing:.02em}
+#one .b.dim{opacity:.42}#one .b.now{border-color:#3ef0a8;box-shadow:0 0 0 1.5px #3ef0a8,0 0 18px #3ef0a899;opacity:1}#flipOne.front svg{transform:scaleX(-1)}
+#one #jumpOne{grid-column:1/3;position:relative;width:var(--jmp);height:var(--jmp)}#jumpOne svg{width:30px;height:30px;stroke-width:2.6;margin-top:-10px}#one #jumpOne span{font-size:16px}
+#jumpOne::before{content:"";position:absolute;inset:2px;border-radius:50%;background:conic-gradient(#ffe21f calc(var(--ch,0)*360deg),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 8px),#000 calc(100% - 7px));mask:radial-gradient(closest-side,#0000 calc(100% - 8px),#000 calc(100% - 7px));pointer-events:none}
+#jumpOne::after{content:"";position:absolute;inset:-8px;border-radius:50%}#jumpOne.down{background:#0a3b4da6}#jumpOne.full::before{background:#3ef0a8}#jumpOne.full{box-shadow:0 0 22px #3ef0a880}
+#ringOne{position:absolute;left:0;right:0;bottom:13px;text-align:center;font:750 12px/1 var(--m-font-text,system-ui);color:#fff;text-shadow:0 1px 6px #03202e;pointer-events:none}
+#chipsOne{position:absolute;right:0;bottom:calc(100% + 12px);display:grid;gap:8px;justify-items:end;pointer-events:none}#stage[data-thumb=left] #chipsOne{right:auto;left:0;justify-items:start}
+#chipsOne button{padding:11px 15px!important;border-radius:99px;white-space:nowrap;font:750 13px/1 var(--m-font-text,system-ui);border-color:#3ef0a8!important;background:#0a3b4d9e!important;animation:chip-in .16s ease-out}@keyframes chip-in{from{transform:translateY(8px);opacity:0}}
+/* the name of the trick and how high he is, beside him */
+#airTag{position:absolute;left:0;top:0;pointer-events:none;color:#fff;text-shadow:0 2px 8px #03202ecc;white-space:nowrap;will-change:transform}#airTag b{display:block;font:italic 800 23px/1.1 var(--m-font-display,system-ui);text-transform:uppercase}#airTag span{font:italic 750 17px/1.3 var(--m-font-text,system-ui)}#airTag span::before{content:"";display:inline-block;border:6px solid #0000;border-bottom:10px solid #3ef0a8;border-top:0;margin-right:6px}
+#airTag[hidden]{display:none}
+#stage.onehand #toast#toast{top:calc(max(14px,var(--st)) + 2px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:min(420px,88%);text-align:center}
+@container stage (max-width:700px){#stage.onehand #toast#toast{left:132px;transform:none;width:calc(100% - 250px);max-width:none;font-size:12px;line-height:1.3;padding:8px 7px}}
+@container stage (max-width:374px){#one{--joy:112px;--jmp:82px;--btn:58px;gap:10px;right:10px}}
+@container stage (max-height:570px) and (orientation:landscape){#one{--joy:112px;--jmp:76px;--btn:54px;bottom:max(14px,var(--sb))}#actsOne{gap:8px}}
+@media (prefers-reduced-motion:reduce){#chipsOne button{animation:none}}

@@ -125,8 +125,8 @@ select{font-family:inherit}
 .reef-bar button{min-height:46px;border-radius:14px;color:#fff;font:600 14px/1.2 inherit;text-transform:none}
 #reefSki{grid-column:1/-1}
 @media (orientation:landscape){.reef-bar{grid-template-columns:repeat(4,1fr)}}
-#menu .nav .windlink{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:58px;padding:6px 12px;border:1.5px solid var(--m-teal);background:linear-gradient(95deg,#38c3d64d,#3ee6a626);box-shadow:0 0 16px #3ee6a640;text-align:left}
-.windlink svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--m-teal);stroke-width:2;stroke-linecap:round}.windlink span{flex:1;min-width:0}.windlink b{display:block;font-size:16px}.windlink small{display:block;text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;opacity:.85}
+#menu .nav :is(.windlink,.onestart){grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:58px;padding:6px 12px;border:1.5px solid var(--m-teal);background:linear-gradient(95deg,#38c3d64d,#3ee6a626);box-shadow:0 0 16px #3ee6a640;text-align:left}
+:is(.windlink,.onestart) svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--m-teal);stroke-width:2;stroke-linecap:round}:is(.windlink,.onestart) span{flex:1;min-width:0}:is(.windlink,.onestart) b{display:block;font-size:16px}:is(.windlink,.onestart) small{display:block;text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;opacity:.85}
 .windlink i{font-style:normal;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:20px;background:var(--m-teal);color:#04303a;white-space:nowrap}
 /* The main menu on a phone has to end above the bottom, with Launch on the screen: Safari's own bars leave as little as 550 of the 900 points. If a row is ever added, shorten here.
    The two sliders beside each other, and Launch session goes where the big Launch button is already */
@@ -134,8 +134,8 @@ select{font-family:inherit}
   .nav{grid-template-columns:repeat(6,1fr)}.nav>button{grid-column:span 2}.nav>button:nth-of-type(3),.nav>button:nth-of-type(4){grid-column:span 3}#menu .nav button{padding:0 10px;white-space:nowrap}
   .spot{column-gap:18px}}
 @container stage (max-width:620px) and (max-height:880px){#startBtn{display:none}.spot{grid-template-columns:repeat(2,minmax(0,1fr))}.spot .turn{width:auto}.spot .speed{grid-column:auto}.spot .turn{justify-self:center}.spot .link{min-height:30px}}
-@container stage (max-width:620px) and (max-height:725px){.home .hint{display:none}.home{gap:8px}.spot{padding:6px 16px 2px}.spot .compass{width:98px;margin:14px auto 10px}.spot h2{white-space:nowrap}.facts>p:not(.label){margin:3px 0}#menu .nav .windlink{min-height:52px}}
-@container stage (max-width:620px) and (max-height:610px){.home{gap:6px}.brand h1{font-size:25px}.brand small{font-size:13px}#menu .nav button{min-height:44px}.spot .speed{padding-top:3px}.spot .speed input{height:36px}.spot .link{min-height:26px}.spot .compass{width:86px}#menu .nav .windlink{min-height:46px}.windlink small,.spot .label{display:none}.facts>p:not(.label){margin:2px 0}#launchBtn{margin:0}}
+@container stage (max-width:620px) and (max-height:725px){.home .hint{display:none}.home{gap:8px}.spot{padding:6px 16px 2px}.spot .compass{width:98px;margin:14px auto 10px}.spot h2{white-space:nowrap}.facts>p:not(.label){margin:3px 0}#menu .nav :is(.windlink,.onestart){min-height:52px}}
+@container stage (max-width:620px) and (max-height:610px){.home{gap:6px}.brand h1{font-size:25px}.brand small{font-size:13px}#menu .nav button{min-height:44px}.spot .speed{padding-top:3px}.spot .speed input{height:36px}.spot .link{min-height:26px}.spot .compass{width:86px}#menu .nav :is(.windlink,.onestart){min-height:46px}:is(.windlink,.onestart) small,.spot .label{display:none}.facts>p:not(.label){margin:2px 0}#launchBtn{margin:0}}
 @container stage (max-width:415px){#menu .nav button{font-size:13.5px;padding:0 8px}.facts>p:not(.label){white-space:nowrap}}
 @container stage (max-width:415px) and (max-height:880px){#hud .spot .speed span,#hud .spot .speed output{font-size:12.5px;white-space:nowrap;letter-spacing:0}}
 @container stage (max-width:350px){#menu .nav button{font-size:12px;padding:0 5px}#hud .spot .speed span,#hud .spot .speed output{font-size:11px}}
