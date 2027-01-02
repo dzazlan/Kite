@@ -193,7 +193,7 @@ export function createRules(t){
     const v=m<.12?0:3*m*mix(1,.42,sst(.08,.8,deep))*(here.on?SNAG.stone+.15:1),stuck=ob.hit(r.X,y0+1,r.Z)==='tree';if(v){const h=atan2(W[0],-W[1]);r.walkH+=wrap(h-r.walkH)*min(1,dt*7);
       const can=(X,Z)=>{const q=foot(X,Z),up=q.y-y0,l=hypot(X-r.X,Z-r.Z);return q.calm!==false&&q.depth<1&&(q.sd<22||q.sd<=sd0)&&(!(q.veg>.4)||veg0>.4)&&(up<l*1.1+.02||q.on&&up<SNAG.climb)&&!t.hit(X,q.y+1,Z)&&(stuck||!ob.hit(X,q.y+1,Z,[]))};
       const dx=sin(h)*v*dt,dz=-cos(h)*v*dt,X=r.X,Z=r.Z;if(can(X+dx,Z+dz)){r.X+=dx;r.Z+=dz}else if(can(X+dx,Z))r.X+=dx;else if(can(X,Z+dz))r.Z+=dz;r.vx=(r.X-X)/max(dt,1e-3);r.vz=(r.Z-Z)/max(dt,1e-3)}else r.vx=r.vz=0;
-    const go=hypot(r.vx,r.vz);r.speed+=(go-r.speed)*min(1,dt*8);const g0=r.gait||0;r.gait=g0+dt*(go>.05?2.6+1.9*go:0);{const g=foot(r.X,r.Z),d=g.y-(r.gy??g.y);r.gy=g.on||here.on?(r.gy??g.y)+clamp(d,-dt*5,dt*(d>.3?2.2:4)):g.y}
+    const go=hypot(r.vx,r.vz);r.speed+=(go-r.speed)*min(1,dt*8);const g0=r.gait||0;r.gait=g0+dt*(go>.05?2.6+1.9*go:0);{const g=foot(r.X,r.Z),d=g.y-(r.gy??g.y);r.gy=g.on||here.on||abs(d)>.25?(r.gy??g.y)+clamp(d,-dt*5,dt*(d>.3?2.2:4)):g.y}
     if(go>.4&&deep>.04&&Math.floor(r.gait/PI)!==Math.floor(g0/PI))t.burst([r.X,0,r.Z],5,.22,[r.vx*.4,0,r.vz*.4]);
     if(r.lost&&hypot(r.lost.X-r.X,r.lost.Z-r.Z)<1.8){r.lost=null;say(r,'gotboard')}else if(r.lost)floatBoard(r,dt,to,wind);
     // knee-deep, the board on his feet, the kite flown to a side: off he goes
