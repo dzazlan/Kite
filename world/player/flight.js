@@ -2,6 +2,8 @@
 // rider.js says where in the wind window the kite is and where its nose points. This file makes a body of it that has weight: it rolls into turns, pitches as the bar slides, sinks deeper under power,
 // falls, hits the water, goes limp, is dragged round on to its tip and fills again. How tight the lines are is in lines.js.
 
+import {turned} from '../../landlaunch.js';
+
 // ---- to be tuned. Angles in radians (.1 is about 6 degrees), lengths in metres
 export const FLIGHT={
   depth:.15,            // POWER ZONE: how much deeper into the wind the bar pulled in brings the kite; let out it goes the same way back to the edge
@@ -48,9 +50,12 @@ export function createFlight(feet=[[0,0,0]]){
     // ---- the water: it can lie on it, but never in it or over it
     let low=9;for(const t of feet)low=min(low,(X[1]*t[0]+y[1]*t[1]+f[1]*t[2])*q.size);const sea=q.water(p[0],p[2]),lie=sea-low-C.draught;
     if(q.down){if(!S.wet&&p[1]<=lie+.05){S.wet=S.hit=true;since=0}if(S.wet){const lift=sst(.90,1,q.part);p=[p[0],lift?max(lie,mix(lie,p[1],lift)):lie,p[2]]}}else{if(S.wet)since=0;S.wet=false;if(p[1]<lie)p[1]=lie}S.p=p;
+    // held by somebody on land, or lying there: he says where it is (landlaunch.js). Let go, it passes softly from his hands into its own flight
+    const H=q.hold&&q.hold.k>0?q.hold:null;if(H){const k=H.k;S.p=S.p.map((v,i)=>v+(H.p[i]-v)*k);S.F=turned(S.F,H.F,k);S.hit=false;if(k>=1){bank.set(0);pitch.set(0);depth.set(0);was=H.F[2];S.turn=0;S.wet=false;sunk=0}}
     S.state=fly?q.sheet<.12?'depower':q.pull>.95&&q.sheet>.6?'power':since<1.6&&S.limp>.03?'climb':'fly':!S.wet?'fall':q.part>.88?'lift':q.tip?'tip':q.part>.04&&q.pulled?'drag':'float';
     // ---- the cloth: full in flight, limp on the water, and it fills again while it is dragged and lifted
     const L=C.limp,goal={fall:.35,float:since<.7?L.hit:L.float,drag:L.drag,tip:L.tip,lift:0}[S.state]||0;S.limp=ease(S.limp,goal,goal>S.limp?9:2.4,dt);if(fly)S.limp=max(S.limp,.3*sunk);
     S.luff=ease(S.luff,S.state==='fall'?1:S.state==='lift'?.6:S.wet?.12:.55*sst(.16,.0,q.sheet)+(S.limp>.05?.4:0)+.8*sunk,5,dt);S.twist=ease(S.twist,clamp(q.steer*q.cross,-1,1),9,dt);
+    if(H){S.limp=mix(S.limp,H.limp,H.k);S.luff=mix(S.luff,H.luff,H.k);S.twist*=1-H.k}
     return S};
   return S}

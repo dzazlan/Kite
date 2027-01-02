@@ -11,3 +11,14 @@ export function openHand({P,N,I,is,grip,wrist,axis,s,knuckle=-1.45,radius=.031,r
   for(let i=0;i<n;i++){const p=pts[id[i]];if(!p||p.u===null||p.u>f0)continue;const way=(f0-p.u),keep=(1-roll)*way,g=f0-keep,R=radius*(way-keep),Ek=[cos(g),sin(g)],x=(Ek[0]*p.r+T[0]*R),y=(Ek[1]*p.r+T[1]*R);for(let c=0;c<3;c++)out[i*3+c]=((x-p.x)*e0[c]+(y-p.y)*e1[c]);
     if(N){const v=[N[i*3],N[i*3+1],N[i*3+2]],a=dot(v,e0),b=dot(v,e1),q=g-p.u,a1=a*cos(q)-b*sin(q),b1=a*sin(q)+b*cos(q);for(let c=0;c<3;c++)face[i*3+c]=(a1-a)*e0[c]+(b1-b)*e1[c]}}
   return{move:out,face}}
+/** THUMB UP. The closed hand, only its thumb stretched away from the fist, to the side of the first finger. Gives how much each point goes along (w, 0 to 1), the joint it turns about, and the axis and angle of the turn.
+ * P, I, is as above; grip: middle of the bar in the hand, wrist, axis: along the bar, from the first finger to the last. reach: how far from its tip the thumb is thumb (m), soft: over how much of that it bends */
+export function thumbUp({P,I,is,grip,wrist,axis,reach=.088,soft=.030}){const n=P.length/3,key=new Map(),id=new Int32Array(n).fill(-1),Q=[],to=[],l=hypot(...axis),ax=axis.map(v=>v/l);
+  for(let i=0;i<n;i++)if(is(i)){const q=[P[i*3],P[i*3+1],P[i*3+2]],h=q.map(v=>Math.round(v*2e4)).join();let g=key.get(h);if(g===undefined){g=Q.length;key.set(h,g);Q.push(q);to.push([])}id[i]=g}
+  for(let t=0;t<I.length;t+=3)for(let c=0;c<3;c++){const a=id[I[t+c]],b=id[I[t+(c+1)%3]];if(a>=0&&b>=0&&a!==b){to[a].push(b);to[b].push(a)}}
+  let tip=0;Q.forEach((q,i)=>{if(q[1]<Q[tip][1])tip=i});   // as he is modelled, arms a little out and the fists closed, the tip of the thumb is the lowest point of the hand
+  const far=Q.map(()=>1e9),done=Q.map(()=>false);far[tip]=0;for(;;){let b=-1;for(let i=0;i<Q.length;i++)if(!done[i]&&far[i]<reach*1.2&&(b<0||far[i]<far[b]))b=i;if(b<0)break;done[b]=true;for(const j of to[b]){const d=far[b]+hypot(...Q[b].map((v,c)=>v-Q[j][c]));if(d<far[j])far[j]=d}}
+  const mean=(a,b)=>{const m=[0,0,0];let k=0;Q.forEach((q,i)=>{if(far[i]>=a&&far[i]<b){k++;for(let c=0;c<3;c++)m[c]+=q[c]}});return m.map(v=>v/(k||1))},end=mean(0,.02),joint=mean(reach-soft,reach-soft*.4),now=end.map((v,i)=>v-joint[i]),nl=hypot(...now),d=now.map(v=>v/nl),
+    back=wrist.map((v,i)=>v-grip[i]),bl=hypot(...back),goal=ax.map((v,i)=>-v+.10*back[i]/bl),gl=hypot(...goal),g=goal.map(v=>v/gl),x=[d[1]*g[2]-d[2]*g[1],d[2]*g[0]-d[0]*g[2],d[0]*g[1]-d[1]*g[0]],xl=hypot(...x);
+  const w=new Float32Array(n);for(let i=0;i<n;i++)if(id[i]>=0){const t=Math.min(1,Math.max(0,(reach-far[id[i]])/soft));w[i]=t*t*(3-2*t)}
+  return{w,joint,axis:x.map(v=>v/xl),angle:Math.acos(Math.max(-1,Math.min(1,dot(d,g))))}}

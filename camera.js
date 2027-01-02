@@ -5,7 +5,7 @@ const {sin,cos,tan,atan,atan2,hypot,min,max,sign,PI}=Math,clamp=(x,a,b)=>min(b,m
 export const CAMS={side:{far:8.6,el:.07,turn:1.2,lag:.8},behind:{far:11.5,el:.17,turn:.6,lag:.45,steady:{far:13.5,el:.19,tilt:.75,low:.34,air:.6}},above:{far:17,el:.60,turn:.6,lag:.4},close:{far:3.45,el:.13,turn:.62,lag:.45,both:0,low:.02}};
 /** CALM: behind and above stay straight behind his back while he rides and jumps. They turn when he turns and never for the kite, which may leave the picture to the side (the dial shows it). far, el: where they stand; tilt: how much of the way they look up to the kite; low: how far under the middle he is; air: how much further back they go for a jump.
  * With the kite in the water, and while he sits, swims, lies or walks, they look for the kite as the others do: he needs it then. gives 0 or 1 */
-export const calmly=(m,C)=>C.steady&&!m.kd&&RIDES.has(m.mode)?1:0;
+export const calmly=(m,C)=>C.steady&&!m.kd&&!m.snag&&RIDES.has(m.mode)?1:0;
 const RIDES=new Set(['ride','load','air','carve','turn','off']);   // load: about to jump; turn, off: he changes direction and gets going again; carve: he rides round on his edge
 /** THE SWING. One calm movement takes the camera through everything he does on the water: riding, a change of direction (it begins with his turn), a jump, a crash, lying there with the kite down. It always goes round where the
  * wind blows to, so it never comes to stand in front of him. s: {a,v}, kept by the caller: how far the camera is turned from the wind's way, and how quickly it turns. gives a. lag: as in CAMS. down: where it looks while the kite is down */
@@ -47,6 +47,12 @@ const abs=Math.abs,inside=(e,o)=>{const k=project(e,o.aspect,o.kite),r=project(e
 /** the whole picture. heading: the way the camera looks. zoom: over 1 nearer. k: how much it had to draw back */
 export function frame(o){const{heading,far,el,fov=68,rider,zoom=1,most=3.1}=o,both=(o.both??1)*(1-fade(1.15,1.8,zoom)),at=k=>{const r=far*k/zoom,h=cos(el)*r;return aim({X:rider[0]-sin(heading)*h,Y:rider[1]+sin(el)*r,Z:rider[2]+cos(heading)*h,fov:fov+18*clamp((k-1)/1.1,0,1),yaw:0,pitch:0},{...o,both})};
   let k=1,e=at(1);if(both>.5&&zoom>=.99)while(k<most&&!inside(e,o))e=at(k+=.08);e.k=k;return e}
+/** THE ASSISTED LAUNCH has its own two shots (landlaunch.js). rider: over his shoulder along the lines to the helper, for the thumb. fly: back and up, with the kite as it climbs.
+ * m: the rider, a: his launch, turn, tilt, zoom: what a finger did since it began */
+export function assistShot(m,a,aspect,{turn=0,tilt=0,zoom=1,around=0}={}){const tall=aspect<.8,K=a.pose.p,D=[K[0]-m.X,K[2]-m.Z],way_=atan2(D[0],-D[1])+(around||0);
+  const shot=a.free?'fly':'rider';
+  if(shot==='rider'){const back=(tall?4.3:3.9)/zoom,out=tall?.62:1.25,h=way_-turn,X=m.X-sin(h)*back+cos(h)*out,Z=m.Z+cos(h)*back+sin(h)*out,Y=(m.gy||0)+1.85+max(0,sin(tilt))*back;return{shot,X,Y,Z,yaw:h-(tall?.10:.13),pitch:(tall?-.05:-.12)-tilt*.8,fov:tall?56:44,roll:0}}
+  return{shot}}
 /** what the player's fingers did to one camera */
 export class Lens{static MIN=.4;static MAX=2.6;
   constructor(zoom=1){this.zoom=clamp(+zoom||1,Lens.MIN,Lens.MAX);this.yaw=this.pitch=this.px=this.py=0}

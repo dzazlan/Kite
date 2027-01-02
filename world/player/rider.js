@@ -5,7 +5,7 @@
 // Here six more bones are laid between them (spine, elbows, knees) so that joints keep their thickness.
 import * as THREE from '../lib/three.module.min.js';
 import {GLTFLoader} from '../lib/GLTFLoader.js';
-import {daylight,castShadow} from './light.js';import {openHand} from './openhand.js';
+import {daylight,castShadow} from './light.js';import {openHand,thumbUp} from './openhand.js';
 
 // ---- to be tuned
 export const RIDER={
@@ -64,7 +64,9 @@ export async function createRider(ctx,{uB}){
     for(const[S,s]of[['L',1],['R',-1]]){const h=index('Hand_'+S),r=openHand({P,N,I:g.index.array,is:i=>{let w=0;for(let k=0;k<4;k++)if(J.getComponent(i,k)===h)w+=W.getComponent(i,k);return w>.5},grip:joints['grip'+S],wrist:joints['ha'+S],axis:joints['ax'+S],s});for(let i=0;i<n;i++){if(!(r.move[i*3]||r.move[i*3+1]||r.move[i*3+2]))continue;for(let c=0;c<3;c++){M[i*4+c]=r.move[i*3+c];F[i*3+c]=r.face[i*3+c]}M[i*4+3]=s}}
     g.setAttribute('aOpen',new THREE.BufferAttribute(M,4));g.setAttribute('aOpenN',new THREE.BufferAttribute(F,3))}
   // ---- the look
-  const own={uInside:{value:0},uOpen:{value:new THREE.Vector2()},uBlow:{value:new THREE.Vector4(0,0,1,0)},uFlap:{value:0}},m=daylight(ctx,body.material,{uniforms:own,vhead:'uniform float uInside;varying float vHide;attribute vec4 aOpen;attribute vec3 aOpenN;uniform vec2 uOpen;'+CLOTH.head,vnormal:'float opened=aOpen.w>.5?uOpen.x:aOpen.w<-.5?uOpen.y:0.;objectNormal=normalize(objectNormal+mat3(skinMatrix)*aOpenN*opened);'+CLOTH.normal,vmove:'transformed+=clothMove+mat3(skinMatrix)*aOpen.xyz*opened;',
+  // and the right one with its thumb up (landlaunch.js)
+  const up=(()=>{const g=body.geometry,p=g.attributes.position,J=g.attributes.skinIndex,W=g.attributes.skinWeight,n=p.count,P=new Float32Array(n*3),h=index('Hand_R');for(let i=0;i<n;i++)for(let c=0;c<3;c++)P[i*3+c]=p.getComponent(i,c);const r=thumbUp({P,I:g.index.array,is:i=>{let w=0;for(let k=0;k<4;k++)if(J.getComponent(i,k)===h)w+=W.getComponent(i,k);return w>.5},grip:joints.gripR,wrist:joints.haR,axis:joints.axR});g.setAttribute('aThumb',new THREE.BufferAttribute(r.w,1));return r})();
+  const own={uThumb:{value:0},uThumbAt:{value:new THREE.Vector3(...up.joint)},uThumbAx:{value:new THREE.Vector3(...up.axis)},uInside:{value:0},uOpen:{value:new THREE.Vector2()},uBlow:{value:new THREE.Vector4(0,0,1,0)},uFlap:{value:0}},m=daylight(ctx,body.material,{uniforms:own,vhead:'attribute float aThumb;uniform float uThumb;uniform vec3 uThumbAt,uThumbAx;vec3 thumbed(vec3 v){float a=uThumb*aThumb,c=cos(a),s=sin(a);return v*c+cross(uThumbAx,v)*s+uThumbAx*dot(uThumbAx,v)*(1.-c);}uniform float uInside;varying float vHide;attribute vec4 aOpen;attribute vec3 aOpenN;uniform vec2 uOpen;'+CLOTH.head,vnormal:'if(uThumb*aThumb>.001){vec3 n_=inverse(mat3(skinMatrix))*objectNormal;objectNormal=mat3(skinMatrix)*thumbed(n_);}float opened=aOpen.w>.5?uOpen.x:aOpen.w<-.5?uOpen.y:0.;objectNormal=normalize(objectNormal+mat3(skinMatrix)*aOpenN*opened);'+CLOTH.normal,vmove:'if(uThumb*aThumb>.001)transformed+=mat3(skinMatrix)*(thumbed(position-uThumbAt)-position+uThumbAt);transformed+=clothMove+mat3(skinMatrix)*aOpen.xyz*opened;',
     // seen through his own eyes, his head is not in the way
     vmain:`vHide=0.;if(uInside>.5)for(int i=0;i<4;i++){float k=skinIndex[i];if(abs(k-${index('Head')}.)<.5||abs(k-${index('Neck')}.)<.5)vHide+=skinWeight[i];}`,fhead:'varying float vHide;'+CLOTH.fhead,fnormal:CLOTH.fnormal,fcolor:'if(vHide>.55)discard;if(!gl_FrontFacing)diffuseColor.rgb*=.35;',fglow:'{float rim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);totalEmissiveRadiance+=mix(uHor,uZen,.45)*rim*.08;}'});
   m.roughness*=RIDER.roughness;m.normalScale.setScalar(RIDER.folds);m.aoMapIntensity=RIDER.hollows;m.color.set(RIDER.tint);m.userData.sky=RIDER.sky;m.side=THREE.DoubleSide;for(const t of[m.map,m.normalMap,m.roughnessMap])if(t)t.anisotropy=8;if(harness)harness.material=m;
@@ -81,5 +83,5 @@ export async function createRider(ctx,{uB}){
     own.uBlow.value.w=RIDER.flutter*Math.min(1.35,v/13)*(.86+.14*Math.sin(now*.9)*Math.sin(now*.37+1));own.uFlap.value=(own.uFlap.value+dt*(4+v*1.5))%(200*Math.PI)};   // faster air: larger and quicker waves
   return{mesh:body,joints,
     /** ground: height of the water under him; wind: the air that hits him, [x, y, z] in m/s: the wind less his own speed; time: the game's clock; inside: seen through his own eyes; harness: worn or not; open: {L, R} 0 to 1, how far each hand is open */
-    look({ground=0,inside=false,harness:worn=true,wind=null,time=0,open=null}){own.uOpen.value.set(open?.L||0,open?.R||0);if(wind)blow(wind,time);shade.ground=ground;own.uInside.value=inside?1:0;if(harness)harness.visible=worn},
+    look({ground=0,inside=false,harness:worn=true,wind=null,time=0,open=null,thumb=0}){own.uThumb.value=up.angle*thumb;own.uOpen.value.set(open?.L||0,open?.R||0);if(wind)blow(wind,time);shade.ground=ground;own.uInside.value=inside?1:0;if(harness)harness.visible=worn},
     get visible(){return body.visible},set visible(v){body.visible=v},triangles:[body,harness].reduce((n,o)=>n+(o?o.geometry.index.count/3:0),0)}}
