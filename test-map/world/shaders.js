@@ -524,40 +524,43 @@ vec3 leafLight(vec3 a,vec3 N,vec3 V,float ao,float thin,float shade){
 vec2 windAt(vec2 p){float t=uTime;return uWdir*uWind*(.010+.012*sin(t*1.3+p.x*.05+p.y*.03)+.007*sin(t*2.9+p.x*.21-p.y*.13))+vec2(-uWdir.y,uWdir.x)*uWind*.005*sin(t*1.9+p.y*.11);}
 float hash(float a){return fract(sin(a*91.7+3.1)*4375.5);}
 // each plant its own green: darker or lighter by the satellite, and a little to the yellow or the blue by chance
-uniform vec4 uTint[7];
-vec3 tintOf(float t,float k,float turnBy){vec4 q=uTint[int(k+.5)];float h=(hash(turnBy+k)-.5)*q.a,d=hash(turnBy*1.7+k*3.),l=1.+.55*(hash(turnBy*3.1+t)-.5)*q.a;vec3 c=mix(vec3(.56,.60,.60),vec3(.96,.89,.76),t)*(1.+vec3(.34,.05,-.30)*h)*l*q.rgb*vec3(.64,.58,.64);return mix(c,c*vec3(1.25,1.02,.66),step(.96,d)*.7);}
+uniform vec4 uTint[32];
+vec3 tintOf(float t,float k,float turnBy){vec4 q=uTint[int(k+.5)];float h=(hash(turnBy+k)-.5)*q.a,l=1.+.42*(hash(turnBy*3.1+t)-.5)*q.a;return mix(vec3(.80,.86,.84),vec3(1.10,1.05,.94),t)*(1.+vec3(.20,.03,-.16)*h)*l*q.rgb*.43;}
 // each its own lean; palms the most
-vec2 leanOf(float turnBy,float k,float t){float a=hash(turnBy*2.3+t)*6.283,m=hash(turnBy+t*7.)*(k<1.5?.15:k<2.5?.07:.10);return vec2(cos(a),sin(a))*m;}
+vec2 leanOf(float turnBy,float k,float t){float a=hash(turnBy*2.3+t)*6.283,m=hash(turnBy+t*7.)*(k<2.5?.07:.035);return vec2(cos(a),sin(a))*m;}
 `;
 const SPUN='vec3 spin(vec3 v,float a){float s=sin(a),c=cos(a);return vec3(c*v.x-s*v.z,v.y,s*v.x+c*v.z);}';
-export const TREE={vert:COMMON+LEAF+SPUN+/*glsl*/`attribute vec4 aK,iP,iQ;varying vec3 P,vN,vT;varying vec2 vU;varying vec2 vS;
+export const TREE={vert:COMMON+LEAF+SPUN+/*glsl*/`attribute vec4 aK,iP,iQ;varying vec3 P,vN,vT;varying vec2 vU;varying vec3 vS;
 void main(){vec3 q=spin(position*iP.w,iQ.x),n=spin(normal,iQ.x);vec3 b=iP.xyz;vec2 w=windAt(b.xz);float h=max(q.y,0.);q.xz+=leanOf(iQ.x,iQ.z,iQ.y)*h;q.xz+=w*aK.y*(h*.55+h*h*.02);
-  q+=n*aK.z*.05*sin(uTime*(5.+3.*iQ.y)+position.x*3.+position.z*4.+position.y)*min(uWind*.13,1.5);q.y-=aK.z*length(w)*.8;
-  P=b+q;vN=n;vU=uv;vT=tintOf(iQ.y,iQ.z,iQ.x);vS=vec2(aK.x,aK.w);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
- frag:'#define FRAG\n'+COMMON+LEAF+/*glsl*/`uniform sampler2D tLeaf;varying vec3 P,vN,vT;varying vec2 vU;varying vec2 vS;
-void main(){vec4 t=texture(tLeaf,vU,-.9);float a=sat((t.a-.50)/max(fwidth(t.a),.0001)+.5);if(a<.02)discard;vec3 V=normalize(uCam-P),N=normalize(vN);if(vS.y>.9&&dot(N,V)<0.)N=mix(N,-N,.65);N=normalize(N);
-  vec3 c=leafLight(t.rgb*(vS.y>.05?vT:vec3(1.)),N,V,vS.x,vS.y,cloudShade(P.xz));float g=pow(max(dot(N,normalize(V+uSun)),0.),22.)*step(.05,vS.y);c+=uSunC*g*.05*vS.x;gl_FragColor=vec4(finish(haze(c,P)),a);}`};
-export const SHOT={vert:/*glsl*/`attribute vec4 aK;varying vec3 vN;varying vec2 vU;varying vec2 vS;void main(){vN=normal;vU=uv;vS=aK.xw;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- frag:/*glsl*/`uniform sampler2D tLeaf;uniform float uMode;varying vec3 vN;varying vec2 vU;varying vec2 vS;void main(){bool f=vU.x<.5&&vU.y<.25;vec4 t=textureLod(tLeaf,vU,f?3.0:2.4);if(t.a<(f?.34:.42))discard;gl_FragColor=uMode<.5?vec4(sqrt(t.rgb),1.):vec4(normalize(vN)*.5*.98+.5,.25+.75*vS.x);}`};
-const BODIES=11,ROWS=BODIES*3+'.';   // as many as there are shapes in trees.js
+  q+=n*aK.z*step(.05,aK.w)*.05*sin(uTime*(5.+3.*iQ.y)+position.x*3.+position.z*4.+position.y)*min(uWind*.13,1.5);q.y-=aK.z*step(.05,aK.w)*length(w)*.8;
+  P=b+q;vN=n;vU=uv;vT=tintOf(iQ.y,iQ.z,iQ.x);vS=aK.xwz;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
+ frag:'#define FRAG\n'+COMMON+LEAF+/*glsl*/`uniform sampler2D tLeaf;varying vec3 P,vN,vT;varying vec2 vU;varying vec3 vS;
+vec4 sheet(sampler2D s,vec2 u,vec3 k,float b){if(k.y>.05)return texture(s,u,b);float q=floor(k.z*255.+.5);vec2 c=vec2(mod(floor(q*.25),8.)*2.+mod(q,2.),floor(q*.03125)*2.+floor(mod(q,4.)*.5))/vec2(16.,8.);vec2 f=(clamp(fract(u),.004,.996))/vec2(16.,8.);return vec4(textureGrad(s,c+f,dFdx(u)/vec2(16.,8.)*.7,dFdy(u)/vec2(16.,8.)*.7).rgb,1.);}
+void main(){vec4 t=sheet(tLeaf,vU,vS,-.8);float a=sat((t.a-.50)/max(fwidth(t.a),.0001)+.5);if(a<.02)discard;vec3 V=normalize(uCam-P),N=normalize(vN);if(vS.y>.9&&dot(N,V)<0.)N=mix(N,-N,.65);N=normalize(N);
+  vec3 c=leafLight(t.rgb*(vS.y>.05?vT:vec3(1.45)),N,V,vS.x,vS.y,cloudShade(P.xz));float g=pow(max(dot(N,normalize(V+uSun)),0.),22.)*step(.05,vS.y);c+=uSunC*g*.012*vS.x;gl_FragColor=vec4(finish(haze(c,P)),a);}`};
+export const SHOT={vert:/*glsl*/`attribute vec4 aK;varying vec3 vN;varying vec2 vU;varying vec3 vS;void main(){vN=normal;vU=uv;vS=aK.xwz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ frag:/*glsl*/`uniform sampler2D tLeaf;uniform float uMode;varying vec3 vN;varying vec2 vU;varying vec3 vS;
+vec4 sheet(sampler2D s,vec2 u,vec3 k,float b){if(k.y>.05)return texture(s,u,b);float q=floor(k.z*255.+.5);vec2 c=vec2(mod(floor(q*.25),8.)*2.+mod(q,2.),floor(q*.03125)*2.+floor(mod(q,4.)*.5))/vec2(16.,8.);vec2 f=(clamp(fract(u),.004,.996))/vec2(16.,8.);return vec4(textureGrad(s,c+f,dFdx(u)/vec2(16.,8.)*.7,dFdy(u)/vec2(16.,8.)*.7).rgb,1.);}
+void main(){vec4 t=sheet(tLeaf,vU,vS,-.7);if(t.a<.36)discard;gl_FragColor=uMode<.5?vec4(sqrt(t.rgb),1.):vec4(normalize(vN)*.5*.98+.5,.25+.75*vS.x);}`};
+const BODIES=32;   // as many as there are shapes in trees.js
 const PLACE=/*glsl*/`uniform vec2 uBall[${BODIES}];attribute vec4 iP,iQ;`;
-export const FAR={vert:COMMON+LEAF+PLACE+/*glsl*/`uniform float uEnd[7];varying vec2 vU,vLo;varying vec3 P,vT;varying vec2 vR;varying float vFade;
+export const FAR={vert:COMMON+LEAF+PLACE+/*glsl*/`uniform float uEnd[32];varying vec2 vU,vLo;varying vec3 P,vT;varying vec2 vR;varying float vFade;
 void main(){int k=int(iQ.w+.5);vec2 b=uBall[k]*iP.w;vec3 c=iP.xyz+vec3(0.,b.x,0.),v=uCam-c;float D=length(v),dn=distance(iP.xyz,uNear.xyz),end=uEnd[int(iQ.z+.5)]*(1.+.3*iQ.y);
   if(dn<uNear.w||D>end){gl_Position=vec4(2.,2.,2.,1.);return;}
   v/=D;float el=asin(clamp(v.y,-1.,1.)),row=el>1.04?2.:el>.42?1.:0.,az=atan(v.z,v.x)-iQ.x,col=mod(floor(az/.785398+.5),8.);
   float ce=row>1.5?1.36:row>.5?.72:.12,ca=col*.785398+iQ.x;vec3 f=row>1.5?vec3(cos(ca)*cos(ce),sin(ce),sin(ca)*cos(ce)):v,rt=normalize(cross(vec3(0.,1.,0.),f)),up=cross(f,rt);
   float grow=1.;vec3 q=c+(rt*position.x+up*position.y)*b.y*grow;q.xz+=(windAt(iP.xz)*.55+leanOf(iQ.x,iQ.z,iQ.y))*max(q.y-iP.y,0.);P=q;
-  vec2 cell=vec2(col,float(k)*3.+row);vU=(cell+(position.xy*.985*.5+.5))/vec2(8.,${ROWS});vT=tintOf(iQ.y,iQ.z,iQ.x);vR=vec2(sin(iQ.x),cos(iQ.x));vFade=smoothstep(end,end-160.,D);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
+  vec2 cell=vec2(col+float(k/8)*8.,float(k%8)*3.+row);vU=(cell+(position.xy*.985*.5+.5))/vec2(32.,24.);vT=tintOf(iQ.y,iQ.z,iQ.x);vR=vec2(sin(iQ.x),cos(iQ.x));vFade=smoothstep(end,end-160.,D);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
  frag:'#define FRAG\n'+COMMON+LEAF+/*glsl*/`uniform sampler2D tShotA,tShotB;varying vec2 vU;varying vec3 P,vT;varying vec2 vR;varying float vFade;
-void main(){vec4 t=texture(tShotA,vU);float lod=max(0.,log2(max(length(dFdx(vU)*vec2(1024.,${ROWS}*128.)),length(dFdy(vU)*vec2(1024.,${ROWS}*128.)))));float a=t.a*(1.+.24*lod);a=sat((a-.45)/max(fwidth(a),.12)+.5)*vFade;if(a<.03)discard;
+void main(){vec4 t=texture(tShotA,vU);float lod=max(0.,log2(max(length(dFdx(vU)*vec2(textureSize(tShotA,0))),length(dFdy(vU)*vec2(textureSize(tShotA,0))))));float a=t.a*(1.+.24*lod);a=sat((a-.45)/max(fwidth(a),.12)+.5)*vFade;if(a<.03)discard;
   vec3 c=t.rgb/max(t.a,.01);c*=c;vec4 n=texture(tShotB,vU);n/=max(t.a,.01);vec3 N=normalize(n.rgb-.5);N=vec3(vR.y*N.x-vR.x*N.z,N.y,vR.x*N.x+vR.y*N.z);vec3 V=normalize(uCam-P);
   c=leafLight(c*vT,N,V,sat((n.a-.25)/.75),.75,cloudShade(P.xz));gl_FragColor=vec4(finish(haze(c,P)),a);}`};
 // the shadow on the ground: the plant's own picture laid down away from the sun
 export const SHADE={vert:COMMON+PLACE+/*glsl*/`uniform float uShade;varying vec2 vU;varying float vA;
 void main(){int k=int(iQ.w+.5);vec2 b=uBall[k]*iP.w;float D=distance(iP.xyz,uCam);if(D>uShade){gl_Position=vec4(2.,2.,2.,1.);return;}
-  vec2 s=-normalize(uSun.xz);float len=min(length(uSun.xz)/max(uSun.y,.12),3.2),az=atan(-s.y,-s.x)-iQ.x,col=mod(floor(az/.785398+.5),8.);float y=b.x+position.y*b.y;
+  vec2 s=-normalize(uSun.xz);float len=min(length(uSun.xz)/max(uSun.y,.12),2.6),az=atan(-s.y,-s.x)-iQ.x,col=mod(floor(az/.785398+.5),8.);float y=b.x+position.y*b.y;
   float thick=b.y*.42*uSun.y;vec2 q=iP.xz+vec2(-s.y,s.x)*position.x*b.y+s*(y*len+position.y*thick);vec3 P=vec3(q.x,max(iP.y+.09,shape(q).x+.07),q.y);
-  vU=(vec2(col,float(k)*3.)+(vec2(position.x,position.y)*.985*.5+.5))/vec2(8.,${ROWS});vA=smoothstep(uShade,uShade*.69,D);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
+  vU=(vec2(col+float(k/8)*8.,float(k%8)*3.)+(vec2(position.x,position.y)*.985*.5+.5))/vec2(32.,24.);vA=smoothstep(uShade,uShade*.69,D);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
  frag:/*glsl*/`precision highp float;uniform sampler2D tShotA;uniform vec3 uAmb,uSunC,uSun;uniform float uDusk;varying vec2 vU;varying float vA;void main(){float a=texture(tShotA,vU,-.5).a;if(a<.42)discard;
   // a shadow takes away only the sun's own light, and a low sun gives flat ground very little: the rest, the sky's, stays
   vec3 c=vec3(.53,.59,.68),low=uAmb/(uAmb+uSunC*max(uSun.y,0.)*.8+vec3(.42,.19,.05)*uDusk);c=mix(c,max(c,low),uDusk);gl_FragColor=vec4(mix(vec3(1.),c,vA),1.);}`};

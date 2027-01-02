@@ -1,7 +1,8 @@
 // What the trees take from the wind, by how tall and how dense they really stand. No drawing in it. Used by lee.js (the water) and wind.js (the kite). Test: node --test tests/canopy.test.mjs
+import {BODIES,SHRUB} from './flora.js';
 const {min,max,exp,round,PI}=Math;
 /** the bodies of trees.js: height of the top at size 1 (m), how wide the crown is (radius, m), and how much of the wind a crown with its stem holds: a palm is a tuft on a bare pole, a mangrove is dense down to the water */
-export const TREE=[[14.1,2.5,.34],[14.1,2.5,.34],[8.5,2.7,.85],[6.1,3.1,.80],[9.8,1.7,.75],[5.1,2.6,.90],[4.5,2.7,.90],[3.1,2.2,1],[3.2,1.9,1],[5.0,1.6,.55],[4.9,1.8,1]];
+export const TREE=BODIES.map((b,k)=>[b.high,b.wide*(k<3?.62:.86),k<3?.34:/casuarina/.test(b.species)?.6:SHRUB.has(k)?1:.82]);
 export const GRID=12;
 /** Tree by tree into squares of 12 m. add(X, Q): as trees.js keeps them (place and size, body in the last of Q); gives back how to take them out again. at(x, z): [height of the tops, density 0 to 1], or null where no tree is known */
 export function createCanopy(){const cells=new Map(),key=(x,z)=>(Math.floor(x/GRID)+32768)*65536+Math.floor(z/GRID)+32768;

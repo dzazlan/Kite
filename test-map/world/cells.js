@@ -9,7 +9,7 @@ const DROP=x=>curve(-x,[8,25,73,138,190],[0,5.5,13,26,60]);
 const DEEP=new Float32Array(256),TALL=new Uint8Array(256),SOIL=new Float32Array(256*3);
 for(let i=0;i<256;i++){const d=(i/255)**2*40;DEEP[i]=curve(d,[0,.5,.95,1.6,2.5,4,6.5,10,16,25,31],[.25,.5,.82,1.4,2.6,3.6,5.6,13,25,50,60]);TALL[i]=curve(i,[30,80,140,200,240],[0,.7,2,4,7])/8.5*255;
   for(let c=0;c<3;c++)SOIL[i*3+c]=curve(i,[16,80,144,208,245],[[190,165,149,124,84],[183,161,149,131,107],[164,142,130,113,82]][c])}
-import {noise} from './noise.js';import {shapeReef} from './reefs.js';export {noise};
+import {grows,room,WET} from './flora.js';import {noise} from './noise.js';import {shapeReef} from './reefs.js';export {noise};
 const H16=new Uint16Array(1<<16);   // half floats by a table over the step of 1/256 from -128 to 128
 {const f=new Float32Array(1),u=new Int32Array(f.buffer);for(let i=0;i<65536;i++){f[0]=(i-32768)/256;const x=u[0],s=x>>16&0x8000,e=(x>>23&255)-112,m=x&0x7fffff;H16[i]=e<=0?(e<-10?s:s|(m|0x800000)>>14-e):s|e<<10|m>>13}}
 const half=v=>H16[clamp(round(v*256)+32768,0,65535)];
@@ -87,7 +87,7 @@ const MIX=[[9,[.01,0,.05,.30,.44,.20],[.02,.08,.04,.56,.22,.08]],[20,[.02,0,.12,
 export function plants(c,CX,CZ){const r=dice(c.ci*7919+c.cj*104729),X=[],Q=[],x0=c.ci*CELL,z0=c.cj*CELL;
   for(let j=0;j<CELL;j++)for(let i=0;i<CELL;i++){const o=j*M_+i;if(c.mine[o])continue;const sd=c.SD[o],v=c.veg[o]/255;if(sd<3)continue;let lam=v<.3?0:1.55*v**1.6*min(1,(sd-1)/7);const loose=v<.5&&sd>8&&sd<34&&c.wave[o]<140&&noise((x0+i)/9,(z0+j)/9)>.52;if(loose)lam=max(lam,.075);if(!lam)continue;let n=floor(lam)+(r()<lam%1?1:0);
     while(n-->0){const x=(x0+i+r())*5,z=(z0+j+r())*5,w=c.wave[o]/255,row=MIX.find(m=>sd<m[0]),grove=noise(x/85+3,z/85);let k=3,u=r(),t=0;const W=[0,1,2,3,4,5].map(q=>mix(row[2][q],row[1][q],w)*(q<2?max(.1,(grove-.35)*4.2):1)),all=W.reduce((a,b)=>a+b);u*=all;for(k=0;k<5;k++){t+=W[k];if(u<t)break}
-      if(loose&&v<.3)k=r()<.62?(r()<.3?1:0):3;if(c.wet[o]>25&&sd<14)k=6;const y=c.H[o];X.push(x-CX,(k===6?max(y,-.3):y)-.05,z-CZ,.70+.5*r());Q.push(r()*6.2832,clamp(.25+.5*noise(x/40,z/40)+.35*(r()-.5),0,1),k,0)}}
+      if(loose&&v<.3)k=r()<.62?(r()<.3?1:0):3;if(c.wet[o]>25&&sd<14)k=6;const b=grows(k,sd,r);if(r()>room(b)*(k===3||k===4?1.25:1))continue;k=b;const y=c.H[o];X.push(x-CX,(WET.has(k)?max(y,-.3):y)-.05,z-CZ,.82+.3*r());Q.push(r()*6.2832,clamp(.25+.5*noise(x/40,z/40)+.35*(r()-.5),0,1),k,0)}}
   return X.length?{X:new Float32Array(X),Q:new Float32Array(Q)}:null}
 // broken reef rock along the shore that takes the waves
 export function stones(c,CX,CZ){const r=dice(c.ci*15485863+c.cj*32452843),X=[],Q=[],x0=c.ci*CELL,z0=c.cj*CELL;

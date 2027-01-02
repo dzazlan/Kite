@@ -6,7 +6,7 @@ import {SITE,PROFILES,onSite,sample,onFlat,arriving} from './reef.js';import {op
 import * as THREE from './lib/three.module.min.js';
 import {SKY,SEA,SEA_LAID,LIP,LAND,SPRAY,GLARE} from './shaders.js';
 import {createMirror} from './sky.js';
-import {createTrees} from './trees.js';
+import {createTrees} from './trees.js';import {WET} from './flora.js';
 import {createRocks} from './rocks.js';
 import {createSolids} from './solids.js';import {createWake} from './boats.js';import {createChop} from './chop.js';
 import {createClouds} from './clouds.js';import {breaker,createSampler} from './breaker.js';
@@ -16,7 +16,7 @@ import {openMap,ground,plants,stones,drops,LEVELS,CELL,N,EDGE} from './cells.js'
 // the swell() of shaders.js: with the wind or with the ocean's swell, angle to it, length, height
 const WAVES=[[0,0,248,.50],[0,.16,210,.34],[0,-.21,189,.26],[1,.27,78,1],[1,-.45,52,.68],[1,.75,36,.46],[1,-.7,14,.20],[1,.2,8.9,.12]];
 const sst=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)},clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t;
-const file=async(name,on)=>{const r=await fetch(new URL((/^((tiles|atoll)\.(json|webp)|home\/(shape|mask|kind|trees|rocks|town)\.png|home\/town\.json|home\/look\.webp)$/.test(name)&&name!=='atoll.json'?'world/own/':'../world/data/')+name,document.baseURI));if(!r.ok)throw new Error(name+': '+r.status);const b=await r.blob();on?.(name,b.size);return b};
+const file=async(name,on)=>{const r=await fetch(new URL((/^((tiles|atoll)\.(json|webp)|home\/(shape|mask|kind|trees|rocks|town)\.png|home\/town\.json|home\/look\.webp|flora\.png|leaves2s?\.webp)$/.test(name)&&name!=='atoll.json'?'world/own/':'../world/data/')+name,document.baseURI));if(!r.ok)throw new Error(name+': '+r.status);const b=await r.blob();on?.(name,b.size);return b};
 const picture=b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'});
 const numbers=async b=>{const i=await picture(b),c=Object.assign(document.createElement('canvas'),{width:i.width,height:i.height}),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const d=x.getImageData(0,0,i.width,i.height).data;c.width=c.height=0;i.close?.();return d};
 
@@ -27,7 +27,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
   const R=new THREE.WebGLRenderer({canvas,antialias:true,stencil:true,powerPreference:'high-performance'});R.outputColorSpace=THREE.LinearSRGBColorSpace;R.toneMapping=THREE.NoToneMapping;R.autoClear=false;
   const map=await openMap({file:n=>file(n,on)}),HB=map.HB,info=HB,CX=HB.X0+HB.nx*5/2,CZ=HB.Z0+HB.nz*5/2,O=map.info.over;
   if(waves&&failed)R.debug.onShaderError=(g,p,v,f)=>failed([g.getProgramInfoLog(p),g.getShaderInfoLog(v),g.getShaderInfoLog(f)].filter(Boolean).join(' ').slice(0,600));
-  const [wavesB,lightB,groundB,crownsB,cloudsB,puffsB,leavesB,stonesB,coralB,sandB]=await Promise.all(['waves.webp','light.webp','ground.webp','crowns.webp','clouds.webp','puffs.webp','leaves.webp','stones.webp','coral.webp','sand.webp'].map(n=>file(n,on)));
+  const [wavesB,lightB,groundB,crownsB,cloudsB,puffsB,leavesB,stonesB,coralB,sandB,floraB]=await Promise.all(['waves.webp','light.webp','ground.webp','crowns.webp','clouds.webp','puffs.webp',lite?'leaves2s.webp':'leaves2.webp','stones.webp','coral.webp','sand.webp','flora.png'].map(n=>file(n,on)));
   // ---------- the map on the graphics card: three rings of 1024 dots, 5, 20 and 80 m each. The first two go with the eye: what leaves on one side is written over by what comes in on the other
   const rings=(type,mips,srgb)=>{const t=new THREE.DataArrayTexture(null,N,N,3);t.format=THREE.RGBAFormat;t.type=type;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=mips?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=mips;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;if(mips)t.anisotropy=Math.min(lite?4:8,R.capabilities.getMaxAnisotropy());t.source.dataReady=false;t.needsUpdate=true;R.initTexture(t);return t};
   const tShape=rings(THREE.HalfFloatType,false),tLook=rings(THREE.UnsignedByteType,true,true),tKind=rings(THREE.UnsignedByteType,true);
@@ -54,7 +54,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
       const w=Math.ceil(size.x*k),h=Math.ceil(size.y*k);if(!rt)rt=new THREE.WebGLRenderTarget(w,h,{depthBuffer:true,generateMipmaps:false,samples:4});/* four samples: far out a single one would look between two crests */else if(rt.width!==w||rt.height!==h)rt.setSize(w,h);water.material=laid;twin.geometry=water.geometry;U.tSea.value=rt.texture;U.uSeaPix.value.set(1/size.x,1/size.y,1/w,1/h);
       const u=U.uUnder.value,x=u.x,y=u.y,a=R.getClearAlpha();R.getClearColor(was);u.x=1/w;u.y=1/h;R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(here,cam);R.setRenderTarget(null);R.setClearColor(was,a);u.x=x;u.y=y}}})();
   // ---------- what stands on the map, square by square
-  on('plants',0);const land=mat(LAND),spray=mat(SPRAY,{transparent:true,depthWrite:false}),drop=new THREE.PlaneGeometry(2,2),trees=await createTrees({lite,R,U,scene,tex:await tex(leavesB,{srgb:true})}),rocks=createRocks({lite,U,scene}),wake=createWake({R,U}),movers=new Set();
+  on('plants',0);const land=mat(LAND),spray=mat(SPRAY,{transparent:true,depthWrite:false}),drop=new THREE.PlaneGeometry(2,2),trees=await createTrees({lite,R,U,scene,tex:await tex(leavesB,{srgb:true}),data:await bytes(floraB)}),rocks=createRocks({lite,U,scene}),wake=createWake({R,U}),movers=new Set();
   const G=R.getContext(),mod=(a,b)=>((a%b)+b)%b,cells=LEVELS.map(()=>new Map()),key=(i,j)=>i+'_'+j,PART=[CELL,32,32];let dirty=0,tris=0;
   const load=c=>{const x=mod(c.ci,EDGE)*CELL,y=mod(c.cj,EDGE)*CELL;for(const[t,d,ty]of[[tShape,c.shape,G.HALF_FLOAT],[tLook,c.look,G.UNSIGNED_BYTE],[tKind,c.kind,G.UNSIGNED_BYTE]]){R.state.activeTexture(G.TEXTURE0);R.state.bindTexture(G.TEXTURE_2D_ARRAY,R.properties.get(t).__webglTexture);G.pixelStorei(G.UNPACK_FLIP_Y_WEBGL,false);G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);G.pixelStorei(G.UNPACK_ALIGNMENT,4);G.texSubImage3D(G.TEXTURE_2D_ARRAY,0,x,y,c.l,CELL,CELL,1,G.RGBA,ty,d)}c.shape=c.look=c.kind=null;dirty++};
   const mips=()=>{for(const t of[tLook,tKind]){R.state.activeTexture(G.TEXTURE0);R.state.bindTexture(G.TEXTURE_2D_ARRAY,R.properties.get(t).__webglTexture);G.generateMipmap(G.TEXTURE_2D_ARRAY)}dirty=0};
@@ -73,7 +73,7 @@ export async function createWorld(canvas,{on=()=>{},lite=(navigator.maxTouchPoin
     const w=HB.nx*5,h=HB.nz*5,sl=slopeOf(j),list=(data,f)=>{const n=data.byteLength/8,d=new DataView(data),X=new Float32Array(n*4),Q=new Float32Array(n*4);for(let i=0;i<n;i++){const o=i*8,x=d.getUint16(o,true)/65535*w,z=d.getUint16(o+2,true)/65535*h,k=d.getUint8(o+4),r=d.getUint8(o+5),[y,s]=f(x+HB.X0,z+HB.Z0,k,r);X[i*4]=x-w/2;X[i*4+1]=y;X[i*4+2]=z-h/2;X[i*4+3]=s;Q[i*4]=d.getUint8(o+6)/256*6.28319;Q[i*4+1]=d.getUint8(o+7)/255;Q[i*4+2]=k}return{X,Q}};
     // the loose boulders that lay strewn over the reef under water are gone: the reef itself stands there now (reefs.js). Those on the shore stay
     const dry=data=>{const n=data.byteLength/8,d=new DataView(data),o=new Uint8Array(data.byteLength),s=new Uint8Array(data);let m=0;for(let i=0;i<n;i++){const b=i*8,x=d.getUint16(b,true)/65535*w+HB.X0,z=d.getUint16(b+2,true)/65535*h+HB.Z0,k=d.getUint8(b+4);if(k>0&&k<4){const g=at(x,z);if(g.y<-.25&&g.sd<-7)continue}o.set(s.subarray(b,b+8),8*m++)}return o.slice(0,m*8).buffer};
-    const o1=trees.add(list(t,(x,z,k,r)=>[Math.max(at(x,z).y,k===6?-.3:0)-.05,r/150])),o2=rocks.add(list(dry(k),(x,z,k,r)=>[((k===0||k>2?sl(x,z):null)??at(x,z).y)-r/80*(k===1?.10:.12),r/80]));
+    const o1=trees.add(list(t,(x,z,k,r)=>[Math.max(at(x,z).y,WET.has(k)?-.3:-.1)-.05,r/150])),o2=rocks.add(list(dry(k),(x,z,k,r)=>[((k===0||k>2?sl(x,z):null)??at(x,z).y)-r/80*(k===1?.10:.12),r/80]));
     if(!town)town=createTown({R,U,scene,world:{at:(X,Z)=>at(X,Z)},data:j,tex:await tex(b),origin:{X:CX,Z:CZ}});boats=j.boats;built=j;solids.fresh();extra=()=>{o1();o2()}}finally{busy=false}};
   // which squares are wanted, nearest first; one step of work a picture
   let todo=[],wx=NaN,wz=NaN;
